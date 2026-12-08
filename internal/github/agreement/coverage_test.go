@@ -62,7 +62,6 @@ var gqlUnmatched = []reasoned{
 	{"Organization.teamsResourcePath", "GraphQL only: a web path built from the login; tested in internal/github/graphql"},
 	{"Organization.projectsUrl", "GraphQL only: a web URL built from the login; tested in internal/github/graphql"},
 	{"Organization.projectsResourcePath", "GraphQL only: a web path built from the login; tested in internal/github/graphql"},
-	{"Organization.webCommitSignoffRequired", "a documented constant; REST's web_commit_signoff_required is card 066's; tested in internal/github/graphql"},
 	{"Organization.viewerCanCreateRepositories", "GraphQL only: derived from membership and members_can_create_repositories, which REST shows members and the organization entity leaves out; tested in internal/github/graphql"},
 	{"Organization.viewerCanCreateTeams", "GraphQL only: derived from membership, which the membership entities compare; tested in internal/github/graphql"},
 	{"Organization.ipAllowListEnabledSetting", "GraphQL only: an Enterprise Cloud setting, DISABLED on the Free plan; REST's IP allow list routes are out of scope; tested in internal/github/graphql"},

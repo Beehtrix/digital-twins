@@ -18,3 +18,8 @@ organization-full secret_scanning_validity_checks_enabled after=secret_scanning_
 issue.labels archived_at after=default {"type": "string", "format": "date-time", "nullable": true, "description": "When the label was archived, or null (overlay: not in GitHub's description)."}
 pull-request.labels archived_at after=default {"type": "string", "format": "date-time", "nullable": true, "description": "When the label was archived, or null (overlay: not in GitHub's description)."}
 pull-request-simple.labels archived_at after=default {"type": "string", "format": "date-time", "nullable": true, "description": "When the label was archived, or null (overlay: not in GitHub's description)."}
+
+# A repository's security_and_analysis has secret_scanning_validity_checks
+# ({"status": "disabled"}), for an admin, in both versions
+# (captures/20261202T041227Z-forks 003 and 008, 20261202T041114Z-org-reads).
+security-and-analysis secret_scanning_validity_checks after=secret_scanning_non_provider_patterns {"type": "object", "properties": {"status": {"type": "string", "enum": ["enabled", "disabled"]}}, "description": "Whether secret scanning automatic validity checks are enabled (overlay: not in GitHub's description)."}

@@ -460,6 +460,7 @@ type AppsListReposAccessibleToInstallationOKRepositoriesItem struct {
 	// The name of the repository.
 	Name        string                                                                `json:"name"`
 	FullName    string                                                                `json:"full_name"`
+	License     NilNullableLicenseSimple                                              `json:"license"`
 	Forks       int                                                                   `json:"forks"`
 	Permissions OptAppsListReposAccessibleToInstallationOKRepositoriesItemPermissions `json:"permissions"`
 	Owner       SimpleUser                                                            `json:"owner"`
@@ -515,6 +516,9 @@ type AppsListReposAccessibleToInstallationOKRepositoriesItem struct {
 	ForksCount       int       `json:"forks_count"`
 	StargazersCount  int       `json:"stargazers_count"`
 	WatchersCount    int       `json:"watchers_count"`
+	// The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially
+	// created, the size is 0.
+	Size int `json:"size"`
 	// The default branch of the repository.
 	DefaultBranch   string `json:"default_branch"`
 	OpenIssuesCount int    `json:"open_issues_count"`
@@ -536,6 +540,8 @@ type AppsListReposAccessibleToInstallationOKRepositoriesItem struct {
 	HasDiscussions OptBool `json:"has_discussions"`
 	// Whether pull requests are enabled.
 	HasPullRequests OptBool `json:"has_pull_requests"`
+	// The policy controlling who can create pull requests: all or collaborators_only.
+	PullRequestCreationPolicy OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy `json:"pull_request_creation_policy"`
 	// Whether the repository is archived.
 	Archived bool `json:"archived"`
 	// Returns whether or not this repository disabled.
@@ -545,8 +551,12 @@ type AppsListReposAccessibleToInstallationOKRepositoriesItem struct {
 	PushedAt   NilDateTime `json:"pushed_at"`
 	CreatedAt  NilDateTime `json:"created_at"`
 	UpdatedAt  NilDateTime `json:"updated_at"`
-	OpenIssues int         `json:"open_issues"`
-	Watchers   int         `json:"watchers"`
+	// Whether to allow forking this repo.
+	AllowForking OptBool `json:"allow_forking"`
+	// Whether to require contributors to sign off on web-based commits.
+	WebCommitSignoffRequired OptBool `json:"web_commit_signoff_required"`
+	OpenIssues               int     `json:"open_issues"`
+	Watchers                 int     `json:"watchers"`
 	// The custom properties that were defined for the repository. The keys are the custom property names,
 	// and the values are the corresponding custom property values. Present for org repos only.
 	CustomProperties OptAppsListReposAccessibleToInstallationOKRepositoriesItemCustomProperties `json:"custom_properties"`
@@ -570,6 +580,11 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetName() stri
 // GetFullName returns the value of FullName.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetFullName() string {
 	return s.FullName
+}
+
+// GetLicense returns the value of License.
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetLicense() NilNullableLicenseSimple {
+	return s.License
 }
 
 // GetForks returns the value of Forks.
@@ -842,6 +857,11 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetWatchersCou
 	return s.WatchersCount
 }
 
+// GetSize returns the value of Size.
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetSize() int {
+	return s.Size
+}
+
 // GetDefaultBranch returns the value of DefaultBranch.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetDefaultBranch() string {
 	return s.DefaultBranch
@@ -897,6 +917,11 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetHasPullRequ
 	return s.HasPullRequests
 }
 
+// GetPullRequestCreationPolicy returns the value of PullRequestCreationPolicy.
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetPullRequestCreationPolicy() OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy {
+	return s.PullRequestCreationPolicy
+}
+
 // GetArchived returns the value of Archived.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetArchived() bool {
 	return s.Archived
@@ -925,6 +950,16 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetCreatedAt()
 // GetUpdatedAt returns the value of UpdatedAt.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetUpdatedAt() NilDateTime {
 	return s.UpdatedAt
+}
+
+// GetAllowForking returns the value of AllowForking.
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetAllowForking() OptBool {
+	return s.AllowForking
+}
+
+// GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) GetWebCommitSignoffRequired() OptBool {
+	return s.WebCommitSignoffRequired
 }
 
 // GetOpenIssues returns the value of OpenIssues.
@@ -960,6 +995,11 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetName(val st
 // SetFullName sets the value of FullName.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetFullName(val string) {
 	s.FullName = val
+}
+
+// SetLicense sets the value of License.
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetLicense(val NilNullableLicenseSimple) {
+	s.License = val
 }
 
 // SetForks sets the value of Forks.
@@ -1232,6 +1272,11 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetWatchersCou
 	s.WatchersCount = val
 }
 
+// SetSize sets the value of Size.
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetSize(val int) {
+	s.Size = val
+}
+
 // SetDefaultBranch sets the value of DefaultBranch.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetDefaultBranch(val string) {
 	s.DefaultBranch = val
@@ -1287,6 +1332,11 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetHasPullRequ
 	s.HasPullRequests = val
 }
 
+// SetPullRequestCreationPolicy sets the value of PullRequestCreationPolicy.
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetPullRequestCreationPolicy(val OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) {
+	s.PullRequestCreationPolicy = val
+}
+
 // SetArchived sets the value of Archived.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetArchived(val bool) {
 	s.Archived = val
@@ -1315,6 +1365,16 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetCreatedAt(v
 // SetUpdatedAt sets the value of UpdatedAt.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetUpdatedAt(val NilDateTime) {
 	s.UpdatedAt = val
+}
+
+// SetAllowForking sets the value of AllowForking.
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetAllowForking(val OptBool) {
+	s.AllowForking = val
+}
+
+// SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItem) SetWebCommitSignoffRequired(val OptBool) {
+	s.WebCommitSignoffRequired = val
 }
 
 // SetOpenIssues sets the value of OpenIssues.
@@ -1401,6 +1461,48 @@ func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemPermissions) Set
 // SetMaintain sets the value of Maintain.
 func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemPermissions) SetMaintain(val OptBool) {
 	s.Maintain = val
+}
+
+// The policy controlling who can create pull requests: all or collaborators_only.
+type AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy string
+
+const (
+	AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyAll               AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy = "all"
+	AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyCollaboratorsOnly AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy = "collaborators_only"
+)
+
+// AllValues returns all AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy values.
+func (AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) AllValues() []AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy {
+	return []AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy{
+		AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyAll,
+		AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyCollaboratorsOnly,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) MarshalText() ([]byte, error) {
+	switch s {
+	case AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyAll:
+		return []byte(s), nil
+	case AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyCollaboratorsOnly:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) UnmarshalText(data []byte) error {
+	switch AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy(data) {
+	case AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyAll:
+		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyAll
+		return nil
+	case AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyCollaboratorsOnly:
+		*s = AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicyCollaboratorsOnly
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 type AppsListReposAccessibleToInstallationUnauthorized BasicError
@@ -2651,18 +2753,23 @@ type FullRepository struct {
 	ForksCount       int        `json:"forks_count"`
 	StargazersCount  int        `json:"stargazers_count"`
 	WatchersCount    int        `json:"watchers_count"`
-	DefaultBranch    string     `json:"default_branch"`
-	OpenIssuesCount  int        `json:"open_issues_count"`
-	IsTemplate       OptBool    `json:"is_template"`
-	Topics           []string   `json:"topics"`
-	HasIssues        bool       `json:"has_issues"`
-	HasProjects      bool       `json:"has_projects"`
-	HasWiki          bool       `json:"has_wiki"`
-	HasPages         bool       `json:"has_pages"`
-	HasDownloads     OptBool    `json:"has_downloads"`
-	HasDiscussions   bool       `json:"has_discussions"`
-	HasPullRequests  OptBool    `json:"has_pull_requests"`
-	Archived         bool       `json:"archived"`
+	// The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially
+	// created, the size is 0.
+	Size            int      `json:"size"`
+	DefaultBranch   string   `json:"default_branch"`
+	OpenIssuesCount int      `json:"open_issues_count"`
+	IsTemplate      OptBool  `json:"is_template"`
+	Topics          []string `json:"topics"`
+	HasIssues       bool     `json:"has_issues"`
+	HasProjects     bool     `json:"has_projects"`
+	HasWiki         bool     `json:"has_wiki"`
+	HasPages        bool     `json:"has_pages"`
+	HasDownloads    OptBool  `json:"has_downloads"`
+	HasDiscussions  bool     `json:"has_discussions"`
+	HasPullRequests OptBool  `json:"has_pull_requests"`
+	// The policy controlling who can create pull requests: all or collaborators_only.
+	PullRequestCreationPolicy OptFullRepositoryPullRequestCreationPolicy `json:"pull_request_creation_policy"`
+	Archived                  bool                                       `json:"archived"`
 	// Returns whether or not this repository disabled.
 	Disabled bool `json:"disabled"`
 	// The repository visibility: public, private, or internal.
@@ -2672,14 +2779,54 @@ type FullRepository struct {
 	UpdatedAt        time.Time                    `json:"updated_at"`
 	Permissions      OptFullRepositoryPermissions `json:"permissions"`
 	AllowRebaseMerge OptBool                      `json:"allow_rebase_merge"`
-	AllowSquashMerge OptBool                      `json:"allow_squash_merge"`
-	AllowMergeCommit OptBool                      `json:"allow_merge_commit"`
-	Organization     OptNilNullableSimpleUser     `json:"organization"`
-	Parent           OptRepository                `json:"parent"`
-	Source           OptRepository                `json:"source"`
-	Forks            int                          `json:"forks"`
-	OpenIssues       int                          `json:"open_issues"`
-	Watchers         int                          `json:"watchers"`
+	// When present and non-empty, a temporary credential for read-only Git access to this repository. It
+	// expires five minutes after generation and cannot be used to push changes. Treat this value as
+	// sensitive and avoid recording it in logs.
+	TempCloneToken            OptNilString `json:"temp_clone_token"`
+	AllowSquashMerge          OptBool      `json:"allow_squash_merge"`
+	AllowAutoMerge            OptBool      `json:"allow_auto_merge"`
+	DeleteBranchOnMerge       OptBool      `json:"delete_branch_on_merge"`
+	AllowMergeCommit          OptBool      `json:"allow_merge_commit"`
+	AllowUpdateBranch         OptBool      `json:"allow_update_branch"`
+	UseSquashPrTitleAsDefault OptBool      `json:"use_squash_pr_title_as_default"`
+	// The default value for a squash merge commit title:
+	//
+	//  - `PR_TITLE` - default to the pull request's title.
+	//  - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
+	//    title (when more than one commit).
+	SquashMergeCommitTitle OptFullRepositorySquashMergeCommitTitle `json:"squash_merge_commit_title"`
+	// The default value for a squash merge commit message:
+	//
+	//  - `PR_BODY` - default to the pull request's body.
+	//  - `COMMIT_MESSAGES` - default to the branch's commit messages.
+	//  - `BLANK` - default to a blank commit message.
+	SquashMergeCommitMessage OptFullRepositorySquashMergeCommitMessage `json:"squash_merge_commit_message"`
+	// The default value for a merge commit title.
+	//
+	//  - `PR_TITLE` - default to the pull request's title.
+	//  - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
+	//    from branch-name).
+	MergeCommitTitle OptFullRepositoryMergeCommitTitle `json:"merge_commit_title"`
+	// The default value for a merge commit message.
+	//
+	//  - `PR_TITLE` - default to the pull request's title.
+	//  - `PR_BODY` - default to the pull request's body.
+	//  - `BLANK` - default to a blank commit message.
+	MergeCommitMessage       OptFullRepositoryMergeCommitMessage `json:"merge_commit_message"`
+	AllowForking             OptBool                             `json:"allow_forking"`
+	WebCommitSignoffRequired OptBool                             `json:"web_commit_signoff_required"`
+	NetworkCount             int                                 `json:"network_count"`
+	License                  NilNullableLicenseSimple            `json:"license"`
+	Organization             OptNilNullableSimpleUser            `json:"organization"`
+	Parent                   OptRepository                       `json:"parent"`
+	Source                   OptRepository                       `json:"source"`
+	Forks                    int                                 `json:"forks"`
+	OpenIssues               int                                 `json:"open_issues"`
+	Watchers                 int                                 `json:"watchers"`
+	SecurityAndAnalysis      OptNilSecurityAndAnalysis           `json:"security_and_analysis"`
+	// The custom properties that were defined for the repository. The keys are the custom property names,
+	// and the values are the corresponding custom property values.
+	CustomProperties OptFullRepositoryCustomProperties `json:"custom_properties"`
 }
 
 // GetID returns the value of ID.
@@ -2962,6 +3109,11 @@ func (s *FullRepository) GetWatchersCount() int {
 	return s.WatchersCount
 }
 
+// GetSize returns the value of Size.
+func (s *FullRepository) GetSize() int {
+	return s.Size
+}
+
 // GetDefaultBranch returns the value of DefaultBranch.
 func (s *FullRepository) GetDefaultBranch() string {
 	return s.DefaultBranch
@@ -3017,6 +3169,11 @@ func (s *FullRepository) GetHasPullRequests() OptBool {
 	return s.HasPullRequests
 }
 
+// GetPullRequestCreationPolicy returns the value of PullRequestCreationPolicy.
+func (s *FullRepository) GetPullRequestCreationPolicy() OptFullRepositoryPullRequestCreationPolicy {
+	return s.PullRequestCreationPolicy
+}
+
 // GetArchived returns the value of Archived.
 func (s *FullRepository) GetArchived() bool {
 	return s.Archived
@@ -3057,14 +3214,79 @@ func (s *FullRepository) GetAllowRebaseMerge() OptBool {
 	return s.AllowRebaseMerge
 }
 
+// GetTempCloneToken returns the value of TempCloneToken.
+func (s *FullRepository) GetTempCloneToken() OptNilString {
+	return s.TempCloneToken
+}
+
 // GetAllowSquashMerge returns the value of AllowSquashMerge.
 func (s *FullRepository) GetAllowSquashMerge() OptBool {
 	return s.AllowSquashMerge
 }
 
+// GetAllowAutoMerge returns the value of AllowAutoMerge.
+func (s *FullRepository) GetAllowAutoMerge() OptBool {
+	return s.AllowAutoMerge
+}
+
+// GetDeleteBranchOnMerge returns the value of DeleteBranchOnMerge.
+func (s *FullRepository) GetDeleteBranchOnMerge() OptBool {
+	return s.DeleteBranchOnMerge
+}
+
 // GetAllowMergeCommit returns the value of AllowMergeCommit.
 func (s *FullRepository) GetAllowMergeCommit() OptBool {
 	return s.AllowMergeCommit
+}
+
+// GetAllowUpdateBranch returns the value of AllowUpdateBranch.
+func (s *FullRepository) GetAllowUpdateBranch() OptBool {
+	return s.AllowUpdateBranch
+}
+
+// GetUseSquashPrTitleAsDefault returns the value of UseSquashPrTitleAsDefault.
+func (s *FullRepository) GetUseSquashPrTitleAsDefault() OptBool {
+	return s.UseSquashPrTitleAsDefault
+}
+
+// GetSquashMergeCommitTitle returns the value of SquashMergeCommitTitle.
+func (s *FullRepository) GetSquashMergeCommitTitle() OptFullRepositorySquashMergeCommitTitle {
+	return s.SquashMergeCommitTitle
+}
+
+// GetSquashMergeCommitMessage returns the value of SquashMergeCommitMessage.
+func (s *FullRepository) GetSquashMergeCommitMessage() OptFullRepositorySquashMergeCommitMessage {
+	return s.SquashMergeCommitMessage
+}
+
+// GetMergeCommitTitle returns the value of MergeCommitTitle.
+func (s *FullRepository) GetMergeCommitTitle() OptFullRepositoryMergeCommitTitle {
+	return s.MergeCommitTitle
+}
+
+// GetMergeCommitMessage returns the value of MergeCommitMessage.
+func (s *FullRepository) GetMergeCommitMessage() OptFullRepositoryMergeCommitMessage {
+	return s.MergeCommitMessage
+}
+
+// GetAllowForking returns the value of AllowForking.
+func (s *FullRepository) GetAllowForking() OptBool {
+	return s.AllowForking
+}
+
+// GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
+func (s *FullRepository) GetWebCommitSignoffRequired() OptBool {
+	return s.WebCommitSignoffRequired
+}
+
+// GetNetworkCount returns the value of NetworkCount.
+func (s *FullRepository) GetNetworkCount() int {
+	return s.NetworkCount
+}
+
+// GetLicense returns the value of License.
+func (s *FullRepository) GetLicense() NilNullableLicenseSimple {
+	return s.License
 }
 
 // GetOrganization returns the value of Organization.
@@ -3095,6 +3317,16 @@ func (s *FullRepository) GetOpenIssues() int {
 // GetWatchers returns the value of Watchers.
 func (s *FullRepository) GetWatchers() int {
 	return s.Watchers
+}
+
+// GetSecurityAndAnalysis returns the value of SecurityAndAnalysis.
+func (s *FullRepository) GetSecurityAndAnalysis() OptNilSecurityAndAnalysis {
+	return s.SecurityAndAnalysis
+}
+
+// GetCustomProperties returns the value of CustomProperties.
+func (s *FullRepository) GetCustomProperties() OptFullRepositoryCustomProperties {
+	return s.CustomProperties
 }
 
 // SetID sets the value of ID.
@@ -3377,6 +3609,11 @@ func (s *FullRepository) SetWatchersCount(val int) {
 	s.WatchersCount = val
 }
 
+// SetSize sets the value of Size.
+func (s *FullRepository) SetSize(val int) {
+	s.Size = val
+}
+
 // SetDefaultBranch sets the value of DefaultBranch.
 func (s *FullRepository) SetDefaultBranch(val string) {
 	s.DefaultBranch = val
@@ -3432,6 +3669,11 @@ func (s *FullRepository) SetHasPullRequests(val OptBool) {
 	s.HasPullRequests = val
 }
 
+// SetPullRequestCreationPolicy sets the value of PullRequestCreationPolicy.
+func (s *FullRepository) SetPullRequestCreationPolicy(val OptFullRepositoryPullRequestCreationPolicy) {
+	s.PullRequestCreationPolicy = val
+}
+
 // SetArchived sets the value of Archived.
 func (s *FullRepository) SetArchived(val bool) {
 	s.Archived = val
@@ -3472,14 +3714,79 @@ func (s *FullRepository) SetAllowRebaseMerge(val OptBool) {
 	s.AllowRebaseMerge = val
 }
 
+// SetTempCloneToken sets the value of TempCloneToken.
+func (s *FullRepository) SetTempCloneToken(val OptNilString) {
+	s.TempCloneToken = val
+}
+
 // SetAllowSquashMerge sets the value of AllowSquashMerge.
 func (s *FullRepository) SetAllowSquashMerge(val OptBool) {
 	s.AllowSquashMerge = val
 }
 
+// SetAllowAutoMerge sets the value of AllowAutoMerge.
+func (s *FullRepository) SetAllowAutoMerge(val OptBool) {
+	s.AllowAutoMerge = val
+}
+
+// SetDeleteBranchOnMerge sets the value of DeleteBranchOnMerge.
+func (s *FullRepository) SetDeleteBranchOnMerge(val OptBool) {
+	s.DeleteBranchOnMerge = val
+}
+
 // SetAllowMergeCommit sets the value of AllowMergeCommit.
 func (s *FullRepository) SetAllowMergeCommit(val OptBool) {
 	s.AllowMergeCommit = val
+}
+
+// SetAllowUpdateBranch sets the value of AllowUpdateBranch.
+func (s *FullRepository) SetAllowUpdateBranch(val OptBool) {
+	s.AllowUpdateBranch = val
+}
+
+// SetUseSquashPrTitleAsDefault sets the value of UseSquashPrTitleAsDefault.
+func (s *FullRepository) SetUseSquashPrTitleAsDefault(val OptBool) {
+	s.UseSquashPrTitleAsDefault = val
+}
+
+// SetSquashMergeCommitTitle sets the value of SquashMergeCommitTitle.
+func (s *FullRepository) SetSquashMergeCommitTitle(val OptFullRepositorySquashMergeCommitTitle) {
+	s.SquashMergeCommitTitle = val
+}
+
+// SetSquashMergeCommitMessage sets the value of SquashMergeCommitMessage.
+func (s *FullRepository) SetSquashMergeCommitMessage(val OptFullRepositorySquashMergeCommitMessage) {
+	s.SquashMergeCommitMessage = val
+}
+
+// SetMergeCommitTitle sets the value of MergeCommitTitle.
+func (s *FullRepository) SetMergeCommitTitle(val OptFullRepositoryMergeCommitTitle) {
+	s.MergeCommitTitle = val
+}
+
+// SetMergeCommitMessage sets the value of MergeCommitMessage.
+func (s *FullRepository) SetMergeCommitMessage(val OptFullRepositoryMergeCommitMessage) {
+	s.MergeCommitMessage = val
+}
+
+// SetAllowForking sets the value of AllowForking.
+func (s *FullRepository) SetAllowForking(val OptBool) {
+	s.AllowForking = val
+}
+
+// SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
+func (s *FullRepository) SetWebCommitSignoffRequired(val OptBool) {
+	s.WebCommitSignoffRequired = val
+}
+
+// SetNetworkCount sets the value of NetworkCount.
+func (s *FullRepository) SetNetworkCount(val int) {
+	s.NetworkCount = val
+}
+
+// SetLicense sets the value of License.
+func (s *FullRepository) SetLicense(val NilNullableLicenseSimple) {
+	s.License = val
 }
 
 // SetOrganization sets the value of Organization.
@@ -3512,7 +3819,30 @@ func (s *FullRepository) SetWatchers(val int) {
 	s.Watchers = val
 }
 
+// SetSecurityAndAnalysis sets the value of SecurityAndAnalysis.
+func (s *FullRepository) SetSecurityAndAnalysis(val OptNilSecurityAndAnalysis) {
+	s.SecurityAndAnalysis = val
+}
+
+// SetCustomProperties sets the value of CustomProperties.
+func (s *FullRepository) SetCustomProperties(val OptFullRepositoryCustomProperties) {
+	s.CustomProperties = val
+}
+
 func (*FullRepository) reposGetRes() {}
+
+// The custom properties that were defined for the repository. The keys are the custom property names,
+// and the values are the corresponding custom property values.
+type FullRepositoryCustomProperties map[string]jx.Raw
+
+func (s *FullRepositoryCustomProperties) init() FullRepositoryCustomProperties {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
 
 // FullRepositoryHeaders wraps FullRepository with response headers.
 type FullRepositoryHeaders struct {
@@ -3542,6 +3872,105 @@ func (s *FullRepositoryHeaders) SetResponse(val FullRepository) {
 
 func (*FullRepositoryHeaders) reposCreateForAuthenticatedUserRes() {}
 func (*FullRepositoryHeaders) reposCreateInOrgRes()                {}
+
+// The default value for a merge commit message.
+//
+//   - `PR_TITLE` - default to the pull request's title.
+//   - `PR_BODY` - default to the pull request's body.
+//   - `BLANK` - default to a blank commit message.
+type FullRepositoryMergeCommitMessage string
+
+const (
+	FullRepositoryMergeCommitMessagePRBODY  FullRepositoryMergeCommitMessage = "PR_BODY"
+	FullRepositoryMergeCommitMessagePRTITLE FullRepositoryMergeCommitMessage = "PR_TITLE"
+	FullRepositoryMergeCommitMessageBLANK   FullRepositoryMergeCommitMessage = "BLANK"
+)
+
+// AllValues returns all FullRepositoryMergeCommitMessage values.
+func (FullRepositoryMergeCommitMessage) AllValues() []FullRepositoryMergeCommitMessage {
+	return []FullRepositoryMergeCommitMessage{
+		FullRepositoryMergeCommitMessagePRBODY,
+		FullRepositoryMergeCommitMessagePRTITLE,
+		FullRepositoryMergeCommitMessageBLANK,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s FullRepositoryMergeCommitMessage) MarshalText() ([]byte, error) {
+	switch s {
+	case FullRepositoryMergeCommitMessagePRBODY:
+		return []byte(s), nil
+	case FullRepositoryMergeCommitMessagePRTITLE:
+		return []byte(s), nil
+	case FullRepositoryMergeCommitMessageBLANK:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *FullRepositoryMergeCommitMessage) UnmarshalText(data []byte) error {
+	switch FullRepositoryMergeCommitMessage(data) {
+	case FullRepositoryMergeCommitMessagePRBODY:
+		*s = FullRepositoryMergeCommitMessagePRBODY
+		return nil
+	case FullRepositoryMergeCommitMessagePRTITLE:
+		*s = FullRepositoryMergeCommitMessagePRTITLE
+		return nil
+	case FullRepositoryMergeCommitMessageBLANK:
+		*s = FullRepositoryMergeCommitMessageBLANK
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The default value for a merge commit title.
+//
+//   - `PR_TITLE` - default to the pull request's title.
+//   - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123
+//     from branch-name).
+type FullRepositoryMergeCommitTitle string
+
+const (
+	FullRepositoryMergeCommitTitlePRTITLE      FullRepositoryMergeCommitTitle = "PR_TITLE"
+	FullRepositoryMergeCommitTitleMERGEMESSAGE FullRepositoryMergeCommitTitle = "MERGE_MESSAGE"
+)
+
+// AllValues returns all FullRepositoryMergeCommitTitle values.
+func (FullRepositoryMergeCommitTitle) AllValues() []FullRepositoryMergeCommitTitle {
+	return []FullRepositoryMergeCommitTitle{
+		FullRepositoryMergeCommitTitlePRTITLE,
+		FullRepositoryMergeCommitTitleMERGEMESSAGE,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s FullRepositoryMergeCommitTitle) MarshalText() ([]byte, error) {
+	switch s {
+	case FullRepositoryMergeCommitTitlePRTITLE:
+		return []byte(s), nil
+	case FullRepositoryMergeCommitTitleMERGEMESSAGE:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *FullRepositoryMergeCommitTitle) UnmarshalText(data []byte) error {
+	switch FullRepositoryMergeCommitTitle(data) {
+	case FullRepositoryMergeCommitTitlePRTITLE:
+		*s = FullRepositoryMergeCommitTitlePRTITLE
+		return nil
+	case FullRepositoryMergeCommitTitleMERGEMESSAGE:
+		*s = FullRepositoryMergeCommitTitleMERGEMESSAGE
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 type FullRepositoryPermissions struct {
 	Admin    bool    `json:"admin"`
@@ -3599,6 +4028,147 @@ func (s *FullRepositoryPermissions) SetTriage(val OptBool) {
 // SetPull sets the value of Pull.
 func (s *FullRepositoryPermissions) SetPull(val bool) {
 	s.Pull = val
+}
+
+// The policy controlling who can create pull requests: all or collaborators_only.
+type FullRepositoryPullRequestCreationPolicy string
+
+const (
+	FullRepositoryPullRequestCreationPolicyAll               FullRepositoryPullRequestCreationPolicy = "all"
+	FullRepositoryPullRequestCreationPolicyCollaboratorsOnly FullRepositoryPullRequestCreationPolicy = "collaborators_only"
+)
+
+// AllValues returns all FullRepositoryPullRequestCreationPolicy values.
+func (FullRepositoryPullRequestCreationPolicy) AllValues() []FullRepositoryPullRequestCreationPolicy {
+	return []FullRepositoryPullRequestCreationPolicy{
+		FullRepositoryPullRequestCreationPolicyAll,
+		FullRepositoryPullRequestCreationPolicyCollaboratorsOnly,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s FullRepositoryPullRequestCreationPolicy) MarshalText() ([]byte, error) {
+	switch s {
+	case FullRepositoryPullRequestCreationPolicyAll:
+		return []byte(s), nil
+	case FullRepositoryPullRequestCreationPolicyCollaboratorsOnly:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *FullRepositoryPullRequestCreationPolicy) UnmarshalText(data []byte) error {
+	switch FullRepositoryPullRequestCreationPolicy(data) {
+	case FullRepositoryPullRequestCreationPolicyAll:
+		*s = FullRepositoryPullRequestCreationPolicyAll
+		return nil
+	case FullRepositoryPullRequestCreationPolicyCollaboratorsOnly:
+		*s = FullRepositoryPullRequestCreationPolicyCollaboratorsOnly
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The default value for a squash merge commit message:
+//
+//   - `PR_BODY` - default to the pull request's body.
+//   - `COMMIT_MESSAGES` - default to the branch's commit messages.
+//   - `BLANK` - default to a blank commit message.
+type FullRepositorySquashMergeCommitMessage string
+
+const (
+	FullRepositorySquashMergeCommitMessagePRBODY         FullRepositorySquashMergeCommitMessage = "PR_BODY"
+	FullRepositorySquashMergeCommitMessageCOMMITMESSAGES FullRepositorySquashMergeCommitMessage = "COMMIT_MESSAGES"
+	FullRepositorySquashMergeCommitMessageBLANK          FullRepositorySquashMergeCommitMessage = "BLANK"
+)
+
+// AllValues returns all FullRepositorySquashMergeCommitMessage values.
+func (FullRepositorySquashMergeCommitMessage) AllValues() []FullRepositorySquashMergeCommitMessage {
+	return []FullRepositorySquashMergeCommitMessage{
+		FullRepositorySquashMergeCommitMessagePRBODY,
+		FullRepositorySquashMergeCommitMessageCOMMITMESSAGES,
+		FullRepositorySquashMergeCommitMessageBLANK,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s FullRepositorySquashMergeCommitMessage) MarshalText() ([]byte, error) {
+	switch s {
+	case FullRepositorySquashMergeCommitMessagePRBODY:
+		return []byte(s), nil
+	case FullRepositorySquashMergeCommitMessageCOMMITMESSAGES:
+		return []byte(s), nil
+	case FullRepositorySquashMergeCommitMessageBLANK:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *FullRepositorySquashMergeCommitMessage) UnmarshalText(data []byte) error {
+	switch FullRepositorySquashMergeCommitMessage(data) {
+	case FullRepositorySquashMergeCommitMessagePRBODY:
+		*s = FullRepositorySquashMergeCommitMessagePRBODY
+		return nil
+	case FullRepositorySquashMergeCommitMessageCOMMITMESSAGES:
+		*s = FullRepositorySquashMergeCommitMessageCOMMITMESSAGES
+		return nil
+	case FullRepositorySquashMergeCommitMessageBLANK:
+		*s = FullRepositorySquashMergeCommitMessageBLANK
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The default value for a squash merge commit title:
+//
+//   - `PR_TITLE` - default to the pull request's title.
+//   - `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's
+//     title (when more than one commit).
+type FullRepositorySquashMergeCommitTitle string
+
+const (
+	FullRepositorySquashMergeCommitTitlePRTITLE         FullRepositorySquashMergeCommitTitle = "PR_TITLE"
+	FullRepositorySquashMergeCommitTitleCOMMITORPRTITLE FullRepositorySquashMergeCommitTitle = "COMMIT_OR_PR_TITLE"
+)
+
+// AllValues returns all FullRepositorySquashMergeCommitTitle values.
+func (FullRepositorySquashMergeCommitTitle) AllValues() []FullRepositorySquashMergeCommitTitle {
+	return []FullRepositorySquashMergeCommitTitle{
+		FullRepositorySquashMergeCommitTitlePRTITLE,
+		FullRepositorySquashMergeCommitTitleCOMMITORPRTITLE,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s FullRepositorySquashMergeCommitTitle) MarshalText() ([]byte, error) {
+	switch s {
+	case FullRepositorySquashMergeCommitTitlePRTITLE:
+		return []byte(s), nil
+	case FullRepositorySquashMergeCommitTitleCOMMITORPRTITLE:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *FullRepositorySquashMergeCommitTitle) UnmarshalText(data []byte) error {
+	switch FullRepositorySquashMergeCommitTitle(data) {
+	case FullRepositorySquashMergeCommitTitlePRTITLE:
+		*s = FullRepositorySquashMergeCommitTitlePRTITLE
+		return nil
+	case FullRepositorySquashMergeCommitTitleCOMMITORPRTITLE:
+		*s = FullRepositorySquashMergeCommitTitleCOMMITORPRTITLE
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // Hovercard.
@@ -4960,83 +5530,95 @@ func (s MetaGetZenOK) Read(p []byte) (n int, err error) {
 // Minimal Repository.
 // Ref: #/components/schemas/minimal-repository
 type MinimalRepository struct {
-	ID               int64                           `json:"id"`
-	NodeID           string                          `json:"node_id"`
-	Name             string                          `json:"name"`
-	FullName         string                          `json:"full_name"`
-	Owner            SimpleUser                      `json:"owner"`
-	Private          bool                            `json:"private"`
-	HTMLURL          string                          `json:"html_url"`
-	Description      NilString                       `json:"description"`
-	Fork             bool                            `json:"fork"`
-	URL              string                          `json:"url"`
-	ArchiveURL       string                          `json:"archive_url"`
-	AssigneesURL     string                          `json:"assignees_url"`
-	BlobsURL         string                          `json:"blobs_url"`
-	BranchesURL      string                          `json:"branches_url"`
-	CollaboratorsURL string                          `json:"collaborators_url"`
-	CommentsURL      string                          `json:"comments_url"`
-	CommitsURL       string                          `json:"commits_url"`
-	CompareURL       string                          `json:"compare_url"`
-	ContentsURL      string                          `json:"contents_url"`
-	ContributorsURL  string                          `json:"contributors_url"`
-	DeploymentsURL   string                          `json:"deployments_url"`
-	DownloadsURL     string                          `json:"downloads_url"`
-	EventsURL        string                          `json:"events_url"`
-	ForksURL         string                          `json:"forks_url"`
-	GitCommitsURL    string                          `json:"git_commits_url"`
-	GitRefsURL       string                          `json:"git_refs_url"`
-	GitTagsURL       string                          `json:"git_tags_url"`
-	GitURL           OptString                       `json:"git_url"`
-	IssueCommentURL  string                          `json:"issue_comment_url"`
-	IssueEventsURL   string                          `json:"issue_events_url"`
-	IssuesURL        string                          `json:"issues_url"`
-	KeysURL          string                          `json:"keys_url"`
-	LabelsURL        string                          `json:"labels_url"`
-	LanguagesURL     string                          `json:"languages_url"`
-	MergesURL        string                          `json:"merges_url"`
-	MilestonesURL    string                          `json:"milestones_url"`
-	NotificationsURL string                          `json:"notifications_url"`
-	PullsURL         string                          `json:"pulls_url"`
-	ReleasesURL      string                          `json:"releases_url"`
-	SSHURL           OptString                       `json:"ssh_url"`
-	StargazersURL    string                          `json:"stargazers_url"`
-	StatusesURL      string                          `json:"statuses_url"`
-	SubscribersURL   string                          `json:"subscribers_url"`
-	SubscriptionURL  string                          `json:"subscription_url"`
-	TagsURL          string                          `json:"tags_url"`
-	TeamsURL         string                          `json:"teams_url"`
-	TreesURL         string                          `json:"trees_url"`
-	CloneURL         OptString                       `json:"clone_url"`
-	MirrorURL        OptNilString                    `json:"mirror_url"`
-	HooksURL         string                          `json:"hooks_url"`
-	SvnURL           OptString                       `json:"svn_url"`
-	Homepage         OptNilString                    `json:"homepage"`
-	Language         OptNilString                    `json:"language"`
-	ForksCount       OptInt                          `json:"forks_count"`
-	StargazersCount  OptInt                          `json:"stargazers_count"`
-	WatchersCount    OptInt                          `json:"watchers_count"`
-	DefaultBranch    OptString                       `json:"default_branch"`
-	OpenIssuesCount  OptInt                          `json:"open_issues_count"`
-	IsTemplate       OptBool                         `json:"is_template"`
-	Topics           []string                        `json:"topics"`
-	HasIssues        OptBool                         `json:"has_issues"`
-	HasProjects      OptBool                         `json:"has_projects"`
-	HasWiki          OptBool                         `json:"has_wiki"`
-	HasPages         OptBool                         `json:"has_pages"`
-	HasDownloads     OptBool                         `json:"has_downloads"`
-	HasDiscussions   OptBool                         `json:"has_discussions"`
-	HasPullRequests  OptBool                         `json:"has_pull_requests"`
-	Archived         OptBool                         `json:"archived"`
-	Disabled         OptBool                         `json:"disabled"`
-	Visibility       OptString                       `json:"visibility"`
-	PushedAt         OptNilDateTime                  `json:"pushed_at"`
-	CreatedAt        OptNilDateTime                  `json:"created_at"`
-	UpdatedAt        OptNilDateTime                  `json:"updated_at"`
-	Permissions      OptMinimalRepositoryPermissions `json:"permissions"`
-	Forks            OptInt                          `json:"forks"`
-	OpenIssues       OptInt                          `json:"open_issues"`
-	Watchers         OptInt                          `json:"watchers"`
+	ID               int64        `json:"id"`
+	NodeID           string       `json:"node_id"`
+	Name             string       `json:"name"`
+	FullName         string       `json:"full_name"`
+	Owner            SimpleUser   `json:"owner"`
+	Private          bool         `json:"private"`
+	HTMLURL          string       `json:"html_url"`
+	Description      NilString    `json:"description"`
+	Fork             bool         `json:"fork"`
+	URL              string       `json:"url"`
+	ArchiveURL       string       `json:"archive_url"`
+	AssigneesURL     string       `json:"assignees_url"`
+	BlobsURL         string       `json:"blobs_url"`
+	BranchesURL      string       `json:"branches_url"`
+	CollaboratorsURL string       `json:"collaborators_url"`
+	CommentsURL      string       `json:"comments_url"`
+	CommitsURL       string       `json:"commits_url"`
+	CompareURL       string       `json:"compare_url"`
+	ContentsURL      string       `json:"contents_url"`
+	ContributorsURL  string       `json:"contributors_url"`
+	DeploymentsURL   string       `json:"deployments_url"`
+	DownloadsURL     string       `json:"downloads_url"`
+	EventsURL        string       `json:"events_url"`
+	ForksURL         string       `json:"forks_url"`
+	GitCommitsURL    string       `json:"git_commits_url"`
+	GitRefsURL       string       `json:"git_refs_url"`
+	GitTagsURL       string       `json:"git_tags_url"`
+	GitURL           OptString    `json:"git_url"`
+	IssueCommentURL  string       `json:"issue_comment_url"`
+	IssueEventsURL   string       `json:"issue_events_url"`
+	IssuesURL        string       `json:"issues_url"`
+	KeysURL          string       `json:"keys_url"`
+	LabelsURL        string       `json:"labels_url"`
+	LanguagesURL     string       `json:"languages_url"`
+	MergesURL        string       `json:"merges_url"`
+	MilestonesURL    string       `json:"milestones_url"`
+	NotificationsURL string       `json:"notifications_url"`
+	PullsURL         string       `json:"pulls_url"`
+	ReleasesURL      string       `json:"releases_url"`
+	SSHURL           OptString    `json:"ssh_url"`
+	StargazersURL    string       `json:"stargazers_url"`
+	StatusesURL      string       `json:"statuses_url"`
+	SubscribersURL   string       `json:"subscribers_url"`
+	SubscriptionURL  string       `json:"subscription_url"`
+	TagsURL          string       `json:"tags_url"`
+	TeamsURL         string       `json:"teams_url"`
+	TreesURL         string       `json:"trees_url"`
+	CloneURL         OptString    `json:"clone_url"`
+	MirrorURL        OptNilString `json:"mirror_url"`
+	HooksURL         string       `json:"hooks_url"`
+	SvnURL           OptString    `json:"svn_url"`
+	Homepage         OptNilString `json:"homepage"`
+	Language         OptNilString `json:"language"`
+	ForksCount       OptInt       `json:"forks_count"`
+	StargazersCount  OptInt       `json:"stargazers_count"`
+	WatchersCount    OptInt       `json:"watchers_count"`
+	// The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially
+	// created, the size is 0.
+	Size            OptInt    `json:"size"`
+	DefaultBranch   OptString `json:"default_branch"`
+	OpenIssuesCount OptInt    `json:"open_issues_count"`
+	IsTemplate      OptBool   `json:"is_template"`
+	Topics          []string  `json:"topics"`
+	HasIssues       OptBool   `json:"has_issues"`
+	HasProjects     OptBool   `json:"has_projects"`
+	HasWiki         OptBool   `json:"has_wiki"`
+	HasPages        OptBool   `json:"has_pages"`
+	HasDownloads    OptBool   `json:"has_downloads"`
+	HasDiscussions  OptBool   `json:"has_discussions"`
+	HasPullRequests OptBool   `json:"has_pull_requests"`
+	// The policy controlling who can create pull requests: all or collaborators_only.
+	PullRequestCreationPolicy OptMinimalRepositoryPullRequestCreationPolicy `json:"pull_request_creation_policy"`
+	Archived                  OptBool                                       `json:"archived"`
+	Disabled                  OptBool                                       `json:"disabled"`
+	Visibility                OptString                                     `json:"visibility"`
+	PushedAt                  OptNilDateTime                                `json:"pushed_at"`
+	CreatedAt                 OptNilDateTime                                `json:"created_at"`
+	UpdatedAt                 OptNilDateTime                                `json:"updated_at"`
+	Permissions               OptMinimalRepositoryPermissions               `json:"permissions"`
+	License                   OptNilMinimalRepositoryLicense                `json:"license"`
+	Forks                     OptInt                                        `json:"forks"`
+	OpenIssues                OptInt                                        `json:"open_issues"`
+	Watchers                  OptInt                                        `json:"watchers"`
+	AllowForking              OptBool                                       `json:"allow_forking"`
+	WebCommitSignoffRequired  OptBool                                       `json:"web_commit_signoff_required"`
+	SecurityAndAnalysis       OptNilSecurityAndAnalysis                     `json:"security_and_analysis"`
+	// The custom properties that were defined for the repository. The keys are the custom property names,
+	// and the values are the corresponding custom property values.
+	CustomProperties OptMinimalRepositoryCustomProperties `json:"custom_properties"`
 }
 
 // GetID returns the value of ID.
@@ -5319,6 +5901,11 @@ func (s *MinimalRepository) GetWatchersCount() OptInt {
 	return s.WatchersCount
 }
 
+// GetSize returns the value of Size.
+func (s *MinimalRepository) GetSize() OptInt {
+	return s.Size
+}
+
 // GetDefaultBranch returns the value of DefaultBranch.
 func (s *MinimalRepository) GetDefaultBranch() OptString {
 	return s.DefaultBranch
@@ -5374,6 +5961,11 @@ func (s *MinimalRepository) GetHasPullRequests() OptBool {
 	return s.HasPullRequests
 }
 
+// GetPullRequestCreationPolicy returns the value of PullRequestCreationPolicy.
+func (s *MinimalRepository) GetPullRequestCreationPolicy() OptMinimalRepositoryPullRequestCreationPolicy {
+	return s.PullRequestCreationPolicy
+}
+
 // GetArchived returns the value of Archived.
 func (s *MinimalRepository) GetArchived() OptBool {
 	return s.Archived
@@ -5409,6 +6001,11 @@ func (s *MinimalRepository) GetPermissions() OptMinimalRepositoryPermissions {
 	return s.Permissions
 }
 
+// GetLicense returns the value of License.
+func (s *MinimalRepository) GetLicense() OptNilMinimalRepositoryLicense {
+	return s.License
+}
+
 // GetForks returns the value of Forks.
 func (s *MinimalRepository) GetForks() OptInt {
 	return s.Forks
@@ -5422,6 +6019,26 @@ func (s *MinimalRepository) GetOpenIssues() OptInt {
 // GetWatchers returns the value of Watchers.
 func (s *MinimalRepository) GetWatchers() OptInt {
 	return s.Watchers
+}
+
+// GetAllowForking returns the value of AllowForking.
+func (s *MinimalRepository) GetAllowForking() OptBool {
+	return s.AllowForking
+}
+
+// GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
+func (s *MinimalRepository) GetWebCommitSignoffRequired() OptBool {
+	return s.WebCommitSignoffRequired
+}
+
+// GetSecurityAndAnalysis returns the value of SecurityAndAnalysis.
+func (s *MinimalRepository) GetSecurityAndAnalysis() OptNilSecurityAndAnalysis {
+	return s.SecurityAndAnalysis
+}
+
+// GetCustomProperties returns the value of CustomProperties.
+func (s *MinimalRepository) GetCustomProperties() OptMinimalRepositoryCustomProperties {
+	return s.CustomProperties
 }
 
 // SetID sets the value of ID.
@@ -5704,6 +6321,11 @@ func (s *MinimalRepository) SetWatchersCount(val OptInt) {
 	s.WatchersCount = val
 }
 
+// SetSize sets the value of Size.
+func (s *MinimalRepository) SetSize(val OptInt) {
+	s.Size = val
+}
+
 // SetDefaultBranch sets the value of DefaultBranch.
 func (s *MinimalRepository) SetDefaultBranch(val OptString) {
 	s.DefaultBranch = val
@@ -5759,6 +6381,11 @@ func (s *MinimalRepository) SetHasPullRequests(val OptBool) {
 	s.HasPullRequests = val
 }
 
+// SetPullRequestCreationPolicy sets the value of PullRequestCreationPolicy.
+func (s *MinimalRepository) SetPullRequestCreationPolicy(val OptMinimalRepositoryPullRequestCreationPolicy) {
+	s.PullRequestCreationPolicy = val
+}
+
 // SetArchived sets the value of Archived.
 func (s *MinimalRepository) SetArchived(val OptBool) {
 	s.Archived = val
@@ -5794,6 +6421,11 @@ func (s *MinimalRepository) SetPermissions(val OptMinimalRepositoryPermissions) 
 	s.Permissions = val
 }
 
+// SetLicense sets the value of License.
+func (s *MinimalRepository) SetLicense(val OptNilMinimalRepositoryLicense) {
+	s.License = val
+}
+
 // SetForks sets the value of Forks.
 func (s *MinimalRepository) SetForks(val OptInt) {
 	s.Forks = val
@@ -5807,6 +6439,97 @@ func (s *MinimalRepository) SetOpenIssues(val OptInt) {
 // SetWatchers sets the value of Watchers.
 func (s *MinimalRepository) SetWatchers(val OptInt) {
 	s.Watchers = val
+}
+
+// SetAllowForking sets the value of AllowForking.
+func (s *MinimalRepository) SetAllowForking(val OptBool) {
+	s.AllowForking = val
+}
+
+// SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
+func (s *MinimalRepository) SetWebCommitSignoffRequired(val OptBool) {
+	s.WebCommitSignoffRequired = val
+}
+
+// SetSecurityAndAnalysis sets the value of SecurityAndAnalysis.
+func (s *MinimalRepository) SetSecurityAndAnalysis(val OptNilSecurityAndAnalysis) {
+	s.SecurityAndAnalysis = val
+}
+
+// SetCustomProperties sets the value of CustomProperties.
+func (s *MinimalRepository) SetCustomProperties(val OptMinimalRepositoryCustomProperties) {
+	s.CustomProperties = val
+}
+
+// The custom properties that were defined for the repository. The keys are the custom property names,
+// and the values are the corresponding custom property values.
+type MinimalRepositoryCustomProperties map[string]jx.Raw
+
+func (s *MinimalRepositoryCustomProperties) init() MinimalRepositoryCustomProperties {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
+
+type MinimalRepositoryLicense struct {
+	Key    OptString    `json:"key"`
+	Name   OptString    `json:"name"`
+	SpdxID OptString    `json:"spdx_id"`
+	URL    OptNilString `json:"url"`
+	NodeID OptString    `json:"node_id"`
+}
+
+// GetKey returns the value of Key.
+func (s *MinimalRepositoryLicense) GetKey() OptString {
+	return s.Key
+}
+
+// GetName returns the value of Name.
+func (s *MinimalRepositoryLicense) GetName() OptString {
+	return s.Name
+}
+
+// GetSpdxID returns the value of SpdxID.
+func (s *MinimalRepositoryLicense) GetSpdxID() OptString {
+	return s.SpdxID
+}
+
+// GetURL returns the value of URL.
+func (s *MinimalRepositoryLicense) GetURL() OptNilString {
+	return s.URL
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *MinimalRepositoryLicense) GetNodeID() OptString {
+	return s.NodeID
+}
+
+// SetKey sets the value of Key.
+func (s *MinimalRepositoryLicense) SetKey(val OptString) {
+	s.Key = val
+}
+
+// SetName sets the value of Name.
+func (s *MinimalRepositoryLicense) SetName(val OptString) {
+	s.Name = val
+}
+
+// SetSpdxID sets the value of SpdxID.
+func (s *MinimalRepositoryLicense) SetSpdxID(val OptString) {
+	s.SpdxID = val
+}
+
+// SetURL sets the value of URL.
+func (s *MinimalRepositoryLicense) SetURL(val OptNilString) {
+	s.URL = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *MinimalRepositoryLicense) SetNodeID(val OptString) {
+	s.NodeID = val
 }
 
 type MinimalRepositoryPermissions struct {
@@ -5865,6 +6588,48 @@ func (s *MinimalRepositoryPermissions) SetTriage(val OptBool) {
 // SetPull sets the value of Pull.
 func (s *MinimalRepositoryPermissions) SetPull(val OptBool) {
 	s.Pull = val
+}
+
+// The policy controlling who can create pull requests: all or collaborators_only.
+type MinimalRepositoryPullRequestCreationPolicy string
+
+const (
+	MinimalRepositoryPullRequestCreationPolicyAll               MinimalRepositoryPullRequestCreationPolicy = "all"
+	MinimalRepositoryPullRequestCreationPolicyCollaboratorsOnly MinimalRepositoryPullRequestCreationPolicy = "collaborators_only"
+)
+
+// AllValues returns all MinimalRepositoryPullRequestCreationPolicy values.
+func (MinimalRepositoryPullRequestCreationPolicy) AllValues() []MinimalRepositoryPullRequestCreationPolicy {
+	return []MinimalRepositoryPullRequestCreationPolicy{
+		MinimalRepositoryPullRequestCreationPolicyAll,
+		MinimalRepositoryPullRequestCreationPolicyCollaboratorsOnly,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s MinimalRepositoryPullRequestCreationPolicy) MarshalText() ([]byte, error) {
+	switch s {
+	case MinimalRepositoryPullRequestCreationPolicyAll:
+		return []byte(s), nil
+	case MinimalRepositoryPullRequestCreationPolicyCollaboratorsOnly:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *MinimalRepositoryPullRequestCreationPolicy) UnmarshalText(data []byte) error {
+	switch MinimalRepositoryPullRequestCreationPolicy(data) {
+	case MinimalRepositoryPullRequestCreationPolicyAll:
+		*s = MinimalRepositoryPullRequestCreationPolicyAll
+		return nil
+	case MinimalRepositoryPullRequestCreationPolicyCollaboratorsOnly:
+		*s = MinimalRepositoryPullRequestCreationPolicyCollaboratorsOnly
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // NewNilAutoMerge returns new NilAutoMerge with value set to v.
@@ -6311,6 +7076,51 @@ func (o NilNullableGitUser) Get() (v NullableGitUser, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o NilNullableGitUser) Or(d NullableGitUser) NullableGitUser {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewNilNullableLicenseSimple returns new NilNullableLicenseSimple with value set to v.
+func NewNilNullableLicenseSimple(v NullableLicenseSimple) NilNullableLicenseSimple {
+	return NilNullableLicenseSimple{
+		Value: v,
+	}
+}
+
+// NilNullableLicenseSimple is nullable NullableLicenseSimple.
+type NilNullableLicenseSimple struct {
+	Value NullableLicenseSimple
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilNullableLicenseSimple) SetTo(v NullableLicenseSimple) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilNullableLicenseSimple) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilNullableLicenseSimple) SetToNull() {
+	o.Null = true
+	var v NullableLicenseSimple
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilNullableLicenseSimple) Get() (v NullableLicenseSimple, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilNullableLicenseSimple) Or(d NullableLicenseSimple) NullableLicenseSimple {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -6952,6 +7762,66 @@ func (s *NullableIssueCommentMinimized) GetReason() NilString {
 // SetReason sets the value of Reason.
 func (s *NullableIssueCommentMinimized) SetReason(val NilString) {
 	s.Reason = val
+}
+
+// License Simple.
+// Ref: #/components/schemas/nullable-license-simple
+type NullableLicenseSimple struct {
+	Key    string    `json:"key"`
+	Name   string    `json:"name"`
+	URL    NilString `json:"url"`
+	SpdxID NilString `json:"spdx_id"`
+	NodeID string    `json:"node_id"`
+}
+
+// GetKey returns the value of Key.
+func (s *NullableLicenseSimple) GetKey() string {
+	return s.Key
+}
+
+// GetName returns the value of Name.
+func (s *NullableLicenseSimple) GetName() string {
+	return s.Name
+}
+
+// GetURL returns the value of URL.
+func (s *NullableLicenseSimple) GetURL() NilString {
+	return s.URL
+}
+
+// GetSpdxID returns the value of SpdxID.
+func (s *NullableLicenseSimple) GetSpdxID() NilString {
+	return s.SpdxID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *NullableLicenseSimple) GetNodeID() string {
+	return s.NodeID
+}
+
+// SetKey sets the value of Key.
+func (s *NullableLicenseSimple) SetKey(val string) {
+	s.Key = val
+}
+
+// SetName sets the value of Name.
+func (s *NullableLicenseSimple) SetName(val string) {
+	s.Name = val
+}
+
+// SetURL sets the value of URL.
+func (s *NullableLicenseSimple) SetURL(val NilString) {
+	s.URL = val
+}
+
+// SetSpdxID sets the value of SpdxID.
+func (s *NullableLicenseSimple) SetSpdxID(val NilString) {
+	s.SpdxID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *NullableLicenseSimple) SetNodeID(val string) {
+	s.NodeID = val
 }
 
 // A collection of related issues and pull requests.
@@ -7674,6 +8544,54 @@ func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemPermissions) O
 	return d
 }
 
+// NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy returns new OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy with value set to v.
+func NewOptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy(v AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy {
+	return OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy is optional AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy.
+type OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy struct {
+	Value AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy
+	Set   bool
+}
+
+// IsSet returns true if OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy was set.
+func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) IsSet() bool {
+	return o.Set
+}
+
+// Reset unsets value.
+func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) Reset() {
+	var v AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) SetTo(v AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) Get() (v AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) Or(d AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy) AppsListReposAccessibleToInstallationOKRepositoriesItemPullRequestCreationPolicy {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptAuthorAssociation returns new OptAuthorAssociation with value set to v.
 func NewOptAuthorAssociation(v AuthorAssociation) OptAuthorAssociation {
 	return OptAuthorAssociation{
@@ -7858,6 +8776,144 @@ func (o OptDateTime) Or(d time.Time) time.Time {
 	return d
 }
 
+// NewOptFullRepositoryCustomProperties returns new OptFullRepositoryCustomProperties with value set to v.
+func NewOptFullRepositoryCustomProperties(v FullRepositoryCustomProperties) OptFullRepositoryCustomProperties {
+	return OptFullRepositoryCustomProperties{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptFullRepositoryCustomProperties is optional FullRepositoryCustomProperties.
+type OptFullRepositoryCustomProperties struct {
+	Value FullRepositoryCustomProperties
+	Set   bool
+}
+
+// IsSet returns true if OptFullRepositoryCustomProperties was set.
+func (o OptFullRepositoryCustomProperties) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptFullRepositoryCustomProperties) Reset() {
+	var v FullRepositoryCustomProperties
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptFullRepositoryCustomProperties) SetTo(v FullRepositoryCustomProperties) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptFullRepositoryCustomProperties) Get() (v FullRepositoryCustomProperties, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptFullRepositoryCustomProperties) Or(d FullRepositoryCustomProperties) FullRepositoryCustomProperties {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptFullRepositoryMergeCommitMessage returns new OptFullRepositoryMergeCommitMessage with value set to v.
+func NewOptFullRepositoryMergeCommitMessage(v FullRepositoryMergeCommitMessage) OptFullRepositoryMergeCommitMessage {
+	return OptFullRepositoryMergeCommitMessage{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptFullRepositoryMergeCommitMessage is optional FullRepositoryMergeCommitMessage.
+type OptFullRepositoryMergeCommitMessage struct {
+	Value FullRepositoryMergeCommitMessage
+	Set   bool
+}
+
+// IsSet returns true if OptFullRepositoryMergeCommitMessage was set.
+func (o OptFullRepositoryMergeCommitMessage) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptFullRepositoryMergeCommitMessage) Reset() {
+	var v FullRepositoryMergeCommitMessage
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptFullRepositoryMergeCommitMessage) SetTo(v FullRepositoryMergeCommitMessage) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptFullRepositoryMergeCommitMessage) Get() (v FullRepositoryMergeCommitMessage, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptFullRepositoryMergeCommitMessage) Or(d FullRepositoryMergeCommitMessage) FullRepositoryMergeCommitMessage {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptFullRepositoryMergeCommitTitle returns new OptFullRepositoryMergeCommitTitle with value set to v.
+func NewOptFullRepositoryMergeCommitTitle(v FullRepositoryMergeCommitTitle) OptFullRepositoryMergeCommitTitle {
+	return OptFullRepositoryMergeCommitTitle{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptFullRepositoryMergeCommitTitle is optional FullRepositoryMergeCommitTitle.
+type OptFullRepositoryMergeCommitTitle struct {
+	Value FullRepositoryMergeCommitTitle
+	Set   bool
+}
+
+// IsSet returns true if OptFullRepositoryMergeCommitTitle was set.
+func (o OptFullRepositoryMergeCommitTitle) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptFullRepositoryMergeCommitTitle) Reset() {
+	var v FullRepositoryMergeCommitTitle
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptFullRepositoryMergeCommitTitle) SetTo(v FullRepositoryMergeCommitTitle) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptFullRepositoryMergeCommitTitle) Get() (v FullRepositoryMergeCommitTitle, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptFullRepositoryMergeCommitTitle) Or(d FullRepositoryMergeCommitTitle) FullRepositoryMergeCommitTitle {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptFullRepositoryPermissions returns new OptFullRepositoryPermissions with value set to v.
 func NewOptFullRepositoryPermissions(v FullRepositoryPermissions) OptFullRepositoryPermissions {
 	return OptFullRepositoryPermissions{
@@ -7898,6 +8954,144 @@ func (o OptFullRepositoryPermissions) Get() (v FullRepositoryPermissions, ok boo
 
 // Or returns value if set, or given parameter if does not.
 func (o OptFullRepositoryPermissions) Or(d FullRepositoryPermissions) FullRepositoryPermissions {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptFullRepositoryPullRequestCreationPolicy returns new OptFullRepositoryPullRequestCreationPolicy with value set to v.
+func NewOptFullRepositoryPullRequestCreationPolicy(v FullRepositoryPullRequestCreationPolicy) OptFullRepositoryPullRequestCreationPolicy {
+	return OptFullRepositoryPullRequestCreationPolicy{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptFullRepositoryPullRequestCreationPolicy is optional FullRepositoryPullRequestCreationPolicy.
+type OptFullRepositoryPullRequestCreationPolicy struct {
+	Value FullRepositoryPullRequestCreationPolicy
+	Set   bool
+}
+
+// IsSet returns true if OptFullRepositoryPullRequestCreationPolicy was set.
+func (o OptFullRepositoryPullRequestCreationPolicy) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptFullRepositoryPullRequestCreationPolicy) Reset() {
+	var v FullRepositoryPullRequestCreationPolicy
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptFullRepositoryPullRequestCreationPolicy) SetTo(v FullRepositoryPullRequestCreationPolicy) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptFullRepositoryPullRequestCreationPolicy) Get() (v FullRepositoryPullRequestCreationPolicy, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptFullRepositoryPullRequestCreationPolicy) Or(d FullRepositoryPullRequestCreationPolicy) FullRepositoryPullRequestCreationPolicy {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptFullRepositorySquashMergeCommitMessage returns new OptFullRepositorySquashMergeCommitMessage with value set to v.
+func NewOptFullRepositorySquashMergeCommitMessage(v FullRepositorySquashMergeCommitMessage) OptFullRepositorySquashMergeCommitMessage {
+	return OptFullRepositorySquashMergeCommitMessage{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptFullRepositorySquashMergeCommitMessage is optional FullRepositorySquashMergeCommitMessage.
+type OptFullRepositorySquashMergeCommitMessage struct {
+	Value FullRepositorySquashMergeCommitMessage
+	Set   bool
+}
+
+// IsSet returns true if OptFullRepositorySquashMergeCommitMessage was set.
+func (o OptFullRepositorySquashMergeCommitMessage) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptFullRepositorySquashMergeCommitMessage) Reset() {
+	var v FullRepositorySquashMergeCommitMessage
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptFullRepositorySquashMergeCommitMessage) SetTo(v FullRepositorySquashMergeCommitMessage) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptFullRepositorySquashMergeCommitMessage) Get() (v FullRepositorySquashMergeCommitMessage, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptFullRepositorySquashMergeCommitMessage) Or(d FullRepositorySquashMergeCommitMessage) FullRepositorySquashMergeCommitMessage {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptFullRepositorySquashMergeCommitTitle returns new OptFullRepositorySquashMergeCommitTitle with value set to v.
+func NewOptFullRepositorySquashMergeCommitTitle(v FullRepositorySquashMergeCommitTitle) OptFullRepositorySquashMergeCommitTitle {
+	return OptFullRepositorySquashMergeCommitTitle{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptFullRepositorySquashMergeCommitTitle is optional FullRepositorySquashMergeCommitTitle.
+type OptFullRepositorySquashMergeCommitTitle struct {
+	Value FullRepositorySquashMergeCommitTitle
+	Set   bool
+}
+
+// IsSet returns true if OptFullRepositorySquashMergeCommitTitle was set.
+func (o OptFullRepositorySquashMergeCommitTitle) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptFullRepositorySquashMergeCommitTitle) Reset() {
+	var v FullRepositorySquashMergeCommitTitle
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptFullRepositorySquashMergeCommitTitle) SetTo(v FullRepositorySquashMergeCommitTitle) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptFullRepositorySquashMergeCommitTitle) Get() (v FullRepositorySquashMergeCommitTitle, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptFullRepositorySquashMergeCommitTitle) Or(d FullRepositorySquashMergeCommitTitle) FullRepositorySquashMergeCommitTitle {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -8042,6 +9236,52 @@ func (o OptIssuePullRequest) Or(d IssuePullRequest) IssuePullRequest {
 	return d
 }
 
+// NewOptMinimalRepositoryCustomProperties returns new OptMinimalRepositoryCustomProperties with value set to v.
+func NewOptMinimalRepositoryCustomProperties(v MinimalRepositoryCustomProperties) OptMinimalRepositoryCustomProperties {
+	return OptMinimalRepositoryCustomProperties{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptMinimalRepositoryCustomProperties is optional MinimalRepositoryCustomProperties.
+type OptMinimalRepositoryCustomProperties struct {
+	Value MinimalRepositoryCustomProperties
+	Set   bool
+}
+
+// IsSet returns true if OptMinimalRepositoryCustomProperties was set.
+func (o OptMinimalRepositoryCustomProperties) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptMinimalRepositoryCustomProperties) Reset() {
+	var v MinimalRepositoryCustomProperties
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptMinimalRepositoryCustomProperties) SetTo(v MinimalRepositoryCustomProperties) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptMinimalRepositoryCustomProperties) Get() (v MinimalRepositoryCustomProperties, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptMinimalRepositoryCustomProperties) Or(d MinimalRepositoryCustomProperties) MinimalRepositoryCustomProperties {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptMinimalRepositoryPermissions returns new OptMinimalRepositoryPermissions with value set to v.
 func NewOptMinimalRepositoryPermissions(v MinimalRepositoryPermissions) OptMinimalRepositoryPermissions {
 	return OptMinimalRepositoryPermissions{
@@ -8082,6 +9322,52 @@ func (o OptMinimalRepositoryPermissions) Get() (v MinimalRepositoryPermissions, 
 
 // Or returns value if set, or given parameter if does not.
 func (o OptMinimalRepositoryPermissions) Or(d MinimalRepositoryPermissions) MinimalRepositoryPermissions {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptMinimalRepositoryPullRequestCreationPolicy returns new OptMinimalRepositoryPullRequestCreationPolicy with value set to v.
+func NewOptMinimalRepositoryPullRequestCreationPolicy(v MinimalRepositoryPullRequestCreationPolicy) OptMinimalRepositoryPullRequestCreationPolicy {
+	return OptMinimalRepositoryPullRequestCreationPolicy{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptMinimalRepositoryPullRequestCreationPolicy is optional MinimalRepositoryPullRequestCreationPolicy.
+type OptMinimalRepositoryPullRequestCreationPolicy struct {
+	Value MinimalRepositoryPullRequestCreationPolicy
+	Set   bool
+}
+
+// IsSet returns true if OptMinimalRepositoryPullRequestCreationPolicy was set.
+func (o OptMinimalRepositoryPullRequestCreationPolicy) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptMinimalRepositoryPullRequestCreationPolicy) Reset() {
+	var v MinimalRepositoryPullRequestCreationPolicy
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptMinimalRepositoryPullRequestCreationPolicy) SetTo(v MinimalRepositoryPullRequestCreationPolicy) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptMinimalRepositoryPullRequestCreationPolicy) Get() (v MinimalRepositoryPullRequestCreationPolicy, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptMinimalRepositoryPullRequestCreationPolicy) Or(d MinimalRepositoryPullRequestCreationPolicy) MinimalRepositoryPullRequestCreationPolicy {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -8422,6 +9708,74 @@ func (o OptNilIssueType) Get() (v IssueType, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilIssueType) Or(d IssueType) IssueType {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilMinimalRepositoryLicense returns new OptNilMinimalRepositoryLicense with value set to v.
+func NewOptNilMinimalRepositoryLicense(v MinimalRepositoryLicense) OptNilMinimalRepositoryLicense {
+	return OptNilMinimalRepositoryLicense{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilMinimalRepositoryLicense is optional nullable MinimalRepositoryLicense.
+type OptNilMinimalRepositoryLicense struct {
+	Value MinimalRepositoryLicense
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilMinimalRepositoryLicense was set.
+func (o OptNilMinimalRepositoryLicense) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilMinimalRepositoryLicense) Reset() {
+	var v MinimalRepositoryLicense
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilMinimalRepositoryLicense) SetTo(v MinimalRepositoryLicense) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilMinimalRepositoryLicense) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilMinimalRepositoryLicense) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v MinimalRepositoryLicense
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilMinimalRepositoryLicense) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilMinimalRepositoryLicense) Get() (v MinimalRepositoryLicense, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilMinimalRepositoryLicense) Or(d MinimalRepositoryLicense) MinimalRepositoryLicense {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -8966,6 +10320,74 @@ func (o OptNilReviewCommentCopilotCodeReviewSeverity) Get() (v ReviewCommentCopi
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilReviewCommentCopilotCodeReviewSeverity) Or(d ReviewCommentCopilotCodeReviewSeverity) ReviewCommentCopilotCodeReviewSeverity {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilSecurityAndAnalysis returns new OptNilSecurityAndAnalysis with value set to v.
+func NewOptNilSecurityAndAnalysis(v SecurityAndAnalysis) OptNilSecurityAndAnalysis {
+	return OptNilSecurityAndAnalysis{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilSecurityAndAnalysis is optional nullable SecurityAndAnalysis.
+type OptNilSecurityAndAnalysis struct {
+	Value SecurityAndAnalysis
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilSecurityAndAnalysis was set.
+func (o OptNilSecurityAndAnalysis) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilSecurityAndAnalysis) Reset() {
+	var v SecurityAndAnalysis
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilSecurityAndAnalysis) SetTo(v SecurityAndAnalysis) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilSecurityAndAnalysis) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilSecurityAndAnalysis) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v SecurityAndAnalysis
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilSecurityAndAnalysis) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilSecurityAndAnalysis) Get() (v SecurityAndAnalysis, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilSecurityAndAnalysis) Or(d SecurityAndAnalysis) SecurityAndAnalysis {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -9936,6 +11358,512 @@ func (o OptRepositoryPermissions) Or(d RepositoryPermissions) RepositoryPermissi
 	return d
 }
 
+// NewOptRepositoryPullRequestCreationPolicy returns new OptRepositoryPullRequestCreationPolicy with value set to v.
+func NewOptRepositoryPullRequestCreationPolicy(v RepositoryPullRequestCreationPolicy) OptRepositoryPullRequestCreationPolicy {
+	return OptRepositoryPullRequestCreationPolicy{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptRepositoryPullRequestCreationPolicy is optional RepositoryPullRequestCreationPolicy.
+type OptRepositoryPullRequestCreationPolicy struct {
+	Value RepositoryPullRequestCreationPolicy
+	Set   bool
+}
+
+// IsSet returns true if OptRepositoryPullRequestCreationPolicy was set.
+func (o OptRepositoryPullRequestCreationPolicy) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptRepositoryPullRequestCreationPolicy) Reset() {
+	var v RepositoryPullRequestCreationPolicy
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptRepositoryPullRequestCreationPolicy) SetTo(v RepositoryPullRequestCreationPolicy) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptRepositoryPullRequestCreationPolicy) Get() (v RepositoryPullRequestCreationPolicy, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptRepositoryPullRequestCreationPolicy) Or(d RepositoryPullRequestCreationPolicy) RepositoryPullRequestCreationPolicy {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptSecurityAndAnalysisDependabotSecurityUpdates returns new OptSecurityAndAnalysisDependabotSecurityUpdates with value set to v.
+func NewOptSecurityAndAnalysisDependabotSecurityUpdates(v SecurityAndAnalysisDependabotSecurityUpdates) OptSecurityAndAnalysisDependabotSecurityUpdates {
+	return OptSecurityAndAnalysisDependabotSecurityUpdates{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptSecurityAndAnalysisDependabotSecurityUpdates is optional SecurityAndAnalysisDependabotSecurityUpdates.
+type OptSecurityAndAnalysisDependabotSecurityUpdates struct {
+	Value SecurityAndAnalysisDependabotSecurityUpdates
+	Set   bool
+}
+
+// IsSet returns true if OptSecurityAndAnalysisDependabotSecurityUpdates was set.
+func (o OptSecurityAndAnalysisDependabotSecurityUpdates) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptSecurityAndAnalysisDependabotSecurityUpdates) Reset() {
+	var v SecurityAndAnalysisDependabotSecurityUpdates
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptSecurityAndAnalysisDependabotSecurityUpdates) SetTo(v SecurityAndAnalysisDependabotSecurityUpdates) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptSecurityAndAnalysisDependabotSecurityUpdates) Get() (v SecurityAndAnalysisDependabotSecurityUpdates, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptSecurityAndAnalysisDependabotSecurityUpdates) Or(d SecurityAndAnalysisDependabotSecurityUpdates) SecurityAndAnalysisDependabotSecurityUpdates {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptSecurityAndAnalysisDependabotSecurityUpdatesStatus returns new OptSecurityAndAnalysisDependabotSecurityUpdatesStatus with value set to v.
+func NewOptSecurityAndAnalysisDependabotSecurityUpdatesStatus(v SecurityAndAnalysisDependabotSecurityUpdatesStatus) OptSecurityAndAnalysisDependabotSecurityUpdatesStatus {
+	return OptSecurityAndAnalysisDependabotSecurityUpdatesStatus{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptSecurityAndAnalysisDependabotSecurityUpdatesStatus is optional SecurityAndAnalysisDependabotSecurityUpdatesStatus.
+type OptSecurityAndAnalysisDependabotSecurityUpdatesStatus struct {
+	Value SecurityAndAnalysisDependabotSecurityUpdatesStatus
+	Set   bool
+}
+
+// IsSet returns true if OptSecurityAndAnalysisDependabotSecurityUpdatesStatus was set.
+func (o OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) Reset() {
+	var v SecurityAndAnalysisDependabotSecurityUpdatesStatus
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) SetTo(v SecurityAndAnalysisDependabotSecurityUpdatesStatus) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) Get() (v SecurityAndAnalysisDependabotSecurityUpdatesStatus, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) Or(d SecurityAndAnalysisDependabotSecurityUpdatesStatus) SecurityAndAnalysisDependabotSecurityUpdatesStatus {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptSecurityAndAnalysisSecretScanning returns new OptSecurityAndAnalysisSecretScanning with value set to v.
+func NewOptSecurityAndAnalysisSecretScanning(v SecurityAndAnalysisSecretScanning) OptSecurityAndAnalysisSecretScanning {
+	return OptSecurityAndAnalysisSecretScanning{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptSecurityAndAnalysisSecretScanning is optional SecurityAndAnalysisSecretScanning.
+type OptSecurityAndAnalysisSecretScanning struct {
+	Value SecurityAndAnalysisSecretScanning
+	Set   bool
+}
+
+// IsSet returns true if OptSecurityAndAnalysisSecretScanning was set.
+func (o OptSecurityAndAnalysisSecretScanning) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptSecurityAndAnalysisSecretScanning) Reset() {
+	var v SecurityAndAnalysisSecretScanning
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptSecurityAndAnalysisSecretScanning) SetTo(v SecurityAndAnalysisSecretScanning) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptSecurityAndAnalysisSecretScanning) Get() (v SecurityAndAnalysisSecretScanning, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptSecurityAndAnalysisSecretScanning) Or(d SecurityAndAnalysisSecretScanning) SecurityAndAnalysisSecretScanning {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptSecurityAndAnalysisSecretScanningNonProviderPatterns returns new OptSecurityAndAnalysisSecretScanningNonProviderPatterns with value set to v.
+func NewOptSecurityAndAnalysisSecretScanningNonProviderPatterns(v SecurityAndAnalysisSecretScanningNonProviderPatterns) OptSecurityAndAnalysisSecretScanningNonProviderPatterns {
+	return OptSecurityAndAnalysisSecretScanningNonProviderPatterns{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptSecurityAndAnalysisSecretScanningNonProviderPatterns is optional SecurityAndAnalysisSecretScanningNonProviderPatterns.
+type OptSecurityAndAnalysisSecretScanningNonProviderPatterns struct {
+	Value SecurityAndAnalysisSecretScanningNonProviderPatterns
+	Set   bool
+}
+
+// IsSet returns true if OptSecurityAndAnalysisSecretScanningNonProviderPatterns was set.
+func (o OptSecurityAndAnalysisSecretScanningNonProviderPatterns) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptSecurityAndAnalysisSecretScanningNonProviderPatterns) Reset() {
+	var v SecurityAndAnalysisSecretScanningNonProviderPatterns
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptSecurityAndAnalysisSecretScanningNonProviderPatterns) SetTo(v SecurityAndAnalysisSecretScanningNonProviderPatterns) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptSecurityAndAnalysisSecretScanningNonProviderPatterns) Get() (v SecurityAndAnalysisSecretScanningNonProviderPatterns, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptSecurityAndAnalysisSecretScanningNonProviderPatterns) Or(d SecurityAndAnalysisSecretScanningNonProviderPatterns) SecurityAndAnalysisSecretScanningNonProviderPatterns {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus returns new OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus with value set to v.
+func NewOptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus(v SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus {
+	return OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus is optional SecurityAndAnalysisSecretScanningNonProviderPatternsStatus.
+type OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus struct {
+	Value SecurityAndAnalysisSecretScanningNonProviderPatternsStatus
+	Set   bool
+}
+
+// IsSet returns true if OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus was set.
+func (o OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) Reset() {
+	var v SecurityAndAnalysisSecretScanningNonProviderPatternsStatus
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) SetTo(v SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) Get() (v SecurityAndAnalysisSecretScanningNonProviderPatternsStatus, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) Or(d SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) SecurityAndAnalysisSecretScanningNonProviderPatternsStatus {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptSecurityAndAnalysisSecretScanningPushProtection returns new OptSecurityAndAnalysisSecretScanningPushProtection with value set to v.
+func NewOptSecurityAndAnalysisSecretScanningPushProtection(v SecurityAndAnalysisSecretScanningPushProtection) OptSecurityAndAnalysisSecretScanningPushProtection {
+	return OptSecurityAndAnalysisSecretScanningPushProtection{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptSecurityAndAnalysisSecretScanningPushProtection is optional SecurityAndAnalysisSecretScanningPushProtection.
+type OptSecurityAndAnalysisSecretScanningPushProtection struct {
+	Value SecurityAndAnalysisSecretScanningPushProtection
+	Set   bool
+}
+
+// IsSet returns true if OptSecurityAndAnalysisSecretScanningPushProtection was set.
+func (o OptSecurityAndAnalysisSecretScanningPushProtection) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptSecurityAndAnalysisSecretScanningPushProtection) Reset() {
+	var v SecurityAndAnalysisSecretScanningPushProtection
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptSecurityAndAnalysisSecretScanningPushProtection) SetTo(v SecurityAndAnalysisSecretScanningPushProtection) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptSecurityAndAnalysisSecretScanningPushProtection) Get() (v SecurityAndAnalysisSecretScanningPushProtection, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptSecurityAndAnalysisSecretScanningPushProtection) Or(d SecurityAndAnalysisSecretScanningPushProtection) SecurityAndAnalysisSecretScanningPushProtection {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptSecurityAndAnalysisSecretScanningPushProtectionStatus returns new OptSecurityAndAnalysisSecretScanningPushProtectionStatus with value set to v.
+func NewOptSecurityAndAnalysisSecretScanningPushProtectionStatus(v SecurityAndAnalysisSecretScanningPushProtectionStatus) OptSecurityAndAnalysisSecretScanningPushProtectionStatus {
+	return OptSecurityAndAnalysisSecretScanningPushProtectionStatus{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptSecurityAndAnalysisSecretScanningPushProtectionStatus is optional SecurityAndAnalysisSecretScanningPushProtectionStatus.
+type OptSecurityAndAnalysisSecretScanningPushProtectionStatus struct {
+	Value SecurityAndAnalysisSecretScanningPushProtectionStatus
+	Set   bool
+}
+
+// IsSet returns true if OptSecurityAndAnalysisSecretScanningPushProtectionStatus was set.
+func (o OptSecurityAndAnalysisSecretScanningPushProtectionStatus) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptSecurityAndAnalysisSecretScanningPushProtectionStatus) Reset() {
+	var v SecurityAndAnalysisSecretScanningPushProtectionStatus
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptSecurityAndAnalysisSecretScanningPushProtectionStatus) SetTo(v SecurityAndAnalysisSecretScanningPushProtectionStatus) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptSecurityAndAnalysisSecretScanningPushProtectionStatus) Get() (v SecurityAndAnalysisSecretScanningPushProtectionStatus, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptSecurityAndAnalysisSecretScanningPushProtectionStatus) Or(d SecurityAndAnalysisSecretScanningPushProtectionStatus) SecurityAndAnalysisSecretScanningPushProtectionStatus {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptSecurityAndAnalysisSecretScanningStatus returns new OptSecurityAndAnalysisSecretScanningStatus with value set to v.
+func NewOptSecurityAndAnalysisSecretScanningStatus(v SecurityAndAnalysisSecretScanningStatus) OptSecurityAndAnalysisSecretScanningStatus {
+	return OptSecurityAndAnalysisSecretScanningStatus{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptSecurityAndAnalysisSecretScanningStatus is optional SecurityAndAnalysisSecretScanningStatus.
+type OptSecurityAndAnalysisSecretScanningStatus struct {
+	Value SecurityAndAnalysisSecretScanningStatus
+	Set   bool
+}
+
+// IsSet returns true if OptSecurityAndAnalysisSecretScanningStatus was set.
+func (o OptSecurityAndAnalysisSecretScanningStatus) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptSecurityAndAnalysisSecretScanningStatus) Reset() {
+	var v SecurityAndAnalysisSecretScanningStatus
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptSecurityAndAnalysisSecretScanningStatus) SetTo(v SecurityAndAnalysisSecretScanningStatus) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptSecurityAndAnalysisSecretScanningStatus) Get() (v SecurityAndAnalysisSecretScanningStatus, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptSecurityAndAnalysisSecretScanningStatus) Or(d SecurityAndAnalysisSecretScanningStatus) SecurityAndAnalysisSecretScanningStatus {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptSecurityAndAnalysisSecretScanningValidityChecks returns new OptSecurityAndAnalysisSecretScanningValidityChecks with value set to v.
+func NewOptSecurityAndAnalysisSecretScanningValidityChecks(v SecurityAndAnalysisSecretScanningValidityChecks) OptSecurityAndAnalysisSecretScanningValidityChecks {
+	return OptSecurityAndAnalysisSecretScanningValidityChecks{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptSecurityAndAnalysisSecretScanningValidityChecks is optional SecurityAndAnalysisSecretScanningValidityChecks.
+type OptSecurityAndAnalysisSecretScanningValidityChecks struct {
+	Value SecurityAndAnalysisSecretScanningValidityChecks
+	Set   bool
+}
+
+// IsSet returns true if OptSecurityAndAnalysisSecretScanningValidityChecks was set.
+func (o OptSecurityAndAnalysisSecretScanningValidityChecks) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptSecurityAndAnalysisSecretScanningValidityChecks) Reset() {
+	var v SecurityAndAnalysisSecretScanningValidityChecks
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptSecurityAndAnalysisSecretScanningValidityChecks) SetTo(v SecurityAndAnalysisSecretScanningValidityChecks) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptSecurityAndAnalysisSecretScanningValidityChecks) Get() (v SecurityAndAnalysisSecretScanningValidityChecks, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptSecurityAndAnalysisSecretScanningValidityChecks) Or(d SecurityAndAnalysisSecretScanningValidityChecks) SecurityAndAnalysisSecretScanningValidityChecks {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptSecurityAndAnalysisSecretScanningValidityChecksStatus returns new OptSecurityAndAnalysisSecretScanningValidityChecksStatus with value set to v.
+func NewOptSecurityAndAnalysisSecretScanningValidityChecksStatus(v SecurityAndAnalysisSecretScanningValidityChecksStatus) OptSecurityAndAnalysisSecretScanningValidityChecksStatus {
+	return OptSecurityAndAnalysisSecretScanningValidityChecksStatus{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptSecurityAndAnalysisSecretScanningValidityChecksStatus is optional SecurityAndAnalysisSecretScanningValidityChecksStatus.
+type OptSecurityAndAnalysisSecretScanningValidityChecksStatus struct {
+	Value SecurityAndAnalysisSecretScanningValidityChecksStatus
+	Set   bool
+}
+
+// IsSet returns true if OptSecurityAndAnalysisSecretScanningValidityChecksStatus was set.
+func (o OptSecurityAndAnalysisSecretScanningValidityChecksStatus) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptSecurityAndAnalysisSecretScanningValidityChecksStatus) Reset() {
+	var v SecurityAndAnalysisSecretScanningValidityChecksStatus
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptSecurityAndAnalysisSecretScanningValidityChecksStatus) SetTo(v SecurityAndAnalysisSecretScanningValidityChecksStatus) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptSecurityAndAnalysisSecretScanningValidityChecksStatus) Get() (v SecurityAndAnalysisSecretScanningValidityChecksStatus, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptSecurityAndAnalysisSecretScanningValidityChecksStatus) Or(d SecurityAndAnalysisSecretScanningValidityChecksStatus) SecurityAndAnalysisSecretScanningValidityChecksStatus {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptString returns new OptString with value set to v.
 func NewOptString(v string) OptString {
 	return OptString{
@@ -10271,45 +12199,150 @@ func (s *OrgMembershipState) UnmarshalText(data []byte) error {
 // Organization Full.
 // Ref: #/components/schemas/organization-full
 type OrganizationFull struct {
-	Login                             string                  `json:"login"`
-	ID                                int                     `json:"id"`
-	NodeID                            string                  `json:"node_id"`
-	URL                               string                  `json:"url"`
-	ReposURL                          string                  `json:"repos_url"`
-	EventsURL                         string                  `json:"events_url"`
-	HooksURL                          string                  `json:"hooks_url"`
-	IssuesURL                         string                  `json:"issues_url"`
-	MembersURL                        string                  `json:"members_url"`
-	PublicMembersURL                  string                  `json:"public_members_url"`
-	AvatarURL                         string                  `json:"avatar_url"`
-	Description                       NilString               `json:"description"`
-	Name                              OptString               `json:"name"`
-	Company                           OptNilString            `json:"company"`
-	Blog                              OptNilString            `json:"blog"`
-	Location                          OptNilString            `json:"location"`
-	Email                             OptNilString            `json:"email"`
-	TwitterUsername                   OptNilString            `json:"twitter_username"`
-	IsVerified                        OptBool                 `json:"is_verified"`
-	PublicRepos                       int                     `json:"public_repos"`
-	PublicGists                       int                     `json:"public_gists"`
-	Followers                         int                     `json:"followers"`
-	Following                         int                     `json:"following"`
-	HTMLURL                           string                  `json:"html_url"`
-	Type                              string                  `json:"type"`
-	TotalPrivateRepos                 OptInt                  `json:"total_private_repos"`
-	OwnedPrivateRepos                 OptInt                  `json:"owned_private_repos"`
-	Plan                              OptOrganizationFullPlan `json:"plan"`
-	DefaultRepositoryPermission       OptNilString            `json:"default_repository_permission"`
-	MembersCanCreateRepositories      OptNilBool              `json:"members_can_create_repositories"`
-	TwoFactorRequirementEnabled       OptNilBool              `json:"two_factor_requirement_enabled"`
-	MembersCanChangeRepoVisibility    OptBool                 `json:"members_can_change_repo_visibility"`
-	MembersCanForkPrivateRepositories OptNilBool              `json:"members_can_fork_private_repositories"`
+	Login                   string       `json:"login"`
+	ID                      int          `json:"id"`
+	NodeID                  string       `json:"node_id"`
+	URL                     string       `json:"url"`
+	ReposURL                string       `json:"repos_url"`
+	EventsURL               string       `json:"events_url"`
+	HooksURL                string       `json:"hooks_url"`
+	IssuesURL               string       `json:"issues_url"`
+	MembersURL              string       `json:"members_url"`
+	PublicMembersURL        string       `json:"public_members_url"`
+	AvatarURL               string       `json:"avatar_url"`
+	Description             NilString    `json:"description"`
+	Name                    OptString    `json:"name"`
+	Company                 OptNilString `json:"company"`
+	Blog                    OptNilString `json:"blog"`
+	Location                OptNilString `json:"location"`
+	Email                   OptNilString `json:"email"`
+	TwitterUsername         OptNilString `json:"twitter_username"`
+	IsVerified              OptBool      `json:"is_verified"`
+	HasOrganizationProjects bool         `json:"has_organization_projects"`
+	HasRepositoryProjects   bool         `json:"has_repository_projects"`
+	PublicRepos             int          `json:"public_repos"`
+	PublicGists             int          `json:"public_gists"`
+	Followers               int          `json:"followers"`
+	Following               int          `json:"following"`
+	HTMLURL                 string       `json:"html_url"`
+	Type                    string       `json:"type"`
+	TotalPrivateRepos       OptInt       `json:"total_private_repos"`
+	OwnedPrivateRepos       OptInt       `json:"owned_private_repos"`
+	PrivateGists            OptNilInt    `json:"private_gists"`
+	DiskUsage               OptNilInt    `json:"disk_usage"`
+	// The number of collaborators on private repositories.
+	//
+	// This field may be null if the number of private repositories is over 50,000.
+	Collaborators               OptNilInt               `json:"collaborators"`
+	BillingEmail                OptNilString            `json:"billing_email"`
+	Plan                        OptOrganizationFullPlan `json:"plan"`
+	DefaultRepositoryPermission OptNilString            `json:"default_repository_permission"`
+	// The default branch for repositories created in this organization.
+	DefaultRepositoryBranch                OptNilString `json:"default_repository_branch"`
+	MembersCanCreateRepositories           OptNilBool   `json:"members_can_create_repositories"`
+	TwoFactorRequirementEnabled            OptNilBool   `json:"two_factor_requirement_enabled"`
+	MembersAllowedRepositoryCreationType   OptString    `json:"members_allowed_repository_creation_type"`
+	MembersCanCreatePublicRepositories     OptBool      `json:"members_can_create_public_repositories"`
+	MembersCanCreatePrivateRepositories    OptBool      `json:"members_can_create_private_repositories"`
+	MembersCanCreateInternalRepositories   OptBool      `json:"members_can_create_internal_repositories"`
+	MembersCanCreatePages                  OptBool      `json:"members_can_create_pages"`
+	MembersCanCreatePublicPages            OptBool      `json:"members_can_create_public_pages"`
+	MembersCanCreatePrivatePages           OptBool      `json:"members_can_create_private_pages"`
+	MembersCanDeleteRepositories           OptBool      `json:"members_can_delete_repositories"`
+	MembersCanChangeRepoVisibility         OptBool      `json:"members_can_change_repo_visibility"`
+	MembersCanInviteOutsideCollaborators   OptBool      `json:"members_can_invite_outside_collaborators"`
+	MembersCanDeleteIssues                 OptBool      `json:"members_can_delete_issues"`
+	DisplayCommenterFullNameSettingEnabled OptBool      `json:"display_commenter_full_name_setting_enabled"`
+	ReadersCanCreateDiscussions            OptBool      `json:"readers_can_create_discussions"`
+	MembersCanCreateTeams                  OptBool      `json:"members_can_create_teams"`
+	MembersCanViewDependencyInsights       OptBool      `json:"members_can_view_dependency_insights"`
+	MembersCanForkPrivateRepositories      OptNilBool   `json:"members_can_fork_private_repositories"`
+	WebCommitSignoffRequired               OptBool      `json:"web_commit_signoff_required"`
+	// Endpoint closing down notice. Please use [code security configurations] instead.
+	//
+	// Whether GitHub Advanced Security is enabled for new repositories and repositories transferred to
+	// this organization.
+	//
+	// This field is only visible to organization owners or members of a team with the security manager
+	// role.
+	//
+	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
+	//
+	// Deprecated: schema marks this property as deprecated.
+	AdvancedSecurityEnabledForNewRepositories OptBool `json:"advanced_security_enabled_for_new_repositories"`
+	// Endpoint closing down notice. Please use [code security configurations] instead.
+	//
+	// Whether Dependabot alerts are automatically enabled for new repositories and repositories
+	// transferred to this organization.
+	//
+	// This field is only visible to organization owners or members of a team with the security manager
+	// role.
+	//
+	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
+	//
+	// Deprecated: schema marks this property as deprecated.
+	DependabotAlertsEnabledForNewRepositories OptBool `json:"dependabot_alerts_enabled_for_new_repositories"`
+	// Endpoint closing down notice. Please use [code security configurations] instead.
+	//
+	// Whether Dependabot security updates are automatically enabled for new repositories and repositories
+	// transferred to this organization.
+	//
+	// This field is only visible to organization owners or members of a team with the security manager
+	// role.
+	//
+	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
+	//
+	// Deprecated: schema marks this property as deprecated.
+	DependabotSecurityUpdatesEnabledForNewRepositories OptBool `json:"dependabot_security_updates_enabled_for_new_repositories"`
+	// Endpoint closing down notice. Please use [code security configurations] instead.
+	//
+	// Whether dependency graph is automatically enabled for new repositories and repositories transferred
+	// to this organization.
+	//
+	// This field is only visible to organization owners or members of a team with the security manager
+	// role.
+	//
+	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
+	//
+	// Deprecated: schema marks this property as deprecated.
+	DependencyGraphEnabledForNewRepositories OptBool `json:"dependency_graph_enabled_for_new_repositories"`
+	// Endpoint closing down notice. Please use [code security configurations] instead.
+	//
+	// Whether secret scanning is automatically enabled for new repositories and repositories transferred
+	// to this organization.
+	//
+	// This field is only visible to organization owners or members of a team with the security manager
+	// role.
+	//
+	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
+	//
+	// Deprecated: schema marks this property as deprecated.
+	SecretScanningEnabledForNewRepositories OptBool `json:"secret_scanning_enabled_for_new_repositories"`
+	// Endpoint closing down notice. Please use [code security configurations] instead.
+	//
+	// Whether secret scanning push protection is automatically enabled for new repositories and
+	// repositories transferred to this organization.
+	//
+	// This field is only visible to organization owners or members of a team with the security manager
+	// role.
+	//
+	// [code security configurations]: https://docs.github.com/rest/code-security/configurations
+	//
+	// Deprecated: schema marks this property as deprecated.
+	SecretScanningPushProtectionEnabledForNewRepositories OptBool `json:"secret_scanning_push_protection_enabled_for_new_repositories"`
+	// Whether a custom link is shown to contributors who are blocked from pushing a secret by push
+	// protection.
+	SecretScanningPushProtectionCustomLinkEnabled OptBool `json:"secret_scanning_push_protection_custom_link_enabled"`
+	// An optional URL string to display to contributors who are blocked from pushing a secret.
+	SecretScanningPushProtectionCustomLink OptNilString `json:"secret_scanning_push_protection_custom_link"`
 	// Whether secret scanning automatic validity checks are enabled (overlay: not in GitHub's
 	// description).
 	SecretScanningValidityChecksEnabled OptBool     `json:"secret_scanning_validity_checks_enabled"`
 	CreatedAt                           time.Time   `json:"created_at"`
 	UpdatedAt                           time.Time   `json:"updated_at"`
 	ArchivedAt                          NilDateTime `json:"archived_at"`
+	// Controls whether or not deploy keys may be added and used for repositories in the organization.
+	DeployKeysEnabledForRepositories OptBool `json:"deploy_keys_enabled_for_repositories"`
 }
 
 // GetLogin returns the value of Login.
@@ -10407,6 +12440,16 @@ func (s *OrganizationFull) GetIsVerified() OptBool {
 	return s.IsVerified
 }
 
+// GetHasOrganizationProjects returns the value of HasOrganizationProjects.
+func (s *OrganizationFull) GetHasOrganizationProjects() bool {
+	return s.HasOrganizationProjects
+}
+
+// GetHasRepositoryProjects returns the value of HasRepositoryProjects.
+func (s *OrganizationFull) GetHasRepositoryProjects() bool {
+	return s.HasRepositoryProjects
+}
+
 // GetPublicRepos returns the value of PublicRepos.
 func (s *OrganizationFull) GetPublicRepos() int {
 	return s.PublicRepos
@@ -10447,6 +12490,26 @@ func (s *OrganizationFull) GetOwnedPrivateRepos() OptInt {
 	return s.OwnedPrivateRepos
 }
 
+// GetPrivateGists returns the value of PrivateGists.
+func (s *OrganizationFull) GetPrivateGists() OptNilInt {
+	return s.PrivateGists
+}
+
+// GetDiskUsage returns the value of DiskUsage.
+func (s *OrganizationFull) GetDiskUsage() OptNilInt {
+	return s.DiskUsage
+}
+
+// GetCollaborators returns the value of Collaborators.
+func (s *OrganizationFull) GetCollaborators() OptNilInt {
+	return s.Collaborators
+}
+
+// GetBillingEmail returns the value of BillingEmail.
+func (s *OrganizationFull) GetBillingEmail() OptNilString {
+	return s.BillingEmail
+}
+
 // GetPlan returns the value of Plan.
 func (s *OrganizationFull) GetPlan() OptOrganizationFullPlan {
 	return s.Plan
@@ -10455,6 +12518,11 @@ func (s *OrganizationFull) GetPlan() OptOrganizationFullPlan {
 // GetDefaultRepositoryPermission returns the value of DefaultRepositoryPermission.
 func (s *OrganizationFull) GetDefaultRepositoryPermission() OptNilString {
 	return s.DefaultRepositoryPermission
+}
+
+// GetDefaultRepositoryBranch returns the value of DefaultRepositoryBranch.
+func (s *OrganizationFull) GetDefaultRepositoryBranch() OptNilString {
+	return s.DefaultRepositoryBranch
 }
 
 // GetMembersCanCreateRepositories returns the value of MembersCanCreateRepositories.
@@ -10467,14 +12535,129 @@ func (s *OrganizationFull) GetTwoFactorRequirementEnabled() OptNilBool {
 	return s.TwoFactorRequirementEnabled
 }
 
+// GetMembersAllowedRepositoryCreationType returns the value of MembersAllowedRepositoryCreationType.
+func (s *OrganizationFull) GetMembersAllowedRepositoryCreationType() OptString {
+	return s.MembersAllowedRepositoryCreationType
+}
+
+// GetMembersCanCreatePublicRepositories returns the value of MembersCanCreatePublicRepositories.
+func (s *OrganizationFull) GetMembersCanCreatePublicRepositories() OptBool {
+	return s.MembersCanCreatePublicRepositories
+}
+
+// GetMembersCanCreatePrivateRepositories returns the value of MembersCanCreatePrivateRepositories.
+func (s *OrganizationFull) GetMembersCanCreatePrivateRepositories() OptBool {
+	return s.MembersCanCreatePrivateRepositories
+}
+
+// GetMembersCanCreateInternalRepositories returns the value of MembersCanCreateInternalRepositories.
+func (s *OrganizationFull) GetMembersCanCreateInternalRepositories() OptBool {
+	return s.MembersCanCreateInternalRepositories
+}
+
+// GetMembersCanCreatePages returns the value of MembersCanCreatePages.
+func (s *OrganizationFull) GetMembersCanCreatePages() OptBool {
+	return s.MembersCanCreatePages
+}
+
+// GetMembersCanCreatePublicPages returns the value of MembersCanCreatePublicPages.
+func (s *OrganizationFull) GetMembersCanCreatePublicPages() OptBool {
+	return s.MembersCanCreatePublicPages
+}
+
+// GetMembersCanCreatePrivatePages returns the value of MembersCanCreatePrivatePages.
+func (s *OrganizationFull) GetMembersCanCreatePrivatePages() OptBool {
+	return s.MembersCanCreatePrivatePages
+}
+
+// GetMembersCanDeleteRepositories returns the value of MembersCanDeleteRepositories.
+func (s *OrganizationFull) GetMembersCanDeleteRepositories() OptBool {
+	return s.MembersCanDeleteRepositories
+}
+
 // GetMembersCanChangeRepoVisibility returns the value of MembersCanChangeRepoVisibility.
 func (s *OrganizationFull) GetMembersCanChangeRepoVisibility() OptBool {
 	return s.MembersCanChangeRepoVisibility
 }
 
+// GetMembersCanInviteOutsideCollaborators returns the value of MembersCanInviteOutsideCollaborators.
+func (s *OrganizationFull) GetMembersCanInviteOutsideCollaborators() OptBool {
+	return s.MembersCanInviteOutsideCollaborators
+}
+
+// GetMembersCanDeleteIssues returns the value of MembersCanDeleteIssues.
+func (s *OrganizationFull) GetMembersCanDeleteIssues() OptBool {
+	return s.MembersCanDeleteIssues
+}
+
+// GetDisplayCommenterFullNameSettingEnabled returns the value of DisplayCommenterFullNameSettingEnabled.
+func (s *OrganizationFull) GetDisplayCommenterFullNameSettingEnabled() OptBool {
+	return s.DisplayCommenterFullNameSettingEnabled
+}
+
+// GetReadersCanCreateDiscussions returns the value of ReadersCanCreateDiscussions.
+func (s *OrganizationFull) GetReadersCanCreateDiscussions() OptBool {
+	return s.ReadersCanCreateDiscussions
+}
+
+// GetMembersCanCreateTeams returns the value of MembersCanCreateTeams.
+func (s *OrganizationFull) GetMembersCanCreateTeams() OptBool {
+	return s.MembersCanCreateTeams
+}
+
+// GetMembersCanViewDependencyInsights returns the value of MembersCanViewDependencyInsights.
+func (s *OrganizationFull) GetMembersCanViewDependencyInsights() OptBool {
+	return s.MembersCanViewDependencyInsights
+}
+
 // GetMembersCanForkPrivateRepositories returns the value of MembersCanForkPrivateRepositories.
 func (s *OrganizationFull) GetMembersCanForkPrivateRepositories() OptNilBool {
 	return s.MembersCanForkPrivateRepositories
+}
+
+// GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
+func (s *OrganizationFull) GetWebCommitSignoffRequired() OptBool {
+	return s.WebCommitSignoffRequired
+}
+
+// GetAdvancedSecurityEnabledForNewRepositories returns the value of AdvancedSecurityEnabledForNewRepositories.
+func (s *OrganizationFull) GetAdvancedSecurityEnabledForNewRepositories() OptBool {
+	return s.AdvancedSecurityEnabledForNewRepositories
+}
+
+// GetDependabotAlertsEnabledForNewRepositories returns the value of DependabotAlertsEnabledForNewRepositories.
+func (s *OrganizationFull) GetDependabotAlertsEnabledForNewRepositories() OptBool {
+	return s.DependabotAlertsEnabledForNewRepositories
+}
+
+// GetDependabotSecurityUpdatesEnabledForNewRepositories returns the value of DependabotSecurityUpdatesEnabledForNewRepositories.
+func (s *OrganizationFull) GetDependabotSecurityUpdatesEnabledForNewRepositories() OptBool {
+	return s.DependabotSecurityUpdatesEnabledForNewRepositories
+}
+
+// GetDependencyGraphEnabledForNewRepositories returns the value of DependencyGraphEnabledForNewRepositories.
+func (s *OrganizationFull) GetDependencyGraphEnabledForNewRepositories() OptBool {
+	return s.DependencyGraphEnabledForNewRepositories
+}
+
+// GetSecretScanningEnabledForNewRepositories returns the value of SecretScanningEnabledForNewRepositories.
+func (s *OrganizationFull) GetSecretScanningEnabledForNewRepositories() OptBool {
+	return s.SecretScanningEnabledForNewRepositories
+}
+
+// GetSecretScanningPushProtectionEnabledForNewRepositories returns the value of SecretScanningPushProtectionEnabledForNewRepositories.
+func (s *OrganizationFull) GetSecretScanningPushProtectionEnabledForNewRepositories() OptBool {
+	return s.SecretScanningPushProtectionEnabledForNewRepositories
+}
+
+// GetSecretScanningPushProtectionCustomLinkEnabled returns the value of SecretScanningPushProtectionCustomLinkEnabled.
+func (s *OrganizationFull) GetSecretScanningPushProtectionCustomLinkEnabled() OptBool {
+	return s.SecretScanningPushProtectionCustomLinkEnabled
+}
+
+// GetSecretScanningPushProtectionCustomLink returns the value of SecretScanningPushProtectionCustomLink.
+func (s *OrganizationFull) GetSecretScanningPushProtectionCustomLink() OptNilString {
+	return s.SecretScanningPushProtectionCustomLink
 }
 
 // GetSecretScanningValidityChecksEnabled returns the value of SecretScanningValidityChecksEnabled.
@@ -10495,6 +12678,11 @@ func (s *OrganizationFull) GetUpdatedAt() time.Time {
 // GetArchivedAt returns the value of ArchivedAt.
 func (s *OrganizationFull) GetArchivedAt() NilDateTime {
 	return s.ArchivedAt
+}
+
+// GetDeployKeysEnabledForRepositories returns the value of DeployKeysEnabledForRepositories.
+func (s *OrganizationFull) GetDeployKeysEnabledForRepositories() OptBool {
+	return s.DeployKeysEnabledForRepositories
 }
 
 // SetLogin sets the value of Login.
@@ -10592,6 +12780,16 @@ func (s *OrganizationFull) SetIsVerified(val OptBool) {
 	s.IsVerified = val
 }
 
+// SetHasOrganizationProjects sets the value of HasOrganizationProjects.
+func (s *OrganizationFull) SetHasOrganizationProjects(val bool) {
+	s.HasOrganizationProjects = val
+}
+
+// SetHasRepositoryProjects sets the value of HasRepositoryProjects.
+func (s *OrganizationFull) SetHasRepositoryProjects(val bool) {
+	s.HasRepositoryProjects = val
+}
+
 // SetPublicRepos sets the value of PublicRepos.
 func (s *OrganizationFull) SetPublicRepos(val int) {
 	s.PublicRepos = val
@@ -10632,6 +12830,26 @@ func (s *OrganizationFull) SetOwnedPrivateRepos(val OptInt) {
 	s.OwnedPrivateRepos = val
 }
 
+// SetPrivateGists sets the value of PrivateGists.
+func (s *OrganizationFull) SetPrivateGists(val OptNilInt) {
+	s.PrivateGists = val
+}
+
+// SetDiskUsage sets the value of DiskUsage.
+func (s *OrganizationFull) SetDiskUsage(val OptNilInt) {
+	s.DiskUsage = val
+}
+
+// SetCollaborators sets the value of Collaborators.
+func (s *OrganizationFull) SetCollaborators(val OptNilInt) {
+	s.Collaborators = val
+}
+
+// SetBillingEmail sets the value of BillingEmail.
+func (s *OrganizationFull) SetBillingEmail(val OptNilString) {
+	s.BillingEmail = val
+}
+
 // SetPlan sets the value of Plan.
 func (s *OrganizationFull) SetPlan(val OptOrganizationFullPlan) {
 	s.Plan = val
@@ -10640,6 +12858,11 @@ func (s *OrganizationFull) SetPlan(val OptOrganizationFullPlan) {
 // SetDefaultRepositoryPermission sets the value of DefaultRepositoryPermission.
 func (s *OrganizationFull) SetDefaultRepositoryPermission(val OptNilString) {
 	s.DefaultRepositoryPermission = val
+}
+
+// SetDefaultRepositoryBranch sets the value of DefaultRepositoryBranch.
+func (s *OrganizationFull) SetDefaultRepositoryBranch(val OptNilString) {
+	s.DefaultRepositoryBranch = val
 }
 
 // SetMembersCanCreateRepositories sets the value of MembersCanCreateRepositories.
@@ -10652,14 +12875,129 @@ func (s *OrganizationFull) SetTwoFactorRequirementEnabled(val OptNilBool) {
 	s.TwoFactorRequirementEnabled = val
 }
 
+// SetMembersAllowedRepositoryCreationType sets the value of MembersAllowedRepositoryCreationType.
+func (s *OrganizationFull) SetMembersAllowedRepositoryCreationType(val OptString) {
+	s.MembersAllowedRepositoryCreationType = val
+}
+
+// SetMembersCanCreatePublicRepositories sets the value of MembersCanCreatePublicRepositories.
+func (s *OrganizationFull) SetMembersCanCreatePublicRepositories(val OptBool) {
+	s.MembersCanCreatePublicRepositories = val
+}
+
+// SetMembersCanCreatePrivateRepositories sets the value of MembersCanCreatePrivateRepositories.
+func (s *OrganizationFull) SetMembersCanCreatePrivateRepositories(val OptBool) {
+	s.MembersCanCreatePrivateRepositories = val
+}
+
+// SetMembersCanCreateInternalRepositories sets the value of MembersCanCreateInternalRepositories.
+func (s *OrganizationFull) SetMembersCanCreateInternalRepositories(val OptBool) {
+	s.MembersCanCreateInternalRepositories = val
+}
+
+// SetMembersCanCreatePages sets the value of MembersCanCreatePages.
+func (s *OrganizationFull) SetMembersCanCreatePages(val OptBool) {
+	s.MembersCanCreatePages = val
+}
+
+// SetMembersCanCreatePublicPages sets the value of MembersCanCreatePublicPages.
+func (s *OrganizationFull) SetMembersCanCreatePublicPages(val OptBool) {
+	s.MembersCanCreatePublicPages = val
+}
+
+// SetMembersCanCreatePrivatePages sets the value of MembersCanCreatePrivatePages.
+func (s *OrganizationFull) SetMembersCanCreatePrivatePages(val OptBool) {
+	s.MembersCanCreatePrivatePages = val
+}
+
+// SetMembersCanDeleteRepositories sets the value of MembersCanDeleteRepositories.
+func (s *OrganizationFull) SetMembersCanDeleteRepositories(val OptBool) {
+	s.MembersCanDeleteRepositories = val
+}
+
 // SetMembersCanChangeRepoVisibility sets the value of MembersCanChangeRepoVisibility.
 func (s *OrganizationFull) SetMembersCanChangeRepoVisibility(val OptBool) {
 	s.MembersCanChangeRepoVisibility = val
 }
 
+// SetMembersCanInviteOutsideCollaborators sets the value of MembersCanInviteOutsideCollaborators.
+func (s *OrganizationFull) SetMembersCanInviteOutsideCollaborators(val OptBool) {
+	s.MembersCanInviteOutsideCollaborators = val
+}
+
+// SetMembersCanDeleteIssues sets the value of MembersCanDeleteIssues.
+func (s *OrganizationFull) SetMembersCanDeleteIssues(val OptBool) {
+	s.MembersCanDeleteIssues = val
+}
+
+// SetDisplayCommenterFullNameSettingEnabled sets the value of DisplayCommenterFullNameSettingEnabled.
+func (s *OrganizationFull) SetDisplayCommenterFullNameSettingEnabled(val OptBool) {
+	s.DisplayCommenterFullNameSettingEnabled = val
+}
+
+// SetReadersCanCreateDiscussions sets the value of ReadersCanCreateDiscussions.
+func (s *OrganizationFull) SetReadersCanCreateDiscussions(val OptBool) {
+	s.ReadersCanCreateDiscussions = val
+}
+
+// SetMembersCanCreateTeams sets the value of MembersCanCreateTeams.
+func (s *OrganizationFull) SetMembersCanCreateTeams(val OptBool) {
+	s.MembersCanCreateTeams = val
+}
+
+// SetMembersCanViewDependencyInsights sets the value of MembersCanViewDependencyInsights.
+func (s *OrganizationFull) SetMembersCanViewDependencyInsights(val OptBool) {
+	s.MembersCanViewDependencyInsights = val
+}
+
 // SetMembersCanForkPrivateRepositories sets the value of MembersCanForkPrivateRepositories.
 func (s *OrganizationFull) SetMembersCanForkPrivateRepositories(val OptNilBool) {
 	s.MembersCanForkPrivateRepositories = val
+}
+
+// SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
+func (s *OrganizationFull) SetWebCommitSignoffRequired(val OptBool) {
+	s.WebCommitSignoffRequired = val
+}
+
+// SetAdvancedSecurityEnabledForNewRepositories sets the value of AdvancedSecurityEnabledForNewRepositories.
+func (s *OrganizationFull) SetAdvancedSecurityEnabledForNewRepositories(val OptBool) {
+	s.AdvancedSecurityEnabledForNewRepositories = val
+}
+
+// SetDependabotAlertsEnabledForNewRepositories sets the value of DependabotAlertsEnabledForNewRepositories.
+func (s *OrganizationFull) SetDependabotAlertsEnabledForNewRepositories(val OptBool) {
+	s.DependabotAlertsEnabledForNewRepositories = val
+}
+
+// SetDependabotSecurityUpdatesEnabledForNewRepositories sets the value of DependabotSecurityUpdatesEnabledForNewRepositories.
+func (s *OrganizationFull) SetDependabotSecurityUpdatesEnabledForNewRepositories(val OptBool) {
+	s.DependabotSecurityUpdatesEnabledForNewRepositories = val
+}
+
+// SetDependencyGraphEnabledForNewRepositories sets the value of DependencyGraphEnabledForNewRepositories.
+func (s *OrganizationFull) SetDependencyGraphEnabledForNewRepositories(val OptBool) {
+	s.DependencyGraphEnabledForNewRepositories = val
+}
+
+// SetSecretScanningEnabledForNewRepositories sets the value of SecretScanningEnabledForNewRepositories.
+func (s *OrganizationFull) SetSecretScanningEnabledForNewRepositories(val OptBool) {
+	s.SecretScanningEnabledForNewRepositories = val
+}
+
+// SetSecretScanningPushProtectionEnabledForNewRepositories sets the value of SecretScanningPushProtectionEnabledForNewRepositories.
+func (s *OrganizationFull) SetSecretScanningPushProtectionEnabledForNewRepositories(val OptBool) {
+	s.SecretScanningPushProtectionEnabledForNewRepositories = val
+}
+
+// SetSecretScanningPushProtectionCustomLinkEnabled sets the value of SecretScanningPushProtectionCustomLinkEnabled.
+func (s *OrganizationFull) SetSecretScanningPushProtectionCustomLinkEnabled(val OptBool) {
+	s.SecretScanningPushProtectionCustomLinkEnabled = val
+}
+
+// SetSecretScanningPushProtectionCustomLink sets the value of SecretScanningPushProtectionCustomLink.
+func (s *OrganizationFull) SetSecretScanningPushProtectionCustomLink(val OptNilString) {
+	s.SecretScanningPushProtectionCustomLink = val
 }
 
 // SetSecretScanningValidityChecksEnabled sets the value of SecretScanningValidityChecksEnabled.
@@ -10680,6 +13018,11 @@ func (s *OrganizationFull) SetUpdatedAt(val time.Time) {
 // SetArchivedAt sets the value of ArchivedAt.
 func (s *OrganizationFull) SetArchivedAt(val NilDateTime) {
 	s.ArchivedAt = val
+}
+
+// SetDeployKeysEnabledForRepositories sets the value of DeployKeysEnabledForRepositories.
+func (s *OrganizationFull) SetDeployKeysEnabledForRepositories(val OptBool) {
+	s.DeployKeysEnabledForRepositories = val
 }
 
 func (*OrganizationFull) orgsGetRes() {}
@@ -17158,6 +19501,7 @@ type Repository struct {
 	// The name of the repository.
 	Name        string                   `json:"name"`
 	FullName    string                   `json:"full_name"`
+	License     NilNullableLicenseSimple `json:"license"`
 	Forks       int                      `json:"forks"`
 	Permissions OptRepositoryPermissions `json:"permissions"`
 	Owner       SimpleUser               `json:"owner"`
@@ -17213,6 +19557,9 @@ type Repository struct {
 	ForksCount       int       `json:"forks_count"`
 	StargazersCount  int       `json:"stargazers_count"`
 	WatchersCount    int       `json:"watchers_count"`
+	// The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially
+	// created, the size is 0.
+	Size int `json:"size"`
 	// The default branch of the repository.
 	DefaultBranch   string `json:"default_branch"`
 	OpenIssuesCount int    `json:"open_issues_count"`
@@ -17234,6 +19581,8 @@ type Repository struct {
 	HasDiscussions OptBool `json:"has_discussions"`
 	// Whether pull requests are enabled.
 	HasPullRequests OptBool `json:"has_pull_requests"`
+	// The policy controlling who can create pull requests: all or collaborators_only.
+	PullRequestCreationPolicy OptRepositoryPullRequestCreationPolicy `json:"pull_request_creation_policy"`
 	// Whether the repository is archived.
 	Archived bool `json:"archived"`
 	// Returns whether or not this repository disabled.
@@ -17243,8 +19592,12 @@ type Repository struct {
 	PushedAt   NilDateTime `json:"pushed_at"`
 	CreatedAt  NilDateTime `json:"created_at"`
 	UpdatedAt  NilDateTime `json:"updated_at"`
-	OpenIssues int         `json:"open_issues"`
-	Watchers   int         `json:"watchers"`
+	// Whether to allow forking this repo.
+	AllowForking OptBool `json:"allow_forking"`
+	// Whether to require contributors to sign off on web-based commits.
+	WebCommitSignoffRequired OptBool `json:"web_commit_signoff_required"`
+	OpenIssues               int     `json:"open_issues"`
+	Watchers                 int     `json:"watchers"`
 }
 
 // GetID returns the value of ID.
@@ -17265,6 +19618,11 @@ func (s *Repository) GetName() string {
 // GetFullName returns the value of FullName.
 func (s *Repository) GetFullName() string {
 	return s.FullName
+}
+
+// GetLicense returns the value of License.
+func (s *Repository) GetLicense() NilNullableLicenseSimple {
+	return s.License
 }
 
 // GetForks returns the value of Forks.
@@ -17537,6 +19895,11 @@ func (s *Repository) GetWatchersCount() int {
 	return s.WatchersCount
 }
 
+// GetSize returns the value of Size.
+func (s *Repository) GetSize() int {
+	return s.Size
+}
+
 // GetDefaultBranch returns the value of DefaultBranch.
 func (s *Repository) GetDefaultBranch() string {
 	return s.DefaultBranch
@@ -17592,6 +19955,11 @@ func (s *Repository) GetHasPullRequests() OptBool {
 	return s.HasPullRequests
 }
 
+// GetPullRequestCreationPolicy returns the value of PullRequestCreationPolicy.
+func (s *Repository) GetPullRequestCreationPolicy() OptRepositoryPullRequestCreationPolicy {
+	return s.PullRequestCreationPolicy
+}
+
 // GetArchived returns the value of Archived.
 func (s *Repository) GetArchived() bool {
 	return s.Archived
@@ -17622,6 +19990,16 @@ func (s *Repository) GetUpdatedAt() NilDateTime {
 	return s.UpdatedAt
 }
 
+// GetAllowForking returns the value of AllowForking.
+func (s *Repository) GetAllowForking() OptBool {
+	return s.AllowForking
+}
+
+// GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
+func (s *Repository) GetWebCommitSignoffRequired() OptBool {
+	return s.WebCommitSignoffRequired
+}
+
 // GetOpenIssues returns the value of OpenIssues.
 func (s *Repository) GetOpenIssues() int {
 	return s.OpenIssues
@@ -17650,6 +20028,11 @@ func (s *Repository) SetName(val string) {
 // SetFullName sets the value of FullName.
 func (s *Repository) SetFullName(val string) {
 	s.FullName = val
+}
+
+// SetLicense sets the value of License.
+func (s *Repository) SetLicense(val NilNullableLicenseSimple) {
+	s.License = val
 }
 
 // SetForks sets the value of Forks.
@@ -17922,6 +20305,11 @@ func (s *Repository) SetWatchersCount(val int) {
 	s.WatchersCount = val
 }
 
+// SetSize sets the value of Size.
+func (s *Repository) SetSize(val int) {
+	s.Size = val
+}
+
 // SetDefaultBranch sets the value of DefaultBranch.
 func (s *Repository) SetDefaultBranch(val string) {
 	s.DefaultBranch = val
@@ -17977,6 +20365,11 @@ func (s *Repository) SetHasPullRequests(val OptBool) {
 	s.HasPullRequests = val
 }
 
+// SetPullRequestCreationPolicy sets the value of PullRequestCreationPolicy.
+func (s *Repository) SetPullRequestCreationPolicy(val OptRepositoryPullRequestCreationPolicy) {
+	s.PullRequestCreationPolicy = val
+}
+
 // SetArchived sets the value of Archived.
 func (s *Repository) SetArchived(val bool) {
 	s.Archived = val
@@ -18005,6 +20398,16 @@ func (s *Repository) SetCreatedAt(val NilDateTime) {
 // SetUpdatedAt sets the value of UpdatedAt.
 func (s *Repository) SetUpdatedAt(val NilDateTime) {
 	s.UpdatedAt = val
+}
+
+// SetAllowForking sets the value of AllowForking.
+func (s *Repository) SetAllowForking(val OptBool) {
+	s.AllowForking = val
+}
+
+// SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
+func (s *Repository) SetWebCommitSignoffRequired(val OptBool) {
+	s.WebCommitSignoffRequired = val
 }
 
 // SetOpenIssues sets the value of OpenIssues.
@@ -18302,6 +20705,48 @@ func (s *RepositoryPermissions) SetPush(val bool) {
 // SetMaintain sets the value of Maintain.
 func (s *RepositoryPermissions) SetMaintain(val OptBool) {
 	s.Maintain = val
+}
+
+// The policy controlling who can create pull requests: all or collaborators_only.
+type RepositoryPullRequestCreationPolicy string
+
+const (
+	RepositoryPullRequestCreationPolicyAll               RepositoryPullRequestCreationPolicy = "all"
+	RepositoryPullRequestCreationPolicyCollaboratorsOnly RepositoryPullRequestCreationPolicy = "collaborators_only"
+)
+
+// AllValues returns all RepositoryPullRequestCreationPolicy values.
+func (RepositoryPullRequestCreationPolicy) AllValues() []RepositoryPullRequestCreationPolicy {
+	return []RepositoryPullRequestCreationPolicy{
+		RepositoryPullRequestCreationPolicyAll,
+		RepositoryPullRequestCreationPolicyCollaboratorsOnly,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s RepositoryPullRequestCreationPolicy) MarshalText() ([]byte, error) {
+	switch s {
+	case RepositoryPullRequestCreationPolicyAll:
+		return []byte(s), nil
+	case RepositoryPullRequestCreationPolicyCollaboratorsOnly:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *RepositoryPullRequestCreationPolicy) UnmarshalText(data []byte) error {
+	switch RepositoryPullRequestCreationPolicy(data) {
+	case RepositoryPullRequestCreationPolicyAll:
+		*s = RepositoryPullRequestCreationPolicyAll
+		return nil
+	case RepositoryPullRequestCreationPolicyCollaboratorsOnly:
+		*s = RepositoryPullRequestCreationPolicyCollaboratorsOnly
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // Legacy Review Comment.
@@ -19180,6 +21625,348 @@ func (s *ScimError) SetSchemas(val []string) {
 
 func (*ScimError) reposCreateForAuthenticatedUserRes() {}
 func (*ScimError) reposListForksRes()                  {}
+
+// Ref: #/components/schemas/security-and-analysis
+type SecurityAndAnalysis struct {
+	// Enable or disable Dependabot security updates for the repository.
+	DependabotSecurityUpdates         OptSecurityAndAnalysisDependabotSecurityUpdates         `json:"dependabot_security_updates"`
+	SecretScanning                    OptSecurityAndAnalysisSecretScanning                    `json:"secret_scanning"`
+	SecretScanningPushProtection      OptSecurityAndAnalysisSecretScanningPushProtection      `json:"secret_scanning_push_protection"`
+	SecretScanningNonProviderPatterns OptSecurityAndAnalysisSecretScanningNonProviderPatterns `json:"secret_scanning_non_provider_patterns"`
+	// Whether secret scanning automatic validity checks are enabled (overlay: not in GitHub's
+	// description).
+	SecretScanningValidityChecks OptSecurityAndAnalysisSecretScanningValidityChecks `json:"secret_scanning_validity_checks"`
+}
+
+// GetDependabotSecurityUpdates returns the value of DependabotSecurityUpdates.
+func (s *SecurityAndAnalysis) GetDependabotSecurityUpdates() OptSecurityAndAnalysisDependabotSecurityUpdates {
+	return s.DependabotSecurityUpdates
+}
+
+// GetSecretScanning returns the value of SecretScanning.
+func (s *SecurityAndAnalysis) GetSecretScanning() OptSecurityAndAnalysisSecretScanning {
+	return s.SecretScanning
+}
+
+// GetSecretScanningPushProtection returns the value of SecretScanningPushProtection.
+func (s *SecurityAndAnalysis) GetSecretScanningPushProtection() OptSecurityAndAnalysisSecretScanningPushProtection {
+	return s.SecretScanningPushProtection
+}
+
+// GetSecretScanningNonProviderPatterns returns the value of SecretScanningNonProviderPatterns.
+func (s *SecurityAndAnalysis) GetSecretScanningNonProviderPatterns() OptSecurityAndAnalysisSecretScanningNonProviderPatterns {
+	return s.SecretScanningNonProviderPatterns
+}
+
+// GetSecretScanningValidityChecks returns the value of SecretScanningValidityChecks.
+func (s *SecurityAndAnalysis) GetSecretScanningValidityChecks() OptSecurityAndAnalysisSecretScanningValidityChecks {
+	return s.SecretScanningValidityChecks
+}
+
+// SetDependabotSecurityUpdates sets the value of DependabotSecurityUpdates.
+func (s *SecurityAndAnalysis) SetDependabotSecurityUpdates(val OptSecurityAndAnalysisDependabotSecurityUpdates) {
+	s.DependabotSecurityUpdates = val
+}
+
+// SetSecretScanning sets the value of SecretScanning.
+func (s *SecurityAndAnalysis) SetSecretScanning(val OptSecurityAndAnalysisSecretScanning) {
+	s.SecretScanning = val
+}
+
+// SetSecretScanningPushProtection sets the value of SecretScanningPushProtection.
+func (s *SecurityAndAnalysis) SetSecretScanningPushProtection(val OptSecurityAndAnalysisSecretScanningPushProtection) {
+	s.SecretScanningPushProtection = val
+}
+
+// SetSecretScanningNonProviderPatterns sets the value of SecretScanningNonProviderPatterns.
+func (s *SecurityAndAnalysis) SetSecretScanningNonProviderPatterns(val OptSecurityAndAnalysisSecretScanningNonProviderPatterns) {
+	s.SecretScanningNonProviderPatterns = val
+}
+
+// SetSecretScanningValidityChecks sets the value of SecretScanningValidityChecks.
+func (s *SecurityAndAnalysis) SetSecretScanningValidityChecks(val OptSecurityAndAnalysisSecretScanningValidityChecks) {
+	s.SecretScanningValidityChecks = val
+}
+
+// Enable or disable Dependabot security updates for the repository.
+type SecurityAndAnalysisDependabotSecurityUpdates struct {
+	// The enablement status of Dependabot security updates for the repository.
+	Status OptSecurityAndAnalysisDependabotSecurityUpdatesStatus `json:"status"`
+}
+
+// GetStatus returns the value of Status.
+func (s *SecurityAndAnalysisDependabotSecurityUpdates) GetStatus() OptSecurityAndAnalysisDependabotSecurityUpdatesStatus {
+	return s.Status
+}
+
+// SetStatus sets the value of Status.
+func (s *SecurityAndAnalysisDependabotSecurityUpdates) SetStatus(val OptSecurityAndAnalysisDependabotSecurityUpdatesStatus) {
+	s.Status = val
+}
+
+// The enablement status of Dependabot security updates for the repository.
+type SecurityAndAnalysisDependabotSecurityUpdatesStatus string
+
+const (
+	SecurityAndAnalysisDependabotSecurityUpdatesStatusEnabled  SecurityAndAnalysisDependabotSecurityUpdatesStatus = "enabled"
+	SecurityAndAnalysisDependabotSecurityUpdatesStatusDisabled SecurityAndAnalysisDependabotSecurityUpdatesStatus = "disabled"
+)
+
+// AllValues returns all SecurityAndAnalysisDependabotSecurityUpdatesStatus values.
+func (SecurityAndAnalysisDependabotSecurityUpdatesStatus) AllValues() []SecurityAndAnalysisDependabotSecurityUpdatesStatus {
+	return []SecurityAndAnalysisDependabotSecurityUpdatesStatus{
+		SecurityAndAnalysisDependabotSecurityUpdatesStatusEnabled,
+		SecurityAndAnalysisDependabotSecurityUpdatesStatusDisabled,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s SecurityAndAnalysisDependabotSecurityUpdatesStatus) MarshalText() ([]byte, error) {
+	switch s {
+	case SecurityAndAnalysisDependabotSecurityUpdatesStatusEnabled:
+		return []byte(s), nil
+	case SecurityAndAnalysisDependabotSecurityUpdatesStatusDisabled:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *SecurityAndAnalysisDependabotSecurityUpdatesStatus) UnmarshalText(data []byte) error {
+	switch SecurityAndAnalysisDependabotSecurityUpdatesStatus(data) {
+	case SecurityAndAnalysisDependabotSecurityUpdatesStatusEnabled:
+		*s = SecurityAndAnalysisDependabotSecurityUpdatesStatusEnabled
+		return nil
+	case SecurityAndAnalysisDependabotSecurityUpdatesStatusDisabled:
+		*s = SecurityAndAnalysisDependabotSecurityUpdatesStatusDisabled
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type SecurityAndAnalysisSecretScanning struct {
+	Status OptSecurityAndAnalysisSecretScanningStatus `json:"status"`
+}
+
+// GetStatus returns the value of Status.
+func (s *SecurityAndAnalysisSecretScanning) GetStatus() OptSecurityAndAnalysisSecretScanningStatus {
+	return s.Status
+}
+
+// SetStatus sets the value of Status.
+func (s *SecurityAndAnalysisSecretScanning) SetStatus(val OptSecurityAndAnalysisSecretScanningStatus) {
+	s.Status = val
+}
+
+type SecurityAndAnalysisSecretScanningNonProviderPatterns struct {
+	Status OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus `json:"status"`
+}
+
+// GetStatus returns the value of Status.
+func (s *SecurityAndAnalysisSecretScanningNonProviderPatterns) GetStatus() OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus {
+	return s.Status
+}
+
+// SetStatus sets the value of Status.
+func (s *SecurityAndAnalysisSecretScanningNonProviderPatterns) SetStatus(val OptSecurityAndAnalysisSecretScanningNonProviderPatternsStatus) {
+	s.Status = val
+}
+
+type SecurityAndAnalysisSecretScanningNonProviderPatternsStatus string
+
+const (
+	SecurityAndAnalysisSecretScanningNonProviderPatternsStatusEnabled  SecurityAndAnalysisSecretScanningNonProviderPatternsStatus = "enabled"
+	SecurityAndAnalysisSecretScanningNonProviderPatternsStatusDisabled SecurityAndAnalysisSecretScanningNonProviderPatternsStatus = "disabled"
+)
+
+// AllValues returns all SecurityAndAnalysisSecretScanningNonProviderPatternsStatus values.
+func (SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) AllValues() []SecurityAndAnalysisSecretScanningNonProviderPatternsStatus {
+	return []SecurityAndAnalysisSecretScanningNonProviderPatternsStatus{
+		SecurityAndAnalysisSecretScanningNonProviderPatternsStatusEnabled,
+		SecurityAndAnalysisSecretScanningNonProviderPatternsStatusDisabled,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) MarshalText() ([]byte, error) {
+	switch s {
+	case SecurityAndAnalysisSecretScanningNonProviderPatternsStatusEnabled:
+		return []byte(s), nil
+	case SecurityAndAnalysisSecretScanningNonProviderPatternsStatusDisabled:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *SecurityAndAnalysisSecretScanningNonProviderPatternsStatus) UnmarshalText(data []byte) error {
+	switch SecurityAndAnalysisSecretScanningNonProviderPatternsStatus(data) {
+	case SecurityAndAnalysisSecretScanningNonProviderPatternsStatusEnabled:
+		*s = SecurityAndAnalysisSecretScanningNonProviderPatternsStatusEnabled
+		return nil
+	case SecurityAndAnalysisSecretScanningNonProviderPatternsStatusDisabled:
+		*s = SecurityAndAnalysisSecretScanningNonProviderPatternsStatusDisabled
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type SecurityAndAnalysisSecretScanningPushProtection struct {
+	Status OptSecurityAndAnalysisSecretScanningPushProtectionStatus `json:"status"`
+}
+
+// GetStatus returns the value of Status.
+func (s *SecurityAndAnalysisSecretScanningPushProtection) GetStatus() OptSecurityAndAnalysisSecretScanningPushProtectionStatus {
+	return s.Status
+}
+
+// SetStatus sets the value of Status.
+func (s *SecurityAndAnalysisSecretScanningPushProtection) SetStatus(val OptSecurityAndAnalysisSecretScanningPushProtectionStatus) {
+	s.Status = val
+}
+
+type SecurityAndAnalysisSecretScanningPushProtectionStatus string
+
+const (
+	SecurityAndAnalysisSecretScanningPushProtectionStatusEnabled  SecurityAndAnalysisSecretScanningPushProtectionStatus = "enabled"
+	SecurityAndAnalysisSecretScanningPushProtectionStatusDisabled SecurityAndAnalysisSecretScanningPushProtectionStatus = "disabled"
+)
+
+// AllValues returns all SecurityAndAnalysisSecretScanningPushProtectionStatus values.
+func (SecurityAndAnalysisSecretScanningPushProtectionStatus) AllValues() []SecurityAndAnalysisSecretScanningPushProtectionStatus {
+	return []SecurityAndAnalysisSecretScanningPushProtectionStatus{
+		SecurityAndAnalysisSecretScanningPushProtectionStatusEnabled,
+		SecurityAndAnalysisSecretScanningPushProtectionStatusDisabled,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s SecurityAndAnalysisSecretScanningPushProtectionStatus) MarshalText() ([]byte, error) {
+	switch s {
+	case SecurityAndAnalysisSecretScanningPushProtectionStatusEnabled:
+		return []byte(s), nil
+	case SecurityAndAnalysisSecretScanningPushProtectionStatusDisabled:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *SecurityAndAnalysisSecretScanningPushProtectionStatus) UnmarshalText(data []byte) error {
+	switch SecurityAndAnalysisSecretScanningPushProtectionStatus(data) {
+	case SecurityAndAnalysisSecretScanningPushProtectionStatusEnabled:
+		*s = SecurityAndAnalysisSecretScanningPushProtectionStatusEnabled
+		return nil
+	case SecurityAndAnalysisSecretScanningPushProtectionStatusDisabled:
+		*s = SecurityAndAnalysisSecretScanningPushProtectionStatusDisabled
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type SecurityAndAnalysisSecretScanningStatus string
+
+const (
+	SecurityAndAnalysisSecretScanningStatusEnabled  SecurityAndAnalysisSecretScanningStatus = "enabled"
+	SecurityAndAnalysisSecretScanningStatusDisabled SecurityAndAnalysisSecretScanningStatus = "disabled"
+)
+
+// AllValues returns all SecurityAndAnalysisSecretScanningStatus values.
+func (SecurityAndAnalysisSecretScanningStatus) AllValues() []SecurityAndAnalysisSecretScanningStatus {
+	return []SecurityAndAnalysisSecretScanningStatus{
+		SecurityAndAnalysisSecretScanningStatusEnabled,
+		SecurityAndAnalysisSecretScanningStatusDisabled,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s SecurityAndAnalysisSecretScanningStatus) MarshalText() ([]byte, error) {
+	switch s {
+	case SecurityAndAnalysisSecretScanningStatusEnabled:
+		return []byte(s), nil
+	case SecurityAndAnalysisSecretScanningStatusDisabled:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *SecurityAndAnalysisSecretScanningStatus) UnmarshalText(data []byte) error {
+	switch SecurityAndAnalysisSecretScanningStatus(data) {
+	case SecurityAndAnalysisSecretScanningStatusEnabled:
+		*s = SecurityAndAnalysisSecretScanningStatusEnabled
+		return nil
+	case SecurityAndAnalysisSecretScanningStatusDisabled:
+		*s = SecurityAndAnalysisSecretScanningStatusDisabled
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Whether secret scanning automatic validity checks are enabled (overlay: not in GitHub's
+// description).
+type SecurityAndAnalysisSecretScanningValidityChecks struct {
+	Status OptSecurityAndAnalysisSecretScanningValidityChecksStatus `json:"status"`
+}
+
+// GetStatus returns the value of Status.
+func (s *SecurityAndAnalysisSecretScanningValidityChecks) GetStatus() OptSecurityAndAnalysisSecretScanningValidityChecksStatus {
+	return s.Status
+}
+
+// SetStatus sets the value of Status.
+func (s *SecurityAndAnalysisSecretScanningValidityChecks) SetStatus(val OptSecurityAndAnalysisSecretScanningValidityChecksStatus) {
+	s.Status = val
+}
+
+type SecurityAndAnalysisSecretScanningValidityChecksStatus string
+
+const (
+	SecurityAndAnalysisSecretScanningValidityChecksStatusEnabled  SecurityAndAnalysisSecretScanningValidityChecksStatus = "enabled"
+	SecurityAndAnalysisSecretScanningValidityChecksStatusDisabled SecurityAndAnalysisSecretScanningValidityChecksStatus = "disabled"
+)
+
+// AllValues returns all SecurityAndAnalysisSecretScanningValidityChecksStatus values.
+func (SecurityAndAnalysisSecretScanningValidityChecksStatus) AllValues() []SecurityAndAnalysisSecretScanningValidityChecksStatus {
+	return []SecurityAndAnalysisSecretScanningValidityChecksStatus{
+		SecurityAndAnalysisSecretScanningValidityChecksStatusEnabled,
+		SecurityAndAnalysisSecretScanningValidityChecksStatusDisabled,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s SecurityAndAnalysisSecretScanningValidityChecksStatus) MarshalText() ([]byte, error) {
+	switch s {
+	case SecurityAndAnalysisSecretScanningValidityChecksStatusEnabled:
+		return []byte(s), nil
+	case SecurityAndAnalysisSecretScanningValidityChecksStatusDisabled:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *SecurityAndAnalysisSecretScanningValidityChecksStatus) UnmarshalText(data []byte) error {
+	switch SecurityAndAnalysisSecretScanningValidityChecksStatus(data) {
+	case SecurityAndAnalysisSecretScanningValidityChecksStatusEnabled:
+		*s = SecurityAndAnalysisSecretScanningValidityChecksStatusEnabled
+		return nil
+	case SecurityAndAnalysisSecretScanningValidityChecksStatusDisabled:
+		*s = SecurityAndAnalysisSecretScanningValidityChecksStatusDisabled
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 type ServiceUnavailable struct {
 	Code             OptString `json:"code"`

@@ -156,24 +156,30 @@ func (x *exchange) orgSimple(a orgproj.Account) *obj {
 
 // orgFull is organization-full, in the three tiers GitHub shows (observed
 // 2026-11-29 for an owner, a plain member, a non-member and an anonymous
-// caller):
+// caller; every field of them captured 2026-12-02 and 2026-12-03, org-reads
+// and org-users):
 //
-//   - everyone gets the profile and the public repository count;
-//   - a member also gets the plan, the private repository counts and the
-//     members_can_* flags, and the two owner-only settings
-//     (default_repository_permission, two_factor_requirement_enabled) as null;
-//   - an owner gets the settings' values, and
-//     secret_scanning_validity_checks_enabled, which no one else gets (an
-//     overlay field: overlay.txt).
+//   - everyone gets the profile, the public repository count and
+//     has_organization_projects and has_repository_projects;
+//   - a member also gets the plan, the private repository counts, the
+//     members_can_* flags and the other settings members see, and the
+//     owner-only values (default_repository_permission,
+//     two_factor_requirement_enabled, billing_email, collaborators,
+//     disk_usage, private_gists) as null;
+//   - an owner gets those values, and the *_enabled_for_new_repositories and
+//     secret scanning settings, which no one else gets at all
+//     (secret_scanning_validity_checks_enabled is an overlay field:
+//     overlay.txt; secret_scanning_push_protection_custom_link_enabled is
+//     not in 2026-03-10's description, nor sent).
 //
-// An organisation with no name has no name key at all (observed). Fields not
-// modelled (billing_email, disk_usage, the *_enabled_for_new_repositories
-// flags and the rest) aren't in the generated type.
+// An organisation with no name has no name key at all (observed).
 func (x *exchange) orgFull(o orgproj.Org) *obj {
 	r := x.orgSimple(o.Account)
 	r.setIf(o.Name != nil, "name", optString(o.Name))
 	r.set("company", nil).set("blog", nil).set("location", optString(o.Location)).
 		set("email", optString(o.Email)).set("twitter_username", nil).set("is_verified", verified(o.Account)).
+		set("has_organization_projects", o.Public.HasOrganizationProjects).
+		set("has_repository_projects", o.Public.HasRepositoryProjects).
 		set("public_repos", o.PublicRepos).set("public_gists", accountCount(o.Actor)).
 		set("followers", accountCount(o.Actor)).set("following", accountCount(o.Actor)).
 		set("html_url", webURL+o.Login).
@@ -188,13 +194,69 @@ func (x *exchange) orgFull(o orgproj.Org) *obj {
 		r.set("plan", newObj().set("name", m.Plan.Name).set("space", m.Plan.Space).
 			set("private_repos", m.Plan.PrivateRepos).set("filled_seats", m.FilledSeats).set("seats", m.Plan.Seats))
 	}
-	r.set("default_repository_permission", nil).set("two_factor_requirement_enabled", nil)
-	if s := o.Settings; s != nil {
-		r.set("default_repository_permission", string(s.BasePermission)).
-			set("two_factor_requirement_enabled", s.TwoFactorRequired).
-			set("secret_scanning_validity_checks_enabled", validityChecks(o))
+	memberSettings(r, m.Settings)
+	if o.Settings == nil {
+		for _, k := range []string{"default_repository_permission", "two_factor_requirement_enabled", "billing_email", keyCollaborators, keyDiskUsage, keyPrivateGists} {
+			r.set(k, nil)
+		}
+		return r
 	}
-	return r.set("members_can_create_repositories", m.MembersCanCreateRepos).
-		set("members_can_change_repo_visibility", m.MembersCanChangeRepoVisibility).
-		set("members_can_fork_private_repositories", m.MembersCanForkPrivateRepos)
+	return x.ownerSettings(r, o)
+}
+
+// The owner-only counts, which the generated omitted-field lists also name.
+const (
+	keyCollaborators = "collaborators"
+	keyDiskUsage     = "disk_usage"
+	keyPrivateGists  = "private_gists"
+)
+
+// memberSettings sets the settings an organisation's members see.
+func memberSettings(r *obj, ms orgdomain.Settings) {
+	r.set("default_repository_branch", ms.DefaultRepositoryBranch).
+		set("members_can_create_repositories", ms.MembersCanCreateRepos()).
+		set("members_allowed_repository_creation_type", ms.RepoCreationType()).
+		set("members_can_create_public_repositories", ms.MembersCanCreatePublicRepos).
+		set("members_can_create_private_repositories", ms.MembersCanCreatePrivateRepos).
+		set("members_can_create_internal_repositories", ms.MembersCanCreateInternalRepos).
+		set("members_can_create_pages", ms.MembersCanCreatePages).
+		set("members_can_create_public_pages", ms.MembersCanCreatePublicPages).
+		set("members_can_create_private_pages", ms.MembersCanCreatePrivatePages).
+		set("members_can_fork_private_repositories", ms.MembersCanForkPrivateRepos).
+		set("members_can_change_repo_visibility", ms.MembersCanChangeRepoVisibility).
+		set("members_can_delete_repositories", ms.MembersCanDeleteRepos).
+		set("members_can_delete_issues", ms.MembersCanDeleteIssues).
+		set("members_can_invite_outside_collaborators", ms.MembersCanInviteOutsideCollaborators).
+		set("members_can_create_teams", ms.MembersCanCreateTeams).
+		set("members_can_view_dependency_insights", ms.MembersCanViewDependencyInsights).
+		set("readers_can_create_discussions", ms.ReadersCanCreateDiscussions).
+		set("display_commenter_full_name_setting_enabled", ms.DisplayCommenterFullName).
+		set("deploy_keys_enabled_for_repositories", ms.DeployKeysEnabled).
+		set("web_commit_signoff_required", ms.WebCommitSignoffRequired)
+}
+
+// ownerSettings sets the values only an owner sees.
+func (x *exchange) ownerSettings(r *obj, o orgproj.Org) *obj {
+	s := o.Settings
+	link := any(nil)
+	if s.SecretScanningPushProtectionCustomLink != "" {
+		link = s.SecretScanningPushProtectionCustomLink
+	}
+	billing := any(nil)
+	if s.BillingEmail != "" {
+		billing = s.BillingEmail
+	}
+	return r.set("default_repository_permission", string(s.BasePermission)).
+		set("two_factor_requirement_enabled", s.TwoFactorRequired).
+		set("billing_email", billing).set(keyCollaborators, s.Collaborators).
+		set(keyDiskUsage, s.DiskUsage).set(keyPrivateGists, s.PrivateGists()).
+		set("advanced_security_enabled_for_new_repositories", s.AdvancedSecurityForNewRepos).
+		set("dependabot_alerts_enabled_for_new_repositories", s.DependabotAlertsForNewRepos).
+		set("dependabot_security_updates_enabled_for_new_repositories", s.DependabotSecurityUpdatesForNewRepos).
+		set("dependency_graph_enabled_for_new_repositories", s.DependencyGraphForNewRepos).
+		set("secret_scanning_enabled_for_new_repositories", s.SecretScanningForNewRepos).
+		set("secret_scanning_push_protection_enabled_for_new_repositories", s.SecretScanningPushProtectionForNewRepos).
+		setIf(x.version == Version20221128, "secret_scanning_push_protection_custom_link_enabled", s.SecretScanningPushProtectionCustomLinkEnabled).
+		set("secret_scanning_push_protection_custom_link", link).
+		set("secret_scanning_validity_checks_enabled", validityChecks(o))
 }

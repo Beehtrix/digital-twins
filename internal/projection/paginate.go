@@ -54,6 +54,9 @@ type Paged[T any] struct {
 	Cursors []string
 	// Total is the number of rows in the whole listing, whatever the window.
 	Total int
+	// Sum is Spec.Sum added up over the whole listing, whatever the window
+	// (0 without one).
+	Sum int
 	PageInfo
 }
 
@@ -81,7 +84,10 @@ type Spec[T any] struct {
 	// CheckKey, if set, says whether a cursor's key suits the ordering (a
 	// timestamp, for the time orderings), so a cursor of another ordering is
 	// ErrCursor, not a position that means nothing.
-	CheckKey   func(string) bool
+	CheckKey func(string) bool
+	// Sum, if set, is an expression added up over the whole listing, as
+	// Paged.Sum (GraphQL's totalDiskUsage).
+	Sum        string
 	Descending bool
 	Page       PageArgs
 	// Scan reads one row. It calls scan with the destinations of Select's
@@ -109,7 +115,7 @@ func Paginate[T any](ctx context.Context, q Querier, s Spec[T]) (Paged[T], error
 	if p := s.Page; p.Offset < 0 || (p.Offset > 0 && (p.Backward || p.After != "" || p.Before != "")) {
 		return Paged[T]{}, fmt.Errorf("%w: offset %d with backward %v, after %q, before %q", ErrPageArgs, p.Offset, p.Backward, p.After, p.Before)
 	}
-	total, err := count(ctx, q, s)
+	total, sum, err := count(ctx, q, s)
 	if err != nil {
 		return Paged[T]{}, err
 	}
@@ -145,7 +151,7 @@ func Paginate[T any](ctx context.Context, q Querier, s Spec[T]) (Paged[T], error
 	if s.Page.Backward {
 		reverse(rows)
 	}
-	page := Paged[T]{Total: total, Items: make([]T, len(rows)), Cursors: make([]string, len(rows))}
+	page := Paged[T]{Total: total, Sum: sum, Items: make([]T, len(rows)), Cursors: make([]string, len(rows))}
 	for i, r := range rows {
 		page.Items[i] = r.v
 		page.Cursors[i] = Cursor{Key: r.key, Key2: r.key2, HasKey: s.Key != "", HasKey2: s.Key2 != "", ID: r.id}.Encode()
@@ -234,15 +240,20 @@ func (s Spec[T]) keysSuit(c Cursor) bool {
 }
 
 // count is the size of the whole listing: the base conditions, no cursors.
-func count[T any](ctx context.Context, q Querier, s Spec[T]) (int, error) {
-	n, err := QueryAll(ctx, q, func(r *sql.Rows) (int, error) {
-		var n int
-		return n, r.Scan(&n)
-	}, "SELECT COUNT(*) "+s.From+where(s.Where), s.Args...)
-	if err != nil {
-		return 0, err
+func count[T any](ctx context.Context, q Querier, s Spec[T]) (total, sum int, err error) {
+	sumExpr := "0"
+	if s.Sum != "" {
+		sumExpr = "COALESCE(SUM(" + s.Sum + "), 0)"
 	}
-	return n[0], nil
+	type counts struct{ n, sum int }
+	c, err := QueryAll(ctx, q, func(r *sql.Rows) (counts, error) {
+		var c counts
+		return c, r.Scan(&c.n, &c.sum)
+	}, "SELECT COUNT(*), "+sumExpr+" "+s.From+where(s.Where), s.Args...)
+	if err != nil {
+		return 0, 0, err
+	}
+	return c[0].n, c[0].sum, nil
 }
 
 func where(conds []string) string {

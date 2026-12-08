@@ -13,7 +13,6 @@ const (
 	causeWeakETag     = "GitHub's ETag is weak when it streams the body"
 	causeLastMod      = "GitHub's Last-Modified lags updated_at"
 	cause304Type      = "Go's net/http drops Content-Type from a 304"
-	causeNested       = "fields.txt leaves out nested repository fields"
 	causeAsync        = "GitHub's asynchronous writes and bumps"
 	causeMergeable    = "GitHub's mergeable window after a push varies"
 	causeSortLag      = "GitHub's sort key lags updatedAt for a few seconds"
@@ -25,6 +24,7 @@ const (
 	causeFlagged      = "charlie's account is flagged by GitHub"
 	causeLegacyNode   = "GitHub gives a commit with an old date a legacy node ID"
 	causeGitHubRandom = "GitHub picks the answer at random"
+	causeStorageSize  = "GitHub's repository size is its storage on disk"
 )
 
 // Declarations is every accepted divergence, grouped by root cause. Each one
@@ -94,13 +94,18 @@ func headerDeclarations() []Declared {
 	}
 }
 
+// repoDeclarations are a repository's values GitHub derives from what the
+// twin can't see (card 066), in every scenario: they are compared by type,
+// not value.
 func repoDeclarations() []Declared {
-	const nested = "a pull request's head.repo and base.repo are the repository schema, which fields.txt cuts to what the twin models; X-Twin-Omitted-Fields lists top-level fields only (docs/rest-organisation.md)"
-	d := make([]Declared, 0, 5)
-	for _, f := range []string{"size", "license", "allow_forking", "web_commit_signoff_required", "pull_request_creation_policy"} {
-		d = append(d, Declared{Cause: causeNested, Reason: nested, Where: "body*repo." + f, Kind: DivMissing})
+	const (
+		size  = "a repository's size (REST's size, GraphQL's diskUsage) and an organisation's disk_usage (the sum of its repositories') are GitHub's storage on disk in KB, packed and compressed and recomputed some time after a push (a repository with one README read 0, then 4); the twin derives them from the bytes of the repository's file versions (prproj's repo_size), so the value can't match but its type is compared (docs/rest-organisation.md)"
+		token = "a private repository's temp_clone_token is a fresh random credential on every read (admin's two reads of cap-init a second apart differ); the twin's has the same shape, derived from the viewer and the repository, so the value can't match but its type is compared (docs/rest-organisation.md)"
+	)
+	return []Declared{
+		{Cause: causeStorageSize, Reason: size, Where: "body.size|body[*].size|body*repo.size|body.parent.size|body.source.size|body.disk_usage", Kind: DivValue},
+		{Cause: causeGitHubRandom, Reason: token, Where: "body.temp_clone_token", Kind: DivValue},
 	}
-	return d
 }
 
 func pullDeclarations() []Declared {

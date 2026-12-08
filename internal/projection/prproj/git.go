@@ -170,7 +170,13 @@ func runInitialCommits(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error
 		if !p.AutoInit {
 			return nil
 		}
-		return initialCommit(ctx, tx, ev, p.Owner+"/"+p.Name, p.Name, p.Description, p.Branch())
+		// The organisation module has chosen the default branch
+		// (orgdomain.Domain.NewRepoBranch's rule).
+		branch, err := one[string](ctx, tx, `SELECT default_branch FROM repos WHERE full_name_key = ?`, key(p.Owner+"/"+p.Name))
+		if err != nil {
+			return err
+		}
+		return initialCommit(ctx, tx, ev, p.Owner+"/"+p.Name, p.Name, p.Description, branch)
 	case orgdomain.RepoForked:
 		return forkHistory(ctx, tx, p)
 	}

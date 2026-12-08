@@ -3,6 +3,7 @@ package orgproj
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -120,15 +121,37 @@ type Org struct {
 	// PublicRepos is how many public repositories the organisation owns,
 	// whoever asks.
 	PublicRepos int
+	// Public are the settings every viewer sees.
+	Public OrgPublicSettings
 }
 
-// OrgSettings are the organisation settings only an owner may read.
-type OrgSettings struct {
-	TwoFactorRequired, MembersCanForkPrivateRepos bool
-	// BasePermission is the permission every member has on every repository
-	// (REST's default_repository_permission): none, read, write or admin.
-	BasePermission orgdomain.Permission
+// OrgPublicSettings are the organisation settings every viewer sees: REST
+// shows has_organization_projects and has_repository_projects to anyone, an
+// anonymous caller included (captured 2026-12-02 and 2026-12-03, org-reads
+// and org-users). WebCommitSignoffRequired is GraphQL's
+// Organization.webCommitSignoffRequired, a non-null field with no
+// permission of its own (believed: not recorded); REST shows it to members
+// only.
+type OrgPublicSettings struct {
+	HasOrganizationProjects, HasRepositoryProjects, WebCommitSignoffRequired bool
 }
+
+// OrgSettings are the organisation settings only an owner may read: every
+// setting, and what GitHub derives for an owner alone.
+type OrgSettings struct {
+	orgdomain.Settings
+	// Collaborators counts the outside collaborators of its repositories
+	// (the org_counts system).
+	Collaborators int
+	// DiskUsage is the sum of its repositories' sizes, in KB (captured
+	// 2026-12-03, org-users: 196, sandbox-a's 192 and cap-init's 4).
+	DiskUsage int
+}
+
+// PrivateGists is an organisation's private gists: 0, as REST's private_gists
+// shows an owner (captured: org-reads, org-users). An organisation can't own a
+// gist on GitHub, so this is the true value for every organisation.
+func (OrgSettings) PrivateGists() int { return 0 }
 
 // OrgMemberDetail is what a member of the organisation sees beyond the
 // profile.
@@ -140,8 +163,41 @@ type OrgMemberDetail struct {
 	// Plan is nil until the harness sets one (org_plan_set).
 	Plan *Plan
 	// FilledSeats is derived: members and pending invitations (captured).
-	FilledSeats                                                                       int
-	MembersCanCreateRepos, MembersCanForkPrivateRepos, MembersCanChangeRepoVisibility bool
+	FilledSeats int
+	// Settings are the settings a member sees (memberSettings): the owner-only
+	// ones are their zero values.
+	Settings orgdomain.Settings
+}
+
+// memberSettings is s as a member who isn't an owner sees it: the settings
+// GitHub's GET /orgs/{org} shows a plain member keep their values, and the
+// rest (the base permission, the two-factor requirement, the billing email,
+// and the *_for_new_repositories and secret scanning settings, which a member
+// gets as null or not at all) are zeroed, so a representation can't show them
+// by mistake (captured 2026-12-03, org-users: alpha's and bravo's reads).
+func memberSettings(s orgdomain.Settings) orgdomain.Settings {
+	return orgdomain.Settings{
+		MembersCanCreatePublicRepos:          s.MembersCanCreatePublicRepos,
+		MembersCanCreatePrivateRepos:         s.MembersCanCreatePrivateRepos,
+		MembersCanCreateInternalRepos:        s.MembersCanCreateInternalRepos,
+		MembersCanForkPrivateRepos:           s.MembersCanForkPrivateRepos,
+		MembersCanChangeRepoVisibility:       s.MembersCanChangeRepoVisibility,
+		MembersCanDeleteRepos:                s.MembersCanDeleteRepos,
+		WebCommitSignoffRequired:             s.WebCommitSignoffRequired,
+		DefaultRepositoryBranch:              s.DefaultRepositoryBranch,
+		HasOrganizationProjects:              s.HasOrganizationProjects,
+		HasRepositoryProjects:                s.HasRepositoryProjects,
+		MembersCanCreatePages:                s.MembersCanCreatePages,
+		MembersCanCreatePublicPages:          s.MembersCanCreatePublicPages,
+		MembersCanCreatePrivatePages:         s.MembersCanCreatePrivatePages,
+		MembersCanInviteOutsideCollaborators: s.MembersCanInviteOutsideCollaborators,
+		MembersCanDeleteIssues:               s.MembersCanDeleteIssues,
+		MembersCanCreateTeams:                s.MembersCanCreateTeams,
+		MembersCanViewDependencyInsights:     s.MembersCanViewDependencyInsights,
+		ReadersCanCreateDiscussions:          s.ReadersCanCreateDiscussions,
+		DisplayCommenterFullName:             s.DisplayCommenterFullName,
+		DeployKeysEnabled:                    s.DeployKeysEnabled,
+	}
 }
 
 // Plan is an organisation's billing plan, as the harness set it.
@@ -152,46 +208,49 @@ type Plan struct {
 
 // orgColumns is an organisation's account columns and, for the viewer bound
 // twice in front of it, whether they are a member and an owner, then the
-// settings. A bot is no member.
+// settings and what is derived from them. A bot is no member.
 const (
 	orgColumns = accountColumns + `,
 		EXISTS (SELECT 1 FROM memberships vm WHERE vm.org_id = a.id AND vm.state = 'active'
 			AND vm.user_id = (SELECT id FROM actors WHERE login_key = ? AND kind = 'User')),
 		EXISTS (SELECT 1 FROM memberships vm WHERE vm.org_id = a.id AND vm.state = 'active' AND vm.role = 'admin'
 			AND vm.user_id = (SELECT id FROM actors WHERE login_key = ? AND kind = 'User')),
-		o.two_factor_required, o.members_can_fork_private_repos, o.base_permission,
-		o.members_can_create_repos, o.members_can_change_repo_visibility,
+		o.settings,
 		o.plan_name, o.plan_space, o.plan_private_repos, o.plan_seats,
-		o.public_repos, o.private_repos, o.filled_seats`
+		o.public_repos, o.private_repos, o.filled_seats, o.collaborators,
+		(SELECT COALESCE(SUM(dr.size), 0) FROM repos dr WHERE dr.owner_id = a.id)`
 	orgFrom = ` FROM actors a JOIN orgs o ON o.actor_id = a.id`
 )
 
 func scanOrg(scan func(dest ...any) error) (Org, error) {
 	var o Org
 	var (
-		member, owner, twoFactor, canFork, canCreate, canChangeVis int
-		base                                                       string
-		planName                                                   sql.NullString
-		planSpace, planRepos, planSeats                            sql.NullInt64
-		public, private, seats                                     int
+		member, owner                   int
+		settings                        string
+		planName                        sql.NullString
+		planSpace, planRepos, planSeats sql.NullInt64
+		public, private, seats          int
+		collaborators, diskUsage        int
 	)
-	a, err := scanAccount(scan, &member, &owner, &twoFactor, &canFork, &base, &canCreate, &canChangeVis,
-		&planName, &planSpace, &planRepos, &planSeats, &public, &private, &seats)
+	a, err := scanAccount(scan, &member, &owner, &settings,
+		&planName, &planSpace, &planRepos, &planSeats, &public, &private, &seats, &collaborators, &diskUsage)
 	if err != nil {
 		return Org{}, err
 	}
+	var s orgdomain.Settings
+	if err := json.Unmarshal([]byte(settings), &s); err != nil {
+		return Org{}, fmt.Errorf("%w: organisation %d settings: %w", projection.ErrDatabase, a.ID, err)
+	}
 	o.Account, o.ViewerIsMember, o.ViewerIsOwner, o.PublicRepos = a, member != 0, owner != 0, public
+	o.Public = OrgPublicSettings{
+		HasOrganizationProjects: s.HasOrganizationProjects, HasRepositoryProjects: s.HasRepositoryProjects,
+		WebCommitSignoffRequired: s.WebCommitSignoffRequired,
+	}
 	if o.ViewerIsOwner {
-		o.Settings = &OrgSettings{
-			TwoFactorRequired: twoFactor != 0, MembersCanForkPrivateRepos: canFork != 0,
-			BasePermission: orgdomain.Permission(base),
-		}
+		o.Settings = &OrgSettings{Settings: s, Collaborators: collaborators, DiskUsage: diskUsage}
 	}
 	if o.ViewerIsMember {
-		d := &OrgMemberDetail{
-			PrivateRepos: private, FilledSeats: seats, MembersCanCreateRepos: canCreate != 0,
-			MembersCanForkPrivateRepos: canFork != 0, MembersCanChangeRepoVisibility: canChangeVis != 0,
-		}
+		d := &OrgMemberDetail{PrivateRepos: private, FilledSeats: seats, Settings: memberSettings(s)}
 		if planName.Valid {
 			d.Plan = &Plan{Name: planName.String, Space: int(planSpace.Int64), PrivateRepos: int(planRepos.Int64), Seats: int(planSeats.Int64)}
 		}

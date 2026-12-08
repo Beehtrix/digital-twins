@@ -5407,6 +5407,11 @@
             "type": "integer",
             "example": 80
           },
+          "size": {
+            "description": "The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially created, the size is 0.",
+            "type": "integer",
+            "example": 108
+          },
           "default_branch": {
             "type": "string",
             "example": "master"
@@ -5457,6 +5462,15 @@
           "has_pull_requests": {
             "type": "boolean",
             "example": true
+          },
+          "pull_request_creation_policy": {
+            "description": "The policy controlling who can create pull requests: all or collaborators_only.",
+            "type": "string",
+            "enum": [
+              "all",
+              "collaborators_only"
+            ],
+            "example": "all"
           },
           "archived": {
             "type": "boolean"
@@ -5514,13 +5528,87 @@
             "type": "boolean",
             "example": true
           },
+          "temp_clone_token": {
+            "description": "When present and non-empty, a temporary credential for read-only Git access to this repository.\nIt expires five minutes after generation and cannot be used to push changes.\nTreat this value as sensitive and avoid recording it in logs.",
+            "type": "string",
+            "nullable": true
+          },
           "allow_squash_merge": {
             "type": "boolean",
             "example": true
           },
+          "allow_auto_merge": {
+            "type": "boolean",
+            "example": false
+          },
+          "delete_branch_on_merge": {
+            "type": "boolean",
+            "example": false
+          },
           "allow_merge_commit": {
             "type": "boolean",
             "example": true
+          },
+          "allow_update_branch": {
+            "type": "boolean",
+            "example": true
+          },
+          "use_squash_pr_title_as_default": {
+            "type": "boolean",
+            "example": false
+          },
+          "squash_merge_commit_title": {
+            "type": "string",
+            "example": "PR_TITLE",
+            "enum": [
+              "PR_TITLE",
+              "COMMIT_OR_PR_TITLE"
+            ],
+            "description": "The default value for a squash merge commit title:\n\n- `PR_TITLE` - default to the pull request's title.\n- `COMMIT_OR_PR_TITLE` - default to the commit's title (if only one commit) or the pull request's title (when more than one commit)."
+          },
+          "squash_merge_commit_message": {
+            "type": "string",
+            "example": "PR_BODY",
+            "enum": [
+              "PR_BODY",
+              "COMMIT_MESSAGES",
+              "BLANK"
+            ],
+            "description": "The default value for a squash merge commit message:\n\n- `PR_BODY` - default to the pull request's body.\n- `COMMIT_MESSAGES` - default to the branch's commit messages.\n- `BLANK` - default to a blank commit message."
+          },
+          "merge_commit_title": {
+            "type": "string",
+            "example": "PR_TITLE",
+            "enum": [
+              "PR_TITLE",
+              "MERGE_MESSAGE"
+            ],
+            "description": "The default value for a merge commit title.\n\n  - `PR_TITLE` - default to the pull request's title.\n  - `MERGE_MESSAGE` - default to the classic title for a merge message (e.g., Merge pull request #123 from branch-name)."
+          },
+          "merge_commit_message": {
+            "type": "string",
+            "example": "PR_BODY",
+            "enum": [
+              "PR_BODY",
+              "PR_TITLE",
+              "BLANK"
+            ],
+            "description": "The default value for a merge commit message.\n\n- `PR_TITLE` - default to the pull request's title.\n- `PR_BODY` - default to the pull request's body.\n- `BLANK` - default to a blank commit message."
+          },
+          "allow_forking": {
+            "type": "boolean",
+            "example": true
+          },
+          "web_commit_signoff_required": {
+            "type": "boolean",
+            "example": false
+          },
+          "network_count": {
+            "type": "integer",
+            "example": 0
+          },
+          "license": {
+            "$ref": "#/components/schemas/nullable-license-simple"
           },
           "organization": {
             "$ref": "#/components/schemas/nullable-simple-user"
@@ -5539,6 +5627,14 @@
           },
           "watchers": {
             "type": "integer"
+          },
+          "security_and_analysis": {
+            "$ref": "#/components/schemas/security-and-analysis"
+          },
+          "custom_properties": {
+            "type": "object",
+            "description": "The custom properties that were defined for the repository. The keys are the custom property names, and the values are the corresponding custom property values.",
+            "additionalProperties": true
           }
         },
         "required": [
@@ -5605,14 +5701,17 @@
           "mirror_url",
           "open_issues",
           "open_issues_count",
+          "license",
           "pushed_at",
+          "size",
           "ssh_url",
           "stargazers_count",
           "svn_url",
           "watchers",
           "watchers_count",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "network_count"
         ]
       },
       "hovercard": {
@@ -6335,6 +6434,10 @@
           "watchers_count": {
             "type": "integer"
           },
+          "size": {
+            "description": "The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially created, the size is 0.",
+            "type": "integer"
+          },
           "default_branch": {
             "type": "string"
           },
@@ -6370,6 +6473,14 @@
           },
           "has_pull_requests": {
             "type": "boolean"
+          },
+          "pull_request_creation_policy": {
+            "description": "The policy controlling who can create pull requests: all or collaborators_only.",
+            "type": "string",
+            "enum": [
+              "all",
+              "collaborators_only"
+            ]
           },
           "archived": {
             "type": "boolean"
@@ -6418,6 +6529,28 @@
               }
             }
           },
+          "license": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "spdx_id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "nullable": true
+              },
+              "node_id": {
+                "type": "string"
+              }
+            },
+            "nullable": true
+          },
           "forks": {
             "type": "integer",
             "example": 0
@@ -6429,6 +6562,21 @@
           "watchers": {
             "type": "integer",
             "example": 0
+          },
+          "allow_forking": {
+            "type": "boolean"
+          },
+          "web_commit_signoff_required": {
+            "type": "boolean",
+            "example": false
+          },
+          "security_and_analysis": {
+            "$ref": "#/components/schemas/security-and-analysis"
+          },
+          "custom_properties": {
+            "type": "object",
+            "description": "The custom properties that were defined for the repository. The keys are the custom property names, and the values are the corresponding custom property values.",
+            "additionalProperties": true
           }
         },
         "required": [
@@ -6677,6 +6825,43 @@
         },
         "required": [
           "reason"
+        ],
+        "nullable": true
+      },
+      "nullable-license-simple": {
+        "title": "License Simple",
+        "description": "License Simple",
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "mit"
+          },
+          "name": {
+            "type": "string",
+            "example": "MIT License"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://api.github.com/licenses/mit"
+          },
+          "spdx_id": {
+            "type": "string",
+            "nullable": true,
+            "example": "MIT"
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDc6TGljZW5zZW1pdA=="
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "url",
+          "spdx_id",
+          "node_id"
         ],
         "nullable": true
       },
@@ -7041,6 +7226,14 @@
             "type": "boolean",
             "example": true
           },
+          "has_organization_projects": {
+            "type": "boolean",
+            "example": true
+          },
+          "has_repository_projects": {
+            "type": "boolean",
+            "example": true
+          },
           "public_repos": {
             "type": "integer",
             "example": 2
@@ -7073,6 +7266,28 @@
             "type": "integer",
             "example": 100
           },
+          "private_gists": {
+            "type": "integer",
+            "example": 81,
+            "nullable": true
+          },
+          "disk_usage": {
+            "type": "integer",
+            "example": 10000,
+            "nullable": true
+          },
+          "collaborators": {
+            "type": "integer",
+            "example": 8,
+            "nullable": true,
+            "description": "The number of collaborators on private repositories.\n\nThis field may be null if the number of private repositories is over 50,000."
+          },
+          "billing_email": {
+            "type": "string",
+            "format": "email",
+            "example": "org@example.com",
+            "nullable": true
+          },
           "plan": {
             "type": "object",
             "properties": {
@@ -7102,6 +7317,12 @@
             "type": "string",
             "nullable": true
           },
+          "default_repository_branch": {
+            "type": "string",
+            "example": "main",
+            "nullable": true,
+            "description": "The default branch for repositories created in this organization."
+          },
           "members_can_create_repositories": {
             "type": "boolean",
             "example": true,
@@ -7112,7 +7333,63 @@
             "example": true,
             "nullable": true
           },
+          "members_allowed_repository_creation_type": {
+            "type": "string",
+            "example": "all"
+          },
+          "members_can_create_public_repositories": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_create_private_repositories": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_create_internal_repositories": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_create_pages": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_create_public_pages": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_create_private_pages": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_delete_repositories": {
+            "type": "boolean",
+            "example": true
+          },
           "members_can_change_repo_visibility": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_invite_outside_collaborators": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_delete_issues": {
+            "type": "boolean",
+            "example": true
+          },
+          "display_commenter_full_name_setting_enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "readers_can_create_discussions": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_create_teams": {
+            "type": "boolean",
+            "example": true
+          },
+          "members_can_view_dependency_insights": {
             "type": "boolean",
             "example": true
           },
@@ -7120,6 +7397,57 @@
             "type": "boolean",
             "example": false,
             "nullable": true
+          },
+          "web_commit_signoff_required": {
+            "type": "boolean",
+            "example": false
+          },
+          "advanced_security_enabled_for_new_repositories": {
+            "type": "boolean",
+            "example": false,
+            "description": "**Endpoint closing down notice.** Please use [code security configurations](https://docs.github.com/rest/code-security/configurations) instead.\n\nWhether GitHub Advanced Security is enabled for new repositories and repositories transferred to this organization.\n\nThis field is only visible to organization owners or members of a team with the security manager role.",
+            "deprecated": true
+          },
+          "dependabot_alerts_enabled_for_new_repositories": {
+            "type": "boolean",
+            "example": false,
+            "description": "**Endpoint closing down notice.** Please use [code security configurations](https://docs.github.com/rest/code-security/configurations) instead.\n\nWhether Dependabot alerts are automatically enabled for new repositories and repositories transferred to this organization.\n\nThis field is only visible to organization owners or members of a team with the security manager role.",
+            "deprecated": true
+          },
+          "dependabot_security_updates_enabled_for_new_repositories": {
+            "type": "boolean",
+            "example": false,
+            "description": "**Endpoint closing down notice.** Please use [code security configurations](https://docs.github.com/rest/code-security/configurations) instead.\n\nWhether Dependabot security updates are automatically enabled for new repositories and repositories transferred to this organization.\n\nThis field is only visible to organization owners or members of a team with the security manager role.",
+            "deprecated": true
+          },
+          "dependency_graph_enabled_for_new_repositories": {
+            "type": "boolean",
+            "example": false,
+            "description": "**Endpoint closing down notice.** Please use [code security configurations](https://docs.github.com/rest/code-security/configurations) instead.\n\nWhether dependency graph is automatically enabled for new repositories and repositories transferred to this organization.\n\nThis field is only visible to organization owners or members of a team with the security manager role.",
+            "deprecated": true
+          },
+          "secret_scanning_enabled_for_new_repositories": {
+            "type": "boolean",
+            "example": false,
+            "description": "**Endpoint closing down notice.** Please use [code security configurations](https://docs.github.com/rest/code-security/configurations) instead.\n\nWhether secret scanning is automatically enabled for new repositories and repositories transferred to this organization.\n\nThis field is only visible to organization owners or members of a team with the security manager role.",
+            "deprecated": true
+          },
+          "secret_scanning_push_protection_enabled_for_new_repositories": {
+            "type": "boolean",
+            "example": false,
+            "description": "**Endpoint closing down notice.** Please use [code security configurations](https://docs.github.com/rest/code-security/configurations) instead.\n\nWhether secret scanning push protection is automatically enabled for new repositories and repositories transferred to this organization.\n\nThis field is only visible to organization owners or members of a team with the security manager role.",
+            "deprecated": true
+          },
+          "secret_scanning_push_protection_custom_link_enabled": {
+            "type": "boolean",
+            "example": false,
+            "description": "Whether a custom link is shown to contributors who are blocked from pushing a secret by push protection."
+          },
+          "secret_scanning_push_protection_custom_link": {
+            "type": "string",
+            "example": "https://github.com/test-org/test-repo/blob/main/README.md",
+            "nullable": true,
+            "description": "An optional URL string to display to contributors who are blocked from pushing a secret."
           },
           "secret_scanning_validity_checks_enabled": {
             "type": "boolean",
@@ -7138,6 +7466,11 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "deploy_keys_enabled_for_repositories": {
+            "type": "boolean",
+            "example": false,
+            "description": "Controls whether or not deploy keys may be added and used for repositories in the organization."
           }
         },
         "required": [
@@ -7154,6 +7487,8 @@
           "avatar_url",
           "description",
           "html_url",
+          "has_organization_projects",
+          "has_repository_projects",
           "public_repos",
           "public_gists",
           "followers",
@@ -9043,6 +9378,9 @@
             "type": "string",
             "example": "octocat/Hello-World"
           },
+          "license": {
+            "$ref": "#/components/schemas/nullable-license-simple"
+          },
           "forks": {
             "type": "integer"
           },
@@ -9280,6 +9618,11 @@
             "type": "integer",
             "example": 80
           },
+          "size": {
+            "description": "The size of the repository, in kilobytes. Size is calculated hourly. When a repository is initially created, the size is 0.",
+            "type": "integer",
+            "example": 108
+          },
           "default_branch": {
             "description": "The default branch of the repository.",
             "type": "string",
@@ -9334,6 +9677,15 @@
             "type": "boolean",
             "example": true
           },
+          "pull_request_creation_policy": {
+            "description": "The policy controlling who can create pull requests: all or collaborators_only.",
+            "type": "string",
+            "enum": [
+              "all",
+              "collaborators_only"
+            ],
+            "example": "all"
+          },
           "archived": {
             "description": "Whether the repository is archived.",
             "type": "boolean"
@@ -9363,6 +9715,14 @@
             "format": "date-time",
             "example": "2011-01-26T19:14:43Z",
             "nullable": true
+          },
+          "allow_forking": {
+            "description": "Whether to allow forking this repo",
+            "type": "boolean"
+          },
+          "web_commit_signoff_required": {
+            "description": "Whether to require contributors to sign off on web-based commits",
+            "type": "boolean"
           },
           "open_issues": {
             "type": "integer"
@@ -9434,7 +9794,9 @@
           "mirror_url",
           "open_issues",
           "open_issues_count",
+          "license",
           "pushed_at",
+          "size",
           "ssh_url",
           "stargazers_count",
           "svn_url",
@@ -9921,6 +10283,75 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "security-and-analysis": {
+        "nullable": true,
+        "type": "object",
+        "properties": {
+          "dependabot_security_updates": {
+            "description": "Enable or disable Dependabot security updates for the repository.",
+            "type": "object",
+            "properties": {
+              "status": {
+                "description": "The enablement status of Dependabot security updates for the repository.",
+                "type": "string",
+                "enum": [
+                  "enabled",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "secret_scanning": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "enabled",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "secret_scanning_push_protection": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "enabled",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "secret_scanning_non_provider_patterns": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "enabled",
+                  "disabled"
+                ]
+              }
+            }
+          },
+          "secret_scanning_validity_checks": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "enabled",
+                  "disabled"
+                ]
+              }
+            },
+            "description": "Whether secret scanning automatic validity checks are enabled (overlay: not in GitHub's description)."
           }
         }
       },

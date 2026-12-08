@@ -105,14 +105,23 @@ func TestRepresentationFields(t *testing.T) {
 	simpleUser := words("login id node_id avatar_url gravatar_id url html_url followers_url following_url gists_url starred_url subscriptions_url organizations_url repos_url events_url received_events_url type user_view_type site_admin")
 	publicUser := slices.Concat(simpleUser, words("name company blog location email hireable bio twitter_username public_repos public_gists followers following created_at updated_at"))
 	orgSimple := words("login id node_id url repos_url events_url hooks_url issues_url members_url public_members_url avatar_url description")
-	orgPublic := slices.Concat(orgSimple, words("name company blog location email twitter_username is_verified public_repos public_gists followers following html_url created_at updated_at archived_at type"))
-	orgMember := slices.Concat(orgPublic, words("total_private_repos owned_private_repos plan default_repository_permission two_factor_requirement_enabled members_can_create_repositories members_can_change_repo_visibility members_can_fork_private_repositories"))
-	repo := words("id node_id name full_name owner private html_url description fork url archive_url assignees_url blobs_url branches_url collaborators_url comments_url commits_url compare_url contents_url contributors_url deployments_url downloads_url events_url forks_url git_commits_url git_refs_url git_tags_url git_url issue_comment_url issue_events_url issues_url keys_url labels_url languages_url merges_url milestones_url notifications_url pulls_url releases_url ssh_url stargazers_url statuses_url subscribers_url subscription_url tags_url teams_url trees_url clone_url mirror_url hooks_url svn_url homepage language forks_count stargazers_count watchers_count default_branch open_issues_count is_template topics has_issues has_projects has_wiki has_pages has_downloads has_discussions has_pull_requests archived disabled visibility pushed_at created_at updated_at forks open_issues watchers")
+	orgPublic := slices.Concat(orgSimple, words("name company blog location email twitter_username is_verified has_organization_projects has_repository_projects public_repos public_gists followers following html_url created_at updated_at archived_at type"))
+	orgMember := slices.Concat(orgPublic, words("total_private_repos owned_private_repos plan default_repository_permission two_factor_requirement_enabled members_can_create_repositories members_can_change_repo_visibility members_can_fork_private_repositories"),
+		// Card 066: the settings a member sees, and the owner's values as null.
+		words("default_repository_branch members_allowed_repository_creation_type members_can_create_public_repositories members_can_create_private_repositories members_can_create_internal_repositories members_can_create_pages members_can_create_public_pages members_can_create_private_pages members_can_delete_repositories members_can_delete_issues members_can_invite_outside_collaborators members_can_create_teams members_can_view_dependency_insights readers_can_create_discussions display_commenter_full_name_setting_enabled deploy_keys_enabled_for_repositories web_commit_signoff_required billing_email collaborators disk_usage private_gists"))
+	// Only an owner gets the validity checks flag and the settings for new
+	// repositories (captured: org-users).
+	orgOwner := slices.Concat(orgMember, words("secret_scanning_validity_checks_enabled advanced_security_enabled_for_new_repositories dependabot_alerts_enabled_for_new_repositories dependabot_security_updates_enabled_for_new_repositories dependency_graph_enabled_for_new_repositories secret_scanning_enabled_for_new_repositories secret_scanning_push_protection_enabled_for_new_repositories secret_scanning_push_protection_custom_link_enabled secret_scanning_push_protection_custom_link"))
+	repo := words("id node_id name full_name owner private html_url description fork url archive_url assignees_url blobs_url branches_url collaborators_url comments_url commits_url compare_url contents_url contributors_url deployments_url downloads_url events_url forks_url git_commits_url git_refs_url git_tags_url git_url issue_comment_url issue_events_url issues_url keys_url labels_url languages_url merges_url milestones_url notifications_url pulls_url releases_url ssh_url stargazers_url statuses_url subscribers_url subscription_url tags_url teams_url trees_url clone_url mirror_url hooks_url svn_url homepage language forks_count stargazers_count watchers_count default_branch open_issues_count is_template topics has_issues has_projects has_wiki has_pages has_downloads has_discussions has_pull_requests archived disabled visibility pushed_at created_at updated_at forks open_issues watchers allow_forking license pull_request_creation_policy size web_commit_signoff_required")
 	withPerms := append(slices.Clone(repo), "permissions")
-	// A viewer with push also gets the merge methods (captured: alpha and
+	// A viewer with push also gets the merge settings (captured: alpha and
 	// admin, not charlie with read or anonymous).
-	merges := words("allow_merge_commit allow_squash_merge allow_rebase_merge")
-	full := slices.Concat(withPerms, []string{"organization"}, merges)
+	merges := words("allow_merge_commit allow_squash_merge allow_rebase_merge allow_auto_merge delete_branch_on_merge allow_update_branch use_squash_pr_title_as_default squash_merge_commit_title squash_merge_commit_message merge_commit_title merge_commit_message")
+	// Every viewer of a repository's own page gets these, and of an
+	// organisation's, its custom properties; an admin security_and_analysis.
+	page := words("network_count temp_clone_token")
+	orgPage := append(slices.Clone(page), "organization", "custom_properties")
+	full := slices.Concat(withPerms, orgPage, merges, []string{"security_and_analysis"})
 	collaborator := append(slices.Clone(simpleUser), "permissions", "role_name")
 	membership := words("url state role direct_membership enterprise_teams_providing_indirect_membership organization_url organization user")
 
@@ -129,15 +138,14 @@ func TestRepresentationFields(t *testing.T) {
 	check("organization-full, anonymous", f.get(anon, "/orgs/acme").object(t), orgPublic)
 	check("organization-full, non-member", f.get(erin, "/orgs/acme").object(t), orgPublic)
 	check("organization-full, member", f.get(alice, "/orgs/acme").object(t), orgMember)
-	// Only an owner gets the validity checks flag (captured: org-users).
-	check("organization-full, owner", f.get(owen, "/orgs/acme").object(t), append(slices.Clone(orgMember), "secret_scanning_validity_checks_enabled"))
-	check("minimal-repository", f.get(owen, "/orgs/acme/repos").list(t)[0], withPerms)
-	check("minimal-repository, anonymous", f.get(anon, "/orgs/acme/repos").list(t)[0], withPerms)
+	check("organization-full, owner", f.get(owen, "/orgs/acme").object(t), orgOwner)
+	check("minimal-repository", f.get(owen, "/orgs/acme/repos").list(t)[0], append(slices.Clone(withPerms), "custom_properties", "security_and_analysis"))
+	check("minimal-repository, anonymous", f.get(anon, "/orgs/acme/repos").list(t)[0], append(slices.Clone(withPerms), "custom_properties"))
 	check("repository", f.get(alice, "/user/repos").list(t)[0], withPerms)
 	check("full-repository", f.get(owen, "/repos/acme/api").object(t), full)
-	check("full-repository, reader", f.get(erin, "/repos/acme/api").object(t), append(slices.Clone(withPerms), "organization"))
-	check("full-repository, anonymous", f.get(anon, "/repos/acme/api").object(t), append(slices.Clone(repo), "organization"))
-	check("full-repository, user-owned", f.get(frankToken(), "/repos/frank/dotfiles").object(t), slices.Concat(withPerms, merges))
+	check("full-repository, reader", f.get(erin, "/repos/acme/api").object(t), slices.Concat(withPerms, orgPage))
+	check("full-repository, anonymous", f.get(anon, "/repos/acme/api").object(t), slices.Concat(repo, orgPage))
+	check("full-repository, user-owned", f.get(frankToken(), "/repos/frank/dotfiles").object(t), slices.Concat(withPerms, page, merges, []string{"security_and_analysis"}))
 	check("collaborator", f.get(owen, "/repos/acme/api/collaborators").list(t)[0], collaborator)
 	check("repository-collaborator-permission", f.get(owen, "/repos/acme/api/collaborators/alice/permission").object(t), []string{"permission", "role_name", "user"})
 	check("org-membership", f.get(alice, "/orgs/acme/memberships/bob").object(t), membership)
@@ -234,12 +242,14 @@ func TestFieldsFollowTheVersion(t *testing.T) {
 			t.Errorf("%s: has_downloads present = %t", version, has)
 		}
 	}
-	// The two versions otherwise render the same projection.
+	// The two versions otherwise render the same projection
+	// (use_squash_pr_title_as_default is 2022-11-28's too).
 	a := f.get(owen, "/repos/acme/api", "X-GitHub-Api-Version", "2022-11-28").object(t)
 	b := f.get(owen, "/repos/acme/api", "X-GitHub-Api-Version", "2026-03-10").object(t)
 	delete(a, "has_downloads")
+	delete(a, "use_squash_pr_title_as_default")
 	if !equalJSON(a, b) {
-		t.Errorf("the versions differ beyond has_downloads")
+		t.Errorf("the versions differ beyond has_downloads and use_squash_pr_title_as_default")
 	}
 }
 
@@ -301,12 +311,12 @@ func TestOmittedFieldsHeader(t *testing.T) {
 		return strings.Split(v, ",")
 	}
 	got := fields(f.get(owen, "/repos/acme/api"))
-	for _, want := range []string{"size", "license", "allow_forking", "web_commit_signoff_required", "subscribers_count"} {
+	for _, want := range []string{"subscribers_count", "code_of_conduct", "template_repository"} {
 		if !slices.Contains(got, want) {
 			t.Errorf("repos/get omitted %v, missing %q", got, want)
 		}
 	}
-	for _, served := range []string{"id", "permissions", "has_downloads", "forks"} {
+	for _, served := range []string{"id", "permissions", "has_downloads", "forks", "size", "license", "allow_forking", "temp_clone_token"} {
 		if slices.Contains(got, served) {
 			t.Errorf("a served field %q is listed as omitted", served)
 		}
@@ -327,11 +337,11 @@ func TestOmittedFieldsHeader(t *testing.T) {
 	}
 	// An organisation, a list (the item schema), a user (not private-user's extras), and nothing
 	// where the whole representation is served.
-	if !slices.Contains(fields(f.get(owen, "/orgs/acme")), "billing_email") {
-		t.Error("orgs/get omits billing_email")
+	if o := fields(f.get(owen, "/orgs/acme")); len(o) != 0 {
+		t.Errorf("orgs/get omits %v", o)
 	}
-	if !slices.Contains(fields(f.get(owen, "/orgs/acme/repos")), "license") {
-		t.Error("repos/list-for-org omits license")
+	if !slices.Contains(fields(f.get(owen, "/orgs/acme/repos")), "role_name") {
+		t.Error("repos/list-for-org omits role_name")
 	}
 	if u := fields(f.get(anon, "/users/alice")); !slices.Contains(u, "plan") || slices.Contains(u, "two_factor_authentication") {
 		t.Errorf("users/get-by-username: %v", u)

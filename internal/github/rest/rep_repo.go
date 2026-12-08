@@ -39,7 +39,10 @@ func (s *service) repoObj(ctx context.Context, x *exchange, v auth.Viewer, r org
 		set("has_discussions", r.HasDiscussions).set("has_pull_requests", r.HasPullRequests).
 		set("archived", r.Archived).set("disabled", r.Disabled).set("visibility", string(r.Visibility)).
 		set("pushed_at", nil).set("created_at", timestamp(r.CreatedAt)).set("updated_at", timestamp(r.UpdatedAt)).
-		set("forks", forks).set("open_issues", r.OpenIssues).set("watchers", repoCount(r))
+		set("forks", forks).set("open_issues", r.OpenIssues).set("watchers", repoCount(r)).
+		set("allow_forking", r.Settings.AllowForking).set("license", license(r)).
+		set("pull_request_creation_policy", string(r.Settings.PullRequestCreationPolicy)).
+		set("size", r.Size).set("web_commit_signoff_required", r.Settings.WebCommitSignoffRequired)
 	if r.PushedAt != nil {
 		o.set("pushed_at", timestamp(*r.PushedAt))
 	}
@@ -67,18 +70,36 @@ func (x *exchange) simpleRepoObj(r orgproj.Repo) *obj {
 // owning organisation, and for a fork its parent and the root of its fork
 // network, without the viewer's permissions (captured 2026-12-02, forks: not
 // even for an admin of the source). A parent or source the viewer can't read
-// is left out (believed: not observed). A viewer with push also gets the merge
-// methods (card 041; captured: alpha and admin got allow_merge_commit,
-// allow_squash_merge and allow_rebase_merge, charlie with read and anonymous
-// none). The rest of that group isn't served yet (card 066).
+// is left out (believed: not observed).
+//
+// A viewer with push also gets the merge settings: the merge methods (card
+// 041), auto-merge, branch deletion and update, the default commit titles and
+// messages, and in 2022-11-28 use_squash_pr_title_as_default (captured: alpha
+// and admin got them, charlie with read and anonymous none; 2026-03-10 has no
+// use_squash_pr_title_as_default). Every viewer gets network_count,
+// temp_clone_token (tempCloneToken), and an organisation's repository
+// custom_properties; an admin security_and_analysis, on a public repository
+// only (orgproj.SecurityAndAnalysis).
 func (s *service) fullRepoObj(ctx context.Context, x *exchange, v auth.Viewer, r orgproj.Repo) (*obj, error) {
 	o, err := s.repoObj(ctx, x, v, r)
 	if err != nil {
 		return nil, err
 	}
 	if v != "" && r.Permission.AtLeast(orgdomain.Write) {
-		m := r.MergeMethods()
-		o.set("allow_merge_commit", m.MergeCommit).set("allow_squash_merge", m.Squash).set("allow_rebase_merge", m.Rebase)
+		m, st := r.MergeMethods(), r.Settings
+		o.set("allow_merge_commit", m.MergeCommit).set("allow_squash_merge", m.Squash).set("allow_rebase_merge", m.Rebase).
+			set("allow_auto_merge", st.AllowAutoMerge).set("delete_branch_on_merge", st.DeleteBranchOnMerge).
+			set("allow_update_branch", st.AllowUpdateBranch).
+			setIf(x.version == Version20221128, "use_squash_pr_title_as_default", st.UseSquashPRTitleAsDefault()).
+			set("squash_merge_commit_title", st.SquashMergeCommitTitle).set("squash_merge_commit_message", st.SquashMergeCommitMessage).
+			set("merge_commit_title", st.MergeCommitTitle).set("merge_commit_message", st.MergeCommitMessage)
+	}
+	o.set("network_count", r.NetworkCount).set("temp_clone_token", tempCloneToken(v, r))
+	if r.Owner.Kind == orgproj.KindOrganization {
+		o.set("custom_properties", customProperties(r))
+	}
+	if r.Security != nil && !r.Private() {
+		o.set("security_and_analysis", securityAndAnalysis(*r.Security))
 	}
 	if r.Owner.Kind == orgproj.KindOrganization {
 		o.set("organization", x.simpleUser(r.Owner))
@@ -114,4 +135,30 @@ func (s *service) fullRepoObj(ctx context.Context, x *exchange, v auth.Viewer, r
 		return nil, err
 	}
 	return o.set("source", so), nil
+}
+
+// tempCloneToken is GitHub's temporary credential for cloning a private
+// repository: "" for a public one, and null for an anonymous caller
+// (captured 2026-12-02 and 2026-12-03, every repos/get of the lab).
+func tempCloneToken(v auth.Viewer, r orgproj.Repo) any {
+	if v == "" {
+		return nil
+	}
+	return r.TempCloneToken(v)
+}
+
+// securityAndAnalysis is REST's security_and_analysis of a repository.
+func securityAndAnalysis(sa orgproj.SecurityAndAnalysis) *obj {
+	status := func(on bool) *obj {
+		if on {
+			return newObj().set("status", "enabled")
+		}
+		return newObj().set("status", "disabled")
+	}
+	return newObj().
+		set("dependabot_security_updates", status(sa.DependabotSecurityUpdates)).
+		set("secret_scanning", status(sa.SecretScanning)).
+		set("secret_scanning_non_provider_patterns", status(sa.SecretScanningNonProviderPatterns)).
+		set("secret_scanning_push_protection", status(sa.SecretScanningPushProtection)).
+		set("secret_scanning_validity_checks", status(sa.SecretScanningValidityChecks))
 }

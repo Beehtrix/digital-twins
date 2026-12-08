@@ -1,0 +1,46 @@
+package prproj
+
+import (
+	"context"
+	"database/sql"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+)
+
+// runRepoSize derives repos.size, GitHub's size of a repository in KB (REST's
+// size, GraphQL's diskUsage), from its content: the bytes of every distinct
+// file version any of its commits holds, rounded up to whole KB, and 0 for a
+// repository with no commits (captured: every empty lab repository read 0).
+//
+// GitHub's size is its storage on disk (packed, compressed objects, commits
+// and trees included), recomputed some time after a push (captured: a
+// repository with one README read 0 on its own page and 4 in its
+// organisation's list later; sandbox-a 192), which the twin can't derive, so
+// replay declares the value (fidelity's causeStorageSize) and compares its
+// type. Only the repositories an event can add commits to are recomputed:
+// those in the fork network of a new repository (its initial commit), a fork
+// (its source's history), a push (fetched into the base of each pull request
+// from the branch), an opened or reopened pull request (its head fetched into
+// its base) and a merge.
+func runRepoSize(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+	var repo string
+	switch p := ev.Payload.(type) {
+	case orgdomain.RepoCreated:
+		repo = p.Owner + "/" + p.Name
+	case orgdomain.RepoForked:
+		repo = p.Owner + "/" + p.Name
+	case prdomain.CommitsPushed:
+		repo = p.Repo
+	case prdomain.PROpened, prdomain.PRReopened, prdomain.PRMerged:
+		repo, _ = eventRepo(ev)
+	default:
+		return nil
+	}
+	return exec(ctx, tx, `UPDATE repos SET size = (
+			SELECT (COALESCE(SUM(length(CAST(b.content AS BLOB))), 0) + 1023) / 1024
+			FROM (SELECT DISTINCT blob_sha FROM git_files WHERE repo_id = repos.id) f
+			JOIN git_blobs b ON b.sha = f.blob_sha)
+		WHERE network_id = (SELECT network_id FROM repos WHERE full_name_key = ?)`, key(repo))
+}

@@ -163,7 +163,7 @@ func (m mutationResolver) CreateRepository(ctx context.Context, input model.Crea
 	if err != nil {
 		return nil, fmt.Errorf("twin: the repository just created: %w", err)
 	}
-	out, err := repoModel(repo, false)
+	out, err := repoModel(repo, v)
 	if err != nil {
 		return nil, err
 	}

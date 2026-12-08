@@ -59,11 +59,12 @@ func orgSafe() []string {
 // open_issues, which reads the projection (Repo.OpenIssues) and so isn't a
 // constant; and commits_pushed gives the repository content, but language is
 // GitHub's guess from file extensions, which the twin does not make, so it
-// stays null (a known divergence: docs/domain-pull-requests.md). `size` (which
-// a push would change) is checked not to be a constant: it is not in fields.txt
-// for the repository, so it isn't served, and listing commits_pushed as safe
-// stays honest. If `size` is ever served it must read the projection, and this
-// list must change.
+// stays null (a known divergence: docs/domain-pull-requests.md). `size`, which
+// a push changes, reads the projection (Repo.Size), so it is no constant.
+// license stays null for the same reason as language: GitHub detects it from
+// a LICENSE file, which the twin does not do, and no lab repository has one
+// (card 066). custom_properties is empty: no event defines a custom property
+// (later milestones).
 func repoSafe() []string { return slices.Concat(orgSafe(), prSafe(), faultSafe()) }
 
 // faultSafe are the harness's event types that change how the twin answers
@@ -123,6 +124,13 @@ func hasDownloads(orgproj.Repo) bool { return false }
 
 // topics is empty: nothing sets one.
 func topics(orgproj.Repo) []string { return []string{} }
+
+// license is null: the twin detects no license (repoSafe).
+func license(orgproj.Repo) any { return nil }
+
+// customProperties is {}: no event defines a custom property (repoSafe;
+// captured {} on every organisation repository).
+func customProperties(orgproj.Repo) *obj { return newObj() }
 
 // The pull request domain's constants (docs/rest-pull-requests.md). prSafe
 // lists the events reviewed for them: none adds a team, auto-merge, a

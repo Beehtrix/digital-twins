@@ -2,6 +2,7 @@ package graphql
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -40,10 +41,13 @@ func TestNoMergeMethodCause(t *testing.T) {
 			}
 		}
 	}
+	// The repository's other settings, auto-merge and the merge commit
+	// titles among them, read the projection (orgproj.Repo.Settings, card
+	// 066); the three merge methods don't.
 	settings := reflect.TypeFor[orgdomain.RepoSettingsChanged]()
 	for field := range settings.Fields() {
-		tag := field.Tag.Get("json")
-		if strings.Contains(tag, "allow_") || strings.Contains(tag, "merge") {
+		tag, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		if slices.Contains([]string{"allow_merge_commit", "allow_squash_merge", "allow_rebase_merge"}, tag) || strings.Contains(tag, "merge_method") {
 			t.Errorf("repo_settings_changed has %q: make orgproj.Repo.MergeMethods read the projection", tag)
 		}
 	}

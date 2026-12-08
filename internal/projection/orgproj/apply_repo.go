@@ -3,6 +3,8 @@ package orgproj
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"fmt"
 	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
@@ -19,7 +21,11 @@ const (
 // the initial commit. Either way GitHub finishes creating it
 // orgdomain.SetupTime after created_at, and its updated_at and pushed_at are
 // that moment, with no push for an empty one (captured: docs/domain.md
-// "Repository").
+// "Repository"). Its default branch is orgdomain.Domain.NewRepoBranch's rule
+// in SQL: the one the event names, else its organisation's
+// default_repository_branch, else orgdomain.DefaultBranchName. Its settings
+// start as orgdomain.DefaultRepoSettings, and it is the root of its own fork
+// network.
 //
 // The features start as asked, GitHub's defaults where nothing was, but a
 // private repository in an organisation on GitHub Free has no wiki: has_wiki
@@ -28,16 +34,23 @@ const (
 // rest of what follows the plan).
 func applyRepoCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.RepoCreated) error {
 	setUp := projection.FormatTime(ev.At.Add(orgdomain.SetupTime))
+	settings, err := settingsJSON(orgdomain.DefaultRepoSettings())
+	if err != nil {
+		return err
+	}
 	return execOne(ctx, tx, `INSERT INTO repos (id, owner_id, name, full_name_key, visibility, description, homepage,
 			default_branch, is_empty, is_template, has_issues, has_projects, has_discussions, has_wiki,
-			created_at, updated_at, pushed_at)
-		VALUES (?, `+ownerID+`, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+			settings, network_id, created_at, updated_at, pushed_at)
+		VALUES (?, `+ownerID+`, ?, ?, ?, ?, ?,
+			COALESCE(NULLIF(?, ''), (SELECT json_extract(settings, '$.default_repository_branch') FROM orgs WHERE actor_id = `+ownerID+`), ?),
+			?, ?, ?, ?, ?,
 			CASE WHEN ? = 'private' AND (SELECT plan_name FROM orgs WHERE actor_id = `+ownerID+`) = 'free' THEN 0 ELSE ? END,
-			?, ?, ?)`,
+			?, ?, ?, ?, ?)`,
 		ev.Seq, key(p.Owner), p.Name, key(p.Owner+"/"+p.Name), string(p.Visibility), null(p.Description), null(p.Homepage),
-		p.Branch(), b2i(!p.AutoInit), b2i(p.IsTemplate), b2i(boolOr(p.HasIssues, true)), b2i(boolOr(p.HasProjects, true)),
+		p.DefaultBranch, key(p.Owner), orgdomain.DefaultBranchName,
+		b2i(!p.AutoInit), b2i(p.IsTemplate), b2i(boolOr(p.HasIssues, true)), b2i(boolOr(p.HasProjects, true)),
 		b2i(boolOr(p.HasDiscussions, false)), string(p.Visibility), key(p.Owner), b2i(boolOr(p.HasWiki, true)),
-		ts(ev), setUp, setUp)
+		settings, ev.Seq, ts(ev), setUp, setUp)
 }
 
 // boolOr is *p, or def when p is nil.
@@ -46,6 +59,15 @@ func boolOr(p *bool, def bool) bool {
 		return def
 	}
 	return *p
+}
+
+// settingsJSON is settings as the settings columns hold them.
+func settingsJSON(settings any) (string, error) {
+	b, err := json.Marshal(settings)
+	if err != nil {
+		return "", fmt.Errorf("%w: settings: %w", projection.ErrDatabase, err)
+	}
+	return string(b), nil
 }
 
 func applyRepoSettingsChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.RepoSettingsChanged) error {
@@ -58,7 +80,7 @@ func applyRepoSettingsChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event,
 	setDisc, disc := optBool(p.HasDiscussions)
 	setPRs, prs := optBool(p.HasPullRequests)
 	setTmpl, tmpl := optBool(p.IsTemplate)
-	return execOne(ctx, tx, `UPDATE repos SET
+	if err := execOne(ctx, tx, `UPDATE repos SET
 			description = CASE WHEN ? THEN ? ELSE description END,
 			homepage = CASE WHEN ? THEN ? ELSE homepage END,
 			default_branch = CASE WHEN ? THEN ? ELSE default_branch END,
@@ -70,7 +92,10 @@ func applyRepoSettingsChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event,
 			is_template = CASE WHEN ? THEN ? ELSE is_template END
 		WHERE full_name_key = ?`,
 		setDesc, desc, setHome, home, setBranch, branch, setIssues, issues, setWiki, wiki,
-		setProjects, projects, setDisc, disc, setPRs, prs, setTmpl, tmpl, key(p.Repo))
+		setProjects, projects, setDisc, disc, setPRs, prs, setTmpl, tmpl, key(p.Repo)); err != nil {
+		return err
+	}
+	return changeJSON(ctx, tx, `repos`, `full_name_key = ?`, key(p.Repo), p.Change)
 }
 
 func applyRepoVisibilityChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.RepoVisibilityChanged) error {
@@ -91,12 +116,20 @@ func applyRepoUnarchived(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p or
 // carries its source's commits, so its pushed_at is the source's). Its
 // updated_at is its created_at, with no set-up time, and it has issues off
 // (captured: has_issues false, and updated_at equal to created_at).
+//
+// A fork joins its source's fork network, and starts with
+// orgdomain.DefaultRepoSettings, as the domain's index does (believed: no
+// lab fork changed a setting of its source first).
 func applyRepoForked(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.RepoForked) error {
+	settings, err := settingsJSON(orgdomain.DefaultRepoSettings())
+	if err != nil {
+		return err
+	}
 	return execOne(ctx, tx, `INSERT INTO repos (id, owner_id, name, full_name_key, visibility, description,
-			default_branch, is_empty, fork, parent_id, has_issues, created_at, updated_at, pushed_at)
-		SELECT ?, `+ownerID+`, ?, ?, visibility, description, default_branch, is_empty, 1, id, 0, ?, ?, pushed_at
+			default_branch, is_empty, fork, parent_id, has_issues, settings, network_id, created_at, updated_at, pushed_at)
+		SELECT ?, `+ownerID+`, ?, ?, visibility, description, default_branch, is_empty, 1, id, 0, ?, network_id, ?, ?, pushed_at
 		FROM repos WHERE full_name_key = ?`,
-		ev.Seq, key(p.Owner), p.Name, key(p.Owner+"/"+p.Name), ts(ev), ts(ev), key(p.Source))
+		ev.Seq, key(p.Owner), p.Name, key(p.Owner+"/"+p.Name), settings, ts(ev), ts(ev), key(p.Source))
 }
 
 // applyRepoDeleted deletes the repository's row. Every row that belongs to

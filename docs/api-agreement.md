@@ -90,10 +90,11 @@ Each difference applies only under the condition its reason gives, and checks it
 | `User.email` is `""` over GraphQL, `null` over REST | `emailIsEmpty` |
 | REST `GET /users/{u}` serves organisations; GraphQL `user()` doesn't | `restAccountsSpanOrgs` |
 | Owner-only settings: GraphQL `FORBIDDEN` for everyone else, REST gives members `members_can_fork_private_repositories` | organization settings |
-| REST serves private-repository counts to members only; REST counts all private repositories, GraphQL those the viewer can read | organization private repositories |
+| REST serves private-repository counts, `web_commit_signoff_required` and `disk_usage` to members only (`disk_usage` to owners; GraphQL's `totalDiskUsage` sums the repositories the viewer can read); REST counts all private repositories, GraphQL those the viewer can read | organization private repositories |
 | REST 404 (below push on a private repository) is GraphQL `FORBIDDEN` for collaborators | `restHidesBelowPush` |
 | REST `permissions` is absent for anonymous; null `viewerPermission` for the App's bot | `viewerPermissionDifferences` |
-| REST shows the merge methods (`allow_merge_commit` and the others) only to a viewer with push; GraphQL to every reader | `mergeSettingsBelowPush` |
+| REST shows the merge group (the three merge methods, `allow_auto_merge`, `allow_update_branch`, `delete_branch_on_merge` and the four merge commit titles and messages) only to a viewer with push; GraphQL to every reader | `mergeSettingsBelowPush` |
+| REST `temp_clone_token` is null for anonymous; the stand-in non-member reads `""` or a token | `anonymousCloneToken` |
 | REST 401 for anonymous where a non-member gets 403 or 404 | `globalDifferences` |
 | The collaborator-permission endpoint answers for any account, with `READ` on a public repository; `collaborators(login:)` lists collaborators only | collaborator permission |
 | REST 404 for "no membership" (and for a missing organisation) | member check, membership role, viewer's membership |

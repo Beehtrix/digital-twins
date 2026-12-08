@@ -249,6 +249,8 @@ func (r *Reader) listRepos(ctx context.Context, v Viewer, q RepoQuery, extra []s
 	spec := projection.Spec[Repo]{
 		Select: repoColumns, From: strings.TrimSpace(repoFrom), Where: conds, Args: args,
 		Key: keyExpr, ID: "r.id", Descending: q.Descending, Page: q.Page,
+		// GraphQL's totalDiskUsage: the listing's sizes, in KB.
+		Sum:  "r.size",
 		Scan: scanRepo,
 	}
 	if timestamp {

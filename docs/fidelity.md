@@ -108,7 +108,8 @@ A write whose request needs an ID an earlier unimplemented write was meant to gi
 | A commit with an old date gets a legacy node ID | [graphql-legacy-node-ids](../tasks/backlog/graphql-legacy-node-ids.md) |
 | GitHub's rate-limit counts include traffic outside the capture, in two sharded counters | [rate limits](rate-limits.md#windows-observed) (nothing to fix: the twin counts its own requests) |
 | Weak ETags on streamed bodies; `Last-Modified` lagging `updated_at`; Go drops `Content-Type` from a 304 | [rate limits](rate-limits.md#conditional-requests-observed) |
-| Nested repository fields `fields.txt` leaves out | [REST organisation](rest-organisation.md) |
+| GitHub's repository `size` (and an organisation's `disk_usage`) is its storage on disk, which the twin can't derive; the value is declared, its type compared (`repoDeclarations`) | [REST organisation](rest-organisation.md) (nothing to fix: no content-based rule gives it) |
+| A private repository's `temp_clone_token` is random on GitHub (`causeGitHubRandom`); the twin's is stable per viewer | [REST organisation](rest-organisation.md) |
 | Review body edits | [review-body-edits](../tasks/done/027-graphql-pull-extras.md) |
 | Milestone deletion; milestoning bumps the milestone | [milestone-deletion-bumps](../tasks/backlog/milestone-deletion-bumps.md) |
 | Asynchronous writes beyond the modelled delays: a force push's `pushed_at` read late, writes straddling a second; the lagging sort key | [consistency](consistency.md#evidence-and-what-isnt-modelled) |
@@ -168,7 +169,7 @@ The gh CLI is checked against the same world separately, as a consumer: [gh agai
 | `org-users`       | 92.2%    | 0           |
 | total             | 64.3%    | 0           |
 
-Each figure counts reads and writes; the report splits them. The total is 87.3% over reads and writes, 95.4% over reads and 25.9% over writes, which the twin answers "not implemented" until [milestone](../tasks/milestones.md) cards implement them. The earlier ten total 97.7% over reads. The 2026-12-02 scenarios score lower for their writes and for what they read that the twin doesn't serve yet: `new-repos` its issue (outside the twin's domains) and the contents, commits, branches and README reads; `merge-ok` the branch, commit list and issue events reads; `org-reads` the viewer's own repository list (`GET /user/repos`); `forks` the commits, contents and branches; and over all of them the repository fields REST leaves out (`X-Twin-Omitted-Fields`) and the nested repository fields `fields.txt` leaves out. The rest is the other declared causes; `mise run fidelity` prints it by area and cause.
+Each figure counts reads and writes; the report splits them. The total is 87.3% over reads and writes, 95.4% over reads and 25.9% over writes, which the twin answers "not implemented" until [milestone](../tasks/milestones.md) cards implement them. The earlier ten total 97.7% over reads. The 2026-12-02 scenarios score lower for their writes and for what they read that the twin doesn't serve yet: `new-repos` its issue (outside the twin's domains) and the contents, commits, branches and README reads; `merge-ok` the branch, commit list and issue events reads; `org-reads` the viewer's own repository list (`GET /user/repos`); `forks` the commits, contents and branches; and over all of them the repository fields REST left out (`X-Twin-Omitted-Fields`) until card 066 served them. The rest is the other declared causes; `mise run fidelity` prints it by area and cause.
 
 ## Adding a scenario
 

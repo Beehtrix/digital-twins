@@ -76,7 +76,7 @@ func (rr repositoryResolver) PullRequest(ctx context.Context, obj *model.Reposit
 	if err != nil {
 		return nil, fail(err, fmt.Sprintf(missingPull, number))
 	}
-	return pullModel(p, isBot(v))
+	return pullModel(p, v)
 }
 
 // PullRequests lists the repository's pull requests: oldest first without an
@@ -112,7 +112,7 @@ func (rr repositoryResolver) PullRequests(ctx context.Context, obj *model.Reposi
 		read = countless(read)
 	}
 	return serveConn(ctx, prArgs(first, last, after, before, "pullRequests"), false, read,
-		plainConn[model.PullRequestEdge, model.PullRequestConnection](func(x prproj.Pull) (*model.PullRequest, error) { return pullModel(x, isBot(v)) }))
+		plainConn[model.PullRequestEdge, model.PullRequestConnection](func(x prproj.Pull) (*model.PullRequest, error) { return pullModel(x, v) }))
 }
 
 // Labels is Repository.labels: the repository's labels, GitHub's defaults
@@ -436,7 +436,7 @@ func (r *Resolver) pullByID(ctx context.Context, id int64) (*model.PullRequest, 
 	if err != nil {
 		return nil, fail(err, "Could not resolve to a PullRequest.")
 	}
-	return pullModel(p, isBot(v))
+	return pullModel(p, v)
 }
 
 // reviewCommentsModel is how a connection of review comments is put together,
@@ -809,7 +809,7 @@ func (r *Resolver) lookupPullNode(ctx context.Context, kind ids.Kind, n int64) (
 		if err != nil {
 			return nil, 0, fmt.Errorf("pull request: %w", err)
 		}
-		m, err := pullModel(p, isBot(v))
+		m, err := pullModel(p, v)
 		if err != nil {
 			return nil, 0, err
 		}

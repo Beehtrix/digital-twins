@@ -146,7 +146,7 @@ func (q queryResolver) Repository(ctx context.Context, _ *bool, name string, own
 	if err != nil {
 		return nil, fail(err, "Could not resolve to a Repository with the name '"+owner+"/"+name+"'.")
 	}
-	return repoModel(repo, isBot(v))
+	return repoModel(repo, v)
 }
 
 // maxNodeIDs is GitHub's limit on ids in one nodes query.
@@ -240,7 +240,7 @@ func (r *Resolver) node(ctx context.Context, id string) (model.Node, error) {
 		var repo orgproj.Repo
 		if repo, err = r.reader.RepoByID(ctx, v, n); err == nil {
 			var m *model.Repository
-			if m, err = repoModel(repo, isBot(v)); err != nil {
+			if m, err = repoModel(repo, v); err != nil {
 				return nil, err
 			}
 			found = m
@@ -370,7 +370,7 @@ func (o organizationResolver) Repositories(ctx context.Context, obj *model.Organ
 	if err != nil {
 		return nil, cursorError(fail(err, "Could not resolve to an Organization with the login of '"+obj.Login+"'."), q.Page)
 	}
-	return repoConnection(page, isBot(v))
+	return repoConnection(page, v)
 }
 
 func (o organizationResolver) MembersWithRole(ctx context.Context, obj *model.Organization, after, before *string, first, last *int) (*model.OrganizationMemberConnection, error) {
@@ -479,7 +479,7 @@ func (u userResolver) Repositories(ctx context.Context, obj *model.User, affilia
 	if err != nil {
 		return nil, cursorError(fail(err, "Could not resolve to a User with the login of '"+obj.Login+"'."), q.Page)
 	}
-	return repoConnection(page, isBot(v))
+	return repoConnection(page, v)
 }
 
 type botResolver struct{ UnimplementedBot }
@@ -524,7 +524,7 @@ func (rr repositoryResolver) Parent(ctx context.Context, obj *model.Repository) 
 	if err != nil {
 		return nil, fail(err, fmt.Sprintf("Could not resolve to a Repository with the database id of %d.", *repo.ParentID))
 	}
-	return repoModel(parent, isBot(v))
+	return repoModel(parent, v)
 }
 
 // ForkCount is how many forks the repository has, every one whether or not
@@ -563,7 +563,7 @@ func (rr repositoryResolver) Forks(ctx context.Context, obj *model.Repository, a
 	if err != nil {
 		return nil, cursorError(fail(err, "Could not resolve to a Repository with the name '"+obj.NameWithOwner+"'."), q.Page)
 	}
-	return repoConnection(page, isBot(v))
+	return repoConnection(page, v)
 }
 
 // Collaborators needs write access: without it the field is null with a
@@ -704,10 +704,10 @@ func affiliationsOf(in []*model.RepositoryAffiliation) []orgproj.Affiliation {
 	return out
 }
 
-func repoConnection(page projection.Paged[orgproj.Repo], viewerIsBot bool) (*model.RepositoryConnection, error) {
+func repoConnection(page projection.Paged[orgproj.Repo], viewer orgproj.Viewer) (*model.RepositoryConnection, error) {
 	models := projection.Paged[*model.Repository]{Cursors: page.Cursors, Total: page.Total, PageInfo: page.PageInfo, Items: make([]*model.Repository, len(page.Items))}
 	for i, r := range page.Items {
-		m, err := repoModel(r, viewerIsBot)
+		m, err := repoModel(r, viewer)
 		if err != nil {
 			return nil, err
 		}
@@ -717,5 +717,7 @@ func repoConnection(page projection.Paged[orgproj.Repo], viewerIsBot bool) (*mod
 		func(cursor string, n *model.Repository) *model.RepositoryEdge {
 			return &model.RepositoryEdge{Cursor: cursor, Node: n}
 		})
-	return &model.RepositoryConnection{Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total}, nil
+	return &model.RepositoryConnection{
+		Edges: edges, Nodes: nodes, PageInfo: pageInfo(page), TotalCount: page.Total, TotalDiskUsage: page.Sum,
+	}, nil
 }

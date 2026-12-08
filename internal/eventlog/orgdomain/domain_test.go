@@ -242,6 +242,8 @@ func accountRejections() []rejection {
 		{"only the primary has a visibility", "bob", orgdomain.UserEmailSet{Login: "bob", Email: "b@x.test", Visibility: orgdomain.EmailPrivate}, eventlog.ErrInvalid},
 		{"a profile change changes something", "bob", orgdomain.UserProfileChanged{Login: "bob"}, eventlog.ErrInvalid},
 		{"bad base permission", "alice", orgdomain.OrgSettingChanged{Org: "acme", DefaultRepositoryPermission: new(orgdomain.Triage)}, eventlog.ErrInvalid},
+		{"an org setting change must change something", "alice", orgdomain.OrgSettingChanged{Org: "acme"}, eventlog.ErrInvalid},
+		{"empty default repository branch", "alice", orgdomain.OrgSettingChanged{Org: "acme", DefaultRepositoryBranch: new("")}, eventlog.ErrInvalid},
 		{"a user isn't an org", "alice", orgdomain.OrgSettingChanged{Org: "bob", TwoFactorRequired: new(true)}, eventlog.ErrReference},
 		{"only the harness sets a plan", "alice", orgdomain.OrgPlanSet{Org: "acme", Name: "free"}, eventlog.ErrNotAllowed},
 		{"a plan needs a name", orgdomain.HarnessActor, orgdomain.OrgPlanSet{Org: "acme"}, eventlog.ErrInvalid},
@@ -279,6 +281,10 @@ func repoRejections() []rejection {
 		{"a non-member can't see to change", "carol", orgdomain.RepoSettingsChanged{Repo: "acme/api", Description: new("x")}, eventlog.ErrNotAllowed},
 		{"settings must change something", "alice", orgdomain.RepoSettingsChanged{Repo: "acme/api"}, eventlog.ErrInvalid},
 		{"empty default branch", "alice", orgdomain.RepoSettingsChanged{Repo: "acme/api", DefaultBranch: new("")}, eventlog.ErrInvalid},
+		{"unknown pull request creation policy", "alice", orgdomain.RepoSettingsChanged{Repo: "acme/api", PullRequestCreationPolicy: new(orgdomain.PullRequestCreationPolicy("owners"))}, eventlog.ErrInvalid},
+		{"a merge commit title GitHub doesn't offer", "alice", orgdomain.RepoSettingsChanged{Repo: "acme/api", MergeCommitTitle: new(orgdomain.CommitBlank)}, eventlog.ErrInvalid},
+		{"MERGE_MESSAGE goes only with PR_TITLE", "alice", orgdomain.RepoSettingsChanged{Repo: "acme/api", MergeCommitMessage: new(orgdomain.CommitPRBody)}, eventlog.ErrInvalid},
+		{"COMMIT_OR_PR_TITLE goes only with COMMIT_MESSAGES", "alice", orgdomain.RepoSettingsChanged{Repo: "acme/api", SquashMergeCommitMessage: new(orgdomain.CommitBlank)}, eventlog.ErrInvalid},
 		{"visibility unchanged", "alice", orgdomain.RepoVisibilityChanged{Repo: "acme/api", Visibility: orgdomain.Private}, eventlog.ErrInvalid},
 		{"unarchive an unarchived repo", "alice", orgdomain.RepoUnarchived{Repo: "acme/api"}, eventlog.ErrInvalid},
 		{"fork a private repo you can't see", "carol", orgdomain.RepoForked{Source: "acme/api", Owner: "carol", Name: "api"}, eventlog.ErrReference},
@@ -450,6 +456,80 @@ func TestOrgSettingsGateWhatMembersMayDo(t *testing.T) {
 	}
 	w.do("alice", orgdomain.OrgSettingChanged{Org: "acme", MembersCanChangeRepoVisibility: new(true)})
 	w.do("bob", vis)
+}
+
+// Card 066's settings: creation by visibility, deletion by repository
+// admins, and the organisation's default branch for a new repository.
+func TestOrgSettingsForRepositories(t *testing.T) {
+	t.Parallel()
+
+	w := base(t)
+	w.do("alice", orgdomain.OrgSettingChanged{Org: "acme", MembersCanCreatePublicRepositories: new(false)})
+	if err := w.try("bob", orgdomain.RepoCreated{Owner: "acme", Name: "pub", Visibility: orgdomain.Public}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("public create with public creation off: error = %v, want ErrNotAllowed", err)
+	}
+	w.do("bob", orgdomain.RepoCreated{Owner: "acme", Name: "priv", Visibility: orgdomain.Private})
+	// members_can_create_repositories sets every visibility at once.
+	w.do("alice", orgdomain.OrgSettingChanged{Org: "acme", MembersCanCreateRepositories: new(true)})
+	w.do("bob", orgdomain.RepoCreated{Owner: "acme", Name: "pub", Visibility: orgdomain.Public})
+
+	// A repository admin may delete until the organisation says only owners.
+	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/pub", User: "bob", Permission: orgdomain.Admin})
+	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/priv", User: "bob", Permission: orgdomain.Admin})
+	w.do("bob", orgdomain.RepoDeleted{Repo: "acme/pub"})
+	w.do("alice", orgdomain.OrgSettingChanged{Org: "acme", MembersCanDeleteRepositories: new(false)})
+	if err := w.try("bob", orgdomain.RepoDeleted{Repo: "acme/priv"}); !errors.Is(err, eventlog.ErrNotAllowed) {
+		t.Errorf("delete by a repository admin with deletion off: error = %v, want ErrNotAllowed", err)
+	}
+	w.do("alice", orgdomain.RepoDeleted{Repo: "acme/priv"})
+
+	w.do("alice", orgdomain.OrgSettingChanged{Org: "acme", DefaultRepositoryBranch: new("trunk")})
+	for _, c := range []struct {
+		p    orgdomain.RepoCreated
+		want string
+	}{
+		{orgdomain.RepoCreated{Owner: "acme", Name: "a", Visibility: orgdomain.Public}, "trunk"},
+		{orgdomain.RepoCreated{Owner: "acme", Name: "b", Visibility: orgdomain.Public, DefaultBranch: "dev"}, "dev"},
+		{orgdomain.RepoCreated{Owner: "carol", Name: "c", Visibility: orgdomain.Public}, orgdomain.DefaultBranchName},
+	} {
+		if got := w.org.NewRepoBranch(c.p); got != c.want {
+			t.Errorf("%s/%s starts on %q, want %q", c.p.Owner, c.p.Name, got, c.want)
+		}
+	}
+}
+
+// What reads show of a repository's settings: forking follows the
+// organisation for a private repository and is always allowed for a public
+// one, and an organisation's sign-off requirement covers its repositories.
+func TestEffectiveRepoSettings(t *testing.T) {
+	t.Parallel()
+
+	off := orgdomain.DefaultRepoSettings()
+	off.AllowForking = false
+	org := orgdomain.DefaultSettings()
+	for _, c := range []struct {
+		name string
+		s    orgdomain.RepoSettings
+		vis  orgdomain.Visibility
+		org  *orgdomain.Settings
+		want bool
+	}{
+		{"public, its own setting off", off, orgdomain.Public, &org, true},
+		{"private in an org that doesn't let members fork", orgdomain.DefaultRepoSettings(), orgdomain.Private, &org, false},
+		{"private in a user's account", orgdomain.DefaultRepoSettings(), orgdomain.Private, nil, true},
+	} {
+		if got := c.s.Effective(c.vis, c.org).AllowForking; got != c.want {
+			t.Errorf("%s: allow_forking %t, want %t", c.name, got, c.want)
+		}
+	}
+	org.MembersCanForkPrivateRepos, org.WebCommitSignoffRequired = true, true
+	e := orgdomain.DefaultRepoSettings().Effective(orgdomain.Private, &org)
+	if !e.AllowForking || !e.WebCommitSignoffRequired {
+		t.Errorf("with the organisation's settings on: %+v", e)
+	}
+	if s := orgdomain.DefaultRepoSettings(); s.UseSquashPRTitleAsDefault() {
+		t.Error("use_squash_pr_title_as_default is true for COMMIT_OR_PR_TITLE")
+	}
 }
 
 func TestArchivedRepositoriesAreReadOnly(t *testing.T) {

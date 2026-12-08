@@ -790,6 +790,13 @@ func (s *service) ReposListForOrg(ctx context.Context, params oas.ReposListForOr
 			// user's list and GET /repos/{owner}/{repo} give none).
 			objs[i].set("permissions", permissions(orgdomain.Read))
 		}
+		// An organisation's list has its repositories' custom properties,
+		// and an admin's security_and_analysis, as their own pages do
+		// (captured 2026-12-03, org-users); a user's list has neither.
+		objs[i].set("custom_properties", customProperties(r))
+		if r.Security != nil {
+			objs[i].set("security_and_analysis", securityAndAnalysis(*r.Security))
+		}
 	}
 	items, err := decodeAll[oas.MinimalRepository](objs)
 	if err != nil {

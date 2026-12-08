@@ -53,6 +53,7 @@ Organization.twitterUsername
 Organization.descriptionHTML
 Organization.isVerified
 Organization.webCommitSignoffRequired
+Organization.organizationBillingEmail
 Organization.viewerCanCreateRepositories
 Organization.viewerCanCreateTeams
 Organization.newTeamUrl
@@ -154,6 +155,23 @@ Repository.stargazerCount
 Repository.mergeCommitAllowed
 Repository.rebaseMergeAllowed
 Repository.squashMergeAllowed
+# Card 066: the repository's settings (orgdomain.RepoSettings, with its
+# organisation's: forking and sign-off), every reader's; its size and the
+# viewer's clone token, as REST's size and temp_clone_token; no repository is
+# made from a template, so templateRepository is null.
+Repository.forkingAllowed
+Repository.webCommitSignoffRequired
+Repository.pullRequestCreationPolicy
+Repository.autoMergeAllowed
+Repository.deleteBranchOnMerge
+Repository.allowUpdateBranch
+Repository.mergeCommitTitle
+Repository.mergeCommitMessage
+Repository.squashMergeCommitTitle
+Repository.squashMergeCommitMessage
+Repository.diskUsage
+Repository.tempCloneToken
+Repository.templateRepository
 
 # Ref (a repository's default branch, by name only)
 Ref.name
@@ -167,6 +185,7 @@ RepositoryConnection.edges
 RepositoryConnection.nodes
 RepositoryConnection.pageInfo
 RepositoryConnection.totalCount
+RepositoryConnection.totalDiskUsage
 RepositoryEdge.cursor
 RepositoryEdge.node
 OrganizationMemberConnection.edges

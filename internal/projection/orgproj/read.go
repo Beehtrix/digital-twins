@@ -2,7 +2,10 @@ package orgproj
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/base32"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -72,6 +75,52 @@ type Repo struct {
 	// public repository the viewer has no other grant on, and for an
 	// anonymous viewer.
 	Permission orgdomain.Permission
+
+	// Settings are its settings as reads show them
+	// (orgdomain.RepoSettings.Effective: with its organisation's).
+	Settings orgdomain.RepoSettings
+	// Size is GitHub's size in KB, from its content (the pull request
+	// module's repo_size system).
+	Size int
+	// NetworkCount is how many forks its fork network has, at every depth,
+	// whoever can see them: the same for every repository of the network
+	// (captured 2026-12-02, forks: sandbox-a and its fork both read 1).
+	NetworkCount int
+	// Security is nil unless the viewer is an admin (SecurityAndAnalysis).
+	Security *SecurityAndAnalysis
+}
+
+// SecurityAndAnalysis is REST's security_and_analysis: which security
+// features are on. GitHub shows it to an admin only (captured 2026-12-02 and
+// 2026-12-03, forks, org-reads and org-users: admin got it, alpha with push
+// didn't), on a private repository in its organisation's list but not on
+// its own page (captured: org-users 025 and the repos/get reads of
+// private-sandbox), which REST's representation decides.
+//
+// believed: an organisation's repository takes its features from the
+// organisation's *_enabled_for_new_repositories settings (the lab's are off,
+// and its repositories read every feature disabled), read as they are now
+// rather than when the repository was created; a user's public repository
+// has secret scanning and push protection on, as GitHub turns them on for
+// every user's public repository (captured: ghtwin-admin/sandbox-a, a fork).
+// Non-provider patterns and validity checks need GitHub Advanced Security,
+// which nothing turns on.
+type SecurityAndAnalysis struct {
+	DependabotSecurityUpdates, SecretScanning, SecretScanningNonProviderPatterns bool
+	SecretScanningPushProtection, SecretScanningValidityChecks                   bool
+}
+
+// security derives a repository's SecurityAndAnalysis from its owner's
+// settings, nil for a user's repository.
+func security(org *orgdomain.Settings) SecurityAndAnalysis {
+	if org == nil {
+		return SecurityAndAnalysis{SecretScanning: true, SecretScanningPushProtection: true}
+	}
+	return SecurityAndAnalysis{
+		DependabotSecurityUpdates:    org.DependabotSecurityUpdatesForNewRepos,
+		SecretScanning:               org.SecretScanningForNewRepos,
+		SecretScanningPushProtection: org.SecretScanningPushProtectionForNewRepos,
+	}
 }
 
 // FullName is "owner/name".
@@ -85,6 +134,23 @@ func (r Repo) CanAdminister() bool { return r.Permission == orgdomain.Admin }
 
 // NodeID is the repository's node ID, derived from its database ID.
 func (r Repo) NodeID() string { return ids.Node(ids.Repository, r.ID) }
+
+// TempCloneToken is GitHub's temporary credential for the viewer to clone a
+// private repository read-only (REST's temp_clone_token, GraphQL's
+// tempCloneToken), and "" for a public one. GitHub's is 29 base32 characters,
+// new on every read (captured 2026-12-02 and 2026-12-03: admin's two reads
+// of cap-init a second apart differ). The twin's is the same shape, derived
+// from the viewer and the repository alone, so a read stays a function of
+// the state: the same for both APIs and for every read (replay declares its
+// value, fidelity's causeGitHubRandom). The twin's git server doesn't
+// accept it (docs/git.md).
+func (r Repo) TempCloneToken(v Viewer) string {
+	if r.Visibility == orgdomain.Public {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(fmt.Sprintf("temp_clone_token\x00%s\x00%d", key(string(v)), r.ID)))
+	return base32.StdEncoding.EncodeToString(sum[:])[:29]
+}
 
 // MergeMethods are the ways a repository allows its pull requests to be
 // merged.
@@ -146,7 +212,9 @@ const (
 		r.is_empty, r.archived, r.disabled, r.fork, r.parent_id, r.is_template,
 		r.has_issues, r.has_wiki, r.has_projects, r.has_discussions, r.has_pull_requests,
 		r.created_at, r.updated_at, r.pushed_at, r.open_issues,
-		COALESCE(rp.permission, 'read')`
+		COALESCE(rp.permission, 'read'),
+		r.settings, (SELECT settings FROM orgs WHERE actor_id = r.owner_id), r.size,
+		(SELECT COUNT(*) - 1 FROM repos n WHERE n.network_id = r.network_id)`
 	repoFrom    = ` FROM repos r JOIN actors o ON o.id = r.owner_id` + ViewerJoin
 	repoVisible = RepoVisible
 )
@@ -217,7 +285,8 @@ func scanRepo(scan func(dest ...any) error) (Repo, error) {
 	var (
 		r                                                 Repo
 		vis, perm, created, updated                       string
-		desc, home, pushed                                sql.NullString
+		desc, home, pushed, orgSettings                   sql.NullString
+		settings                                          string
 		parent                                            sql.NullInt64
 		empty, archived, disabled, fork, tmpl             int
 		issues, wiki, projects, discussions, pullRequests int
@@ -225,10 +294,25 @@ func scanRepo(scan func(dest ...any) error) (Repo, error) {
 	if err := scan(&r.ID, &r.Owner.ID, &r.Owner.Kind, &r.Owner.Login, &r.Name, &vis, &desc, &home, &r.DefaultBranch,
 		&empty, &archived, &disabled, &fork, &parent, &tmpl,
 		&issues, &wiki, &projects, &discussions, &pullRequests,
-		&created, &updated, &pushed, &r.OpenIssues, &perm); err != nil {
+		&created, &updated, &pushed, &r.OpenIssues, &perm,
+		&settings, &orgSettings, &r.Size, &r.NetworkCount); err != nil {
 		return Repo{}, scanErr(err)
 	}
 	r.Visibility, r.Permission = orgdomain.Visibility(vis), orgdomain.Permission(perm)
+	if err := json.Unmarshal([]byte(settings), &r.Settings); err != nil {
+		return Repo{}, fmt.Errorf("%w: repository %d settings: %w", projection.ErrDatabase, r.ID, err)
+	}
+	var org *orgdomain.Settings
+	if orgSettings.Valid {
+		org = new(orgdomain.Settings)
+		if err := json.Unmarshal([]byte(orgSettings.String), org); err != nil {
+			return Repo{}, fmt.Errorf("%w: repository %d owner settings: %w", projection.ErrDatabase, r.ID, err)
+		}
+	}
+	r.Settings = r.Settings.Effective(r.Visibility, org)
+	if r.Permission == orgdomain.Admin {
+		r.Security = new(security(org))
+	}
 	r.Description, r.Homepage = nullable(desc), nullable(home)
 	r.IsEmpty, r.Archived, r.Disabled, r.Fork, r.IsTemplate = empty != 0, archived != 0, disabled != 0, fork != 0, tmpl != 0
 	r.HasIssues, r.HasWiki, r.HasProjects, r.HasDiscussions, r.HasPullRequests = issues != 0, wiki != 0, projects != 0, discussions != 0, pullRequests != 0

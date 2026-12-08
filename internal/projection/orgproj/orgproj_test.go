@@ -3,8 +3,10 @@ package orgproj_test
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -324,23 +326,60 @@ func TestNewOrgStartsWithDefaultSettings(t *testing.T) {
 	w := newWorld(t, time.Second)
 	w.do("alice", orgdomain.UserCreated{Login: "alice"})
 	w.do("alice", orgdomain.OrgCreated{Login: "acme"})
-	s := orgdomain.DefaultSettings()
-	var base string
-	var twoFA, create, fork, vis int
-	err := w.db(context.Background()).QueryRowContext(context.Background(), `SELECT base_permission, two_factor_required, members_can_create_repos,
-		members_can_fork_private_repos, members_can_change_repo_visibility FROM orgs`).Scan(&base, &twoFA, &create, &fork, &vis)
-	if err != nil {
+	var got orgdomain.Settings
+	w.settings(`SELECT settings FROM orgs`, &got)
+	if want := orgdomain.DefaultSettings(); !reflect.DeepEqual(got, want) {
+		t.Errorf("a new org's settings = %+v, want orgdomain.DefaultSettings %+v", got, want)
+	}
+}
+
+// The projection's settings columns change through the events' Change
+// methods, as the domain's index does, and a new repository takes its
+// organisation's default branch.
+func TestSettingsChange(t *testing.T) {
+	t.Parallel()
+
+	w := newWorld(t, time.Second)
+	w.do("alice", orgdomain.UserCreated{Login: "alice"})
+	w.do("alice", orgdomain.OrgCreated{Login: "acme"})
+	no, trunk, policy := false, "trunk", orgdomain.PullRequestsByCollaborators
+	w.do("alice", orgdomain.OrgSettingChanged{Org: "acme", MembersCanCreateRepositories: &no, DefaultRepositoryBranch: &trunk})
+	w.do("alice", orgdomain.RepoCreated{Owner: "acme", Name: "api", Visibility: orgdomain.Public, AutoInit: true})
+	w.do("alice", orgdomain.RepoSettingsChanged{Repo: "acme/api", AllowForking: &no, PullRequestCreationPolicy: &policy})
+
+	var org orgdomain.Settings
+	w.settings(`SELECT settings FROM orgs`, &org)
+	want := orgdomain.DefaultSettings()
+	want.MembersCanCreatePublicRepos, want.MembersCanCreatePrivateRepos, want.MembersCanCreateInternalRepos = false, false, false
+	want.DefaultRepositoryBranch = trunk
+	if !reflect.DeepEqual(org, want) {
+		t.Errorf("org settings = %+v, want %+v", org, want)
+	}
+	var repo orgdomain.RepoSettings
+	w.settings(`SELECT settings FROM repos`, &repo)
+	wantRepo := orgdomain.DefaultRepoSettings()
+	wantRepo.AllowForking, wantRepo.PullRequestCreationPolicy = false, policy
+	if repo != wantRepo {
+		t.Errorf("repo settings = %+v, want %+v", repo, wantRepo)
+	}
+	var branch string
+	if err := w.db(context.Background()).QueryRowContext(context.Background(), `SELECT default_branch FROM repos`).Scan(&branch); err != nil {
 		t.Fatal(err)
 	}
-	b := func(v bool) int {
-		if v {
-			return 1
-		}
-		return 0
+	if branch != trunk {
+		t.Errorf("default branch = %q, want the organisation's %q", branch, trunk)
 	}
-	if base != string(s.BasePermission) || twoFA != b(s.TwoFactorRequired) || create != b(s.MembersCanCreateRepos) ||
-		fork != b(s.MembersCanForkPrivateRepos) || vis != b(s.MembersCanChangeRepoVisibility) {
-		t.Errorf("a new org's row differs from orgdomain.DefaultSettings: %s %d %d %d %d", base, twoFA, create, fork, vis)
+}
+
+// settings reads the one settings column query selects into v.
+func (w *world) settings(query string, v any) {
+	w.t.Helper()
+	var raw string
+	if err := w.db(context.Background()).QueryRowContext(context.Background(), query).Scan(&raw); err != nil {
+		w.t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(raw), v); err != nil {
+		w.t.Fatal(err)
 	}
 }
 

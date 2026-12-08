@@ -98,21 +98,36 @@ func orgSettings() entity {
 }
 
 func orgPrivateRepos() entity {
-	cols := []column{{name: "total_private_repos", rest: "total_private_repos", gql: "privateRepos:repositories(privacy: PRIVATE).totalCount"}}
+	cols := []column{
+		{name: "total_private_repos", rest: "total_private_repos", gql: "privateRepos:repositories(privacy: PRIVATE).totalCount"},
+		{name: "web_commit_signoff_required", rest: "web_commit_signoff_required", gql: "webCommitSignoffRequired"},
+		{name: "disk_usage", rest: "disk_usage", gql: "allRepos:repositories.totalDiskUsage"},
+	}
 	return entity{
 		name: "organization private repositories", ops: []string{"orgs/get"}, nodeType: "Organization", columns: cols,
 		restOnly: []reasoned{{"*", "everything else is compared by the organization entity"}}, subjects: orgs,
 		rest:    func(c *client, v world.Viewer, s string, _ variant) result { return restOne(c, v, "/orgs/"+s, cols) },
 		graphql: func(c *client, v world.Viewer, s string, _ variant) result { return gqlOne(c, v, gqlOrg(s), cols) },
 		differences: []difference{dropFor(
-			"REST serves the count of private repositories to members only (observed); GraphQL always counts the ones the viewer can read. Compared where REST serves it: dropped only for a viewer who is no member, where REST has no such key.",
+			"REST serves the count of private repositories and web_commit_signoff_required to members only (observed); GraphQL always counts the ones the viewer can read, and gives every viewer the setting (believed). Compared where REST serves them: dropped only for a viewer who is no member, where REST has neither key.",
 			func(x situation, rest, _ *result) bool {
 				if x.isMember(x.subject) || rest.outcome != answered || len(rest.rows) != 1 {
 					return false
 				}
 				_, served := rest.rows[0]["total_private_repos"]
-				return !served
-			}, "total_private_repos"),
+				_, signoff := rest.rows[0]["web_commit_signoff_required"]
+				return !served && !signoff
+			}, "total_private_repos", "web_commit_signoff_required", "disk_usage"),
+			dropFor(
+				"REST's disk_usage is an owner's alone, null to a member (captured); GraphQL's totalDiskUsage adds up the repositories any viewer can read. Compared for an owner, who reads them all: dropped only for a member who isn't one, where REST's is null.",
+				func(x situation, rest, _ *result) bool {
+					role, _ := x.role(x.subject, x.viewer.Login)
+					if role != roleMember || rest.outcome != answered || len(rest.rows) != 1 {
+						return false
+					}
+					v, served := rest.rows[0]["disk_usage"]
+					return served && v == nil
+				}, "disk_usage"),
 			{
 				reason:   "REST's total_private_repos counts every private repository of the organisation (believed; GitHub's docs), including ones the viewer can't read once the base permission is below read; GraphQL counts what the viewer can read. Compared where they are equal, and not when a member who isn't an owner can read fewer.",
 				optional: true,
@@ -191,20 +206,41 @@ func repository() entity {
 		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
 			return gqlOne(c, v, gqlRepoRoot(s), repoDetailCols)
 		},
-		differences: append(viewerPermissionDifferences(), mergeSettingsBelowPush),
+		differences: append(viewerPermissionDifferences(), mergeSettingsBelowPush, anonymousCloneToken),
 	}
 }
 
-// mergeSettings are the merge methods, which REST shows only to a viewer
-// with push.
-var mergeSettings = []string{"allow_merge_commit", "allow_squash_merge", "allow_rebase_merge"}
+// mergeSettings are the merge methods and the other merge settings, which
+// REST shows only to a viewer with push: every one of them, and nothing
+// else, is what mergeSettingsBelowPush may hide.
+var mergeSettings = []string{
+	"allow_merge_commit", "allow_squash_merge", "allow_rebase_merge",
+	"allow_auto_merge", "delete_branch_on_merge", "allow_update_branch",
+	"merge_commit_title", "merge_commit_message", "squash_merge_commit_title", "squash_merge_commit_message",
+}
 
-// mergeSettingsBelowPush: REST shows a repository's merge methods only to a
+// anonymousCloneToken: REST gives an anonymous caller a null
+// temp_clone_token (captured: sandbox-a), and the non-member who stands in
+// for it on GraphQL the empty string of a public repository.
+var anonymousCloneToken = dropFor("REST's temp_clone_token is null for an anonymous caller (captured); the non-member that stands in for it on GraphQL gets a public repository's \"\". Only for anonymous, and where REST's is null.",
+	func(x situation, rest, _ *result) bool {
+		if x.viewer.Login != "" || rest.outcome != answered {
+			return false
+		}
+		for _, f := range rest.rows {
+			if f["temp_clone_token"] != nil {
+				return false
+			}
+		}
+		return true
+	}, "temp_clone_token")
+
+// mergeSettingsBelowPush: REST shows a repository's merge settings only to a
 // viewer with push (captured: charlie, with read, and anonymous got none of
 // them on sandbox-a), and GraphQL to every reader (believed: gh's repo clone
-// reads them, and works for anyone who can read the repository).
+// reads the merge methods, and works for anyone who can read the repository).
 var mergeSettingsBelowPush = difference{
-	reason: "REST shows the merge methods only to a viewer with push (captured); GraphQL to every reader (believed). Only for a viewer below push, and only when REST lacks all three and nothing else.",
+	reason: "REST shows the merge settings only to a viewer with push (captured); GraphQL to every reader (believed). Only for a viewer below push, and only when REST lacks all of them and nothing else.",
 	reconcile: func(x situation, rest, gql *result) bool {
 		if rest.outcome != answered || gql.outcome != answered || !belowPush(x.access(x.subject).level) {
 			return false

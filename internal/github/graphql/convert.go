@@ -46,6 +46,12 @@ func isSiteAdmin(orgproj.Account) bool { return false }
 // cause makes this read the projection.
 func archivedAt(orgproj.Org) *string { return nil }
 
+// templateRepository is the repository a repository was generated from:
+// null, as no event generates a repository from a template (REST's
+// TestConstantsNameTheirLimit; REST leaves template_repository out, as
+// GitHub does for a repository not made from one).
+func templateRepository(orgproj.Repo) *model.Repository { return nil }
+
 // stargazerCount is a repository's stars: nothing stars a repository, so it
 // is 0, as REST's stargazers_count (internal/github/rest's repoCount;
 // TestRepositoryConstants).
@@ -81,7 +87,7 @@ func orgModel(o orgproj.Org) *model.Organization {
 		CreatedAt: timestamp(o.CreatedAt), UpdatedAt: timestamp(o.UpdatedAt),
 		ArchivedAt: archivedAt(o), ViewerIsAMember: o.ViewerIsMember, ViewerCanAdminister: o.ViewerIsOwner,
 		WebsiteURL: websiteURL(o), TwitterUsername: twitterUsername(o), IsVerified: isVerified(o),
-		WebCommitSignoffRequired:    webCommitSignoffRequired(o),
+		WebCommitSignoffRequired: webCommitSignoffRequired(o), OrganizationBillingEmail: organizationBillingEmail(o),
 		ViewerCanCreateRepositories: viewerCanCreateRepositories(o), ViewerCanCreateTeams: viewerCanCreateTeams(o),
 		NewTeamURL: webURL + "orgs/" + o.Login + "/new-team", NewTeamResourcePath: "/orgs/" + o.Login + "/new-team",
 		TeamsURL: webURL + "orgs/" + o.Login + "/teams", TeamsResourcePath: "/orgs/" + o.Login + "/teams",
@@ -98,7 +104,7 @@ func viewerCanCreateRepositories(o orgproj.Org) bool {
 	case o.ViewerIsOwner:
 		return true
 	case o.Member != nil:
-		return o.Member.MembersCanCreateRepos
+		return o.Member.Settings.MembersCanCreateRepos()
 	default:
 		return false
 	}
@@ -122,9 +128,20 @@ func twitterUsername(orgproj.Org) *string { return nil }
 // is_verified (REST's TestConstantsNameTheirLimit).
 func isVerified(orgproj.Org) bool { return false }
 
-// webCommitSignoffRequired is GitHub's default, off: no event turns it on
-// (REST's TestConstantsNameTheirLimit; REST's field is card 066's).
-func webCommitSignoffRequired(orgproj.Org) bool { return false }
+// webCommitSignoffRequired is the organisation's setting, which every viewer
+// sees (believed: the field is non-null and names no permission; not
+// recorded). REST shows it to members only.
+func webCommitSignoffRequired(o orgproj.Org) bool { return o.Public.WebCommitSignoffRequired }
+
+// organizationBillingEmail is the owner's alone, and null to anyone else
+// (believed: REST's billing_email is null to a member, captured; GraphQL's
+// was not recorded). Null too until set, as REST's.
+func organizationBillingEmail(o orgproj.Org) *string {
+	if o.Settings == nil || o.Settings.BillingEmail == "" {
+		return nil
+	}
+	return &o.Settings.BillingEmail
+}
 
 // botModel is an App's bot. GraphQL's login is the App's slug, without the
 // "[bot]" REST adds, and its page is the App's (observed 2026-11-29 on
@@ -173,7 +190,13 @@ func permissionOf(p orgdomain.Permission) (model.RepositoryPermission, error) {
 // repoModel converts a repository as the viewer sees it. viewerPermission is
 // null for an App's bot, which the schema allows and GitHub does (believed:
 // the schema says so, and nothing observed contradicts it).
-func repoModel(r orgproj.Repo, viewerIsBot bool) (*model.Repository, error) {
+//
+// Its settings (forkingAllowed and the rest, the merge settings included)
+// are every reader's, as the merge methods are (believed: not recorded;
+// REST shows the merge group only to a viewer with push, a declared
+// difference). diskUsage is REST's size and tempCloneToken REST's
+// temp_clone_token, for the same viewer.
+func repoModel(r orgproj.Repo, viewer orgproj.Viewer) (*model.Repository, error) {
 	vis, err := visibilityOf(r.Visibility)
 	if err != nil {
 		return nil, err
@@ -182,7 +205,7 @@ func repoModel(r orgproj.Repo, viewerIsBot bool) (*model.Repository, error) {
 	// (believed: GitHub's REST shows them only to a viewer with push, but gh
 	// reads them in every "gh repo clone", which works for anyone who can
 	// read the repository).
-	merges := r.MergeMethods()
+	merges, st := r.MergeMethods(), r.Settings
 	m := &model.Repository{
 		ID: r.NodeID(), DatabaseID: intp(r.ID), FullDatabaseID: new(strconv.FormatInt(r.ID, 10)),
 		Name: r.Name, NameWithOwner: r.FullName(), Visibility: vis, IsPrivate: r.Private(),
@@ -194,6 +217,22 @@ func repoModel(r orgproj.Repo, viewerIsBot bool) (*model.Repository, error) {
 		URL: webURL + r.FullName(), ResourcePath: "/" + r.FullName(), SSHURL: sshHost + r.FullName() + ".git",
 		ViewerCanAdminister: r.CanAdminister(), StargazerCount: stargazerCount(r),
 		MergeCommitAllowed: merges.MergeCommit, SquashMergeAllowed: merges.Squash, RebaseMergeAllowed: merges.Rebase,
+		ForkingAllowed: st.AllowForking, WebCommitSignoffRequired: st.WebCommitSignoffRequired,
+		PullRequestCreationPolicy: new(model.PullRequestCreationPolicy(strings.ToUpper(string(st.PullRequestCreationPolicy)))),
+		AutoMergeAllowed:          st.AllowAutoMerge, DeleteBranchOnMerge: st.DeleteBranchOnMerge, AllowUpdateBranch: st.AllowUpdateBranch,
+		MergeCommitTitle: model.MergeCommitTitle(st.MergeCommitTitle), MergeCommitMessage: model.MergeCommitMessage(st.MergeCommitMessage),
+		SquashMergeCommitTitle:   model.SquashMergeCommitTitle(st.SquashMergeCommitTitle),
+		SquashMergeCommitMessage: model.SquashMergeCommitMessage(st.SquashMergeCommitMessage),
+		DiskUsage:                new(r.Size), TempCloneToken: new(r.TempCloneToken(viewer)),
+		TemplateRepository: templateRepository(r),
+	}
+	for _, ok := range []bool{
+		m.PullRequestCreationPolicy.IsValid(), m.MergeCommitTitle.IsValid(), m.MergeCommitMessage.IsValid(),
+		m.SquashMergeCommitTitle.IsValid(), m.SquashMergeCommitMessage.IsValid(),
+	} {
+		if !ok {
+			return nil, fmt.Errorf("%w: repository %s settings %+v", ErrUnexpected, r.FullName(), st)
+		}
 	}
 	if r.PushedAt != nil {
 		m.PushedAt = new(timestamp(*r.PushedAt))
@@ -201,7 +240,7 @@ func repoModel(r orgproj.Repo, viewerIsBot bool) (*model.Repository, error) {
 	if !r.IsEmpty {
 		m.DefaultBranchRef = &model.Ref{Name: r.DefaultBranch}
 	}
-	if !viewerIsBot {
+	if !isBot(viewer) {
 		p, err := permissionOf(r.Permission)
 		if err != nil {
 			return nil, err

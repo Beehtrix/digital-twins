@@ -175,8 +175,8 @@ func (s *service) ReposCreateForAuthenticatedUser(ctx context.Context, req *oas.
 // createRepo is what both creates do once the account is found: the token's
 // scope, the body, one RepoCreated (whose check decides who may create in
 // the account, and that the name is free), and the 201 with the repository
-// as GET /repos/{owner}/{repo} would show it a moment later and its URL in
-// Location (captured: the 201's body and Location, new-repos 002 and 015).
+// as GET /repos/{owner}/{repo} would show it a moment later (less
+// temp_clone_token and security_and_analysis) and its URL in Location (captured: the 201's body and Location, new-repos 002 and 015).
 func (s *service) createRepo(ctx context.Context, x *exchange, v auth.Viewer, c createRepo) (*oas.FullRepositoryHeaders, error) {
 	p := c.payload
 	// believed: a classic token needs repo, or public_repo for a public
@@ -212,6 +212,10 @@ func (s *service) createRepo(ctx context.Context, x *exchange, v auth.Viewer, c 
 	if err != nil {
 		return nil, err
 	}
+	// The 201 is the read without the two fields GitHub adds only on a
+	// later GET (captured: new-repos 002 and 015 have neither, 003 and 016
+	// have temp_clone_token, 003 security_and_analysis).
+	o.without("temp_clone_token", "security_and_analysis")
 	var body oas.FullRepository
 	if err := decodeInto(o, &body); err != nil {
 		return nil, err

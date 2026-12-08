@@ -116,11 +116,12 @@ func Base() *story.World {
 
 	// The organisation, shaped like the test org: members get the base read
 	// permission, and write is given per repository as a direct grant;
-	// members can't create repositories; two-factor authentication is required.
-	no, yes := false, true
+	// members can't create repositories; two-factor authentication is required;
+	// the owner gave a billing email.
+	no, yes, billing := false, true, "billing@acme.test"
 	acme := w.At(date(time.April, 7, 9, 0)).Org(Org, Owner).Name("Acme").Describe("The base world's organisation")
 	acme.Plan("free", 976562499, 10000, 0) // believed: GitHub's Free plan, see docs/test-org.md
-	acme.Configure(orgdomain.OrgSettingChanged{MembersCanCreateRepositories: &no, TwoFactorRequired: &yes})
+	acme.Configure(orgdomain.OrgSettingChanged{MembersCanCreateRepositories: &no, TwoFactorRequired: &yes, BillingEmail: &billing})
 
 	w.At(date(time.April, 7, 10, 0))
 	acme.Member(Alice).Public()

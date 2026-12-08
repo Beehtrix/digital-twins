@@ -114,7 +114,7 @@ func isCollapsed(t prproj.Thread) bool { return t.IsResolved }
 // (TestNoMergeMethodCause names the limit).
 func autoMergeRequest(prproj.Pull) *model.AutoMergeRequest { return nil }
 
-func pullModel(p prproj.Pull, viewerIsBot bool) (*model.PullRequest, error) {
+func pullModel(p prproj.Pull, viewer orgproj.Viewer) (*model.PullRequest, error) {
 	state, err := pullState(p.State)
 	if err != nil {
 		return nil, err
@@ -123,7 +123,7 @@ func pullModel(p prproj.Pull, viewerIsBot bool) (*model.PullRequest, error) {
 	if err != nil {
 		return nil, err
 	}
-	repo, err := repoModel(p.Repository, viewerIsBot)
+	repo, err := repoModel(p.Repository, viewer)
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +132,7 @@ func pullModel(p prproj.Pull, viewerIsBot bool) (*model.PullRequest, error) {
 	case p.HeadRepository == nil:
 		head = nil // the fork was deleted, or the viewer can't see it
 	case p.IsCrossRepository:
-		if head, err = repoModel(*p.HeadRepository, viewerIsBot); err != nil {
+		if head, err = repoModel(*p.HeadRepository, viewer); err != nil {
 			return nil, err
 		}
 	}

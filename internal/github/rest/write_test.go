@@ -3,6 +3,7 @@ package rest
 import (
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -70,9 +71,14 @@ func TestCreateInOrg(t *testing.T) {
 		t.Errorf("a 2022-11-28 create has no Deprecation or Sunset: %v", r.Header)
 	}
 	body := r.object(t)
-	read := f.get(world.Owner, "/repos/acme/web")
-	if read.Raw != r.Raw {
-		t.Errorf("the 201's body isn't the read's:\n201  %s\nread %s", r.Raw, read.Raw)
+	// The 201 is the read less the fields GitHub adds only on a later GET.
+	read := f.get(world.Owner, "/repos/acme/web").object(t)
+	if _, ok := body["temp_clone_token"]; ok {
+		t.Errorf("the 201 has temp_clone_token: %s", r.Raw)
+	}
+	delete(read, "temp_clone_token")
+	if !reflect.DeepEqual(body, read) {
+		t.Errorf("the 201's body isn't the read's:\n201  %v\nread %v", body, read)
 	}
 	// acme is on GitHub Free: a private repository has no wiki.
 	if body["private"] != true || body["has_issues"] != false || body["has_wiki"] != false || body["default_branch"] != "main" {
@@ -123,6 +129,26 @@ func TestCreateRefusals(t *testing.T) {
 			twintest.WantNothingAppended(t, f.tw, func() { r = f.send(http.MethodPost, c.login, c.path, c.body) })
 			wantStatus(t, r, c.status, c.message)
 		})
+	}
+}
+
+// TestCreateFollowsOrgSettings: a create goes through card 066's settings. A
+// member may create only the visibilities the organisation lets members
+// create, and the new repository starts on the organisation's
+// default_repository_branch with the default repository settings.
+func TestCreateFollowsOrgSettings(t *testing.T) {
+	f := newBase(t)
+	f.append(`{"actor":"owen","type":"org_setting_changed","payload":{"org":"acme","default_repository_branch":"trunk","members_can_create_private_repositories":true}}`)
+	var r reply
+	twintest.WantNothingAppended(t, f.tw, func() { r = f.send(http.MethodPost, "alice", "/orgs/acme/repos", `{"name":"site"}`) })
+	wantStatus(t, r, http.StatusForbidden, msgNeedOrgAdmin)
+	r = f.send(http.MethodPost, "alice", "/orgs/acme/repos", `{"name":"site","private":true}`)
+	wantStatus(t, r, http.StatusCreated, "")
+	r = f.get(world.Owner, "/repos/acme/site")
+	body := r.object(t)
+	if body["default_branch"] != "trunk" || body["allow_merge_commit"] != true || body["delete_branch_on_merge"] != false ||
+		body["web_commit_signoff_required"] != false || body["allow_forking"] != false {
+		t.Errorf("body: %s", r.Raw)
 	}
 }
 

@@ -27,7 +27,7 @@ import "slices"
 //     such a delete fails the tick. prproj's schema_test.go checks this over
 //     every module's tables.
 func schema() []string {
-	return slices.Concat(accountTables(), userTables(), repoTables(), appTables())
+	return slices.Concat(accountTables(), orgTables(), reposTable(), userTables(), repoTables(), appTables())
 }
 
 func accountTables() []string {
@@ -67,15 +67,23 @@ func accountTables() []string {
 		user_id INTEGER PRIMARY KEY REFERENCES actors (id) ON DELETE NO ACTION,
 		method TEXT NOT NULL CHECK (method IN ('off', 'sms', 'secure'))
 	) STRICT`,
+	}
+}
 
+func orgTables() []string {
+	return []string{
 		// Organisation-only columns.
 		`CREATE TABLE orgs (
 		actor_id INTEGER PRIMARY KEY REFERENCES actors (id) ON DELETE NO ACTION,
-		base_permission TEXT NOT NULL CHECK (base_permission IN ('none', 'read', 'write', 'admin')),
-		two_factor_required INTEGER NOT NULL,
-		members_can_create_repos INTEGER NOT NULL,
-		members_can_fork_private_repos INTEGER NOT NULL,
-		members_can_change_repo_visibility INTEGER NOT NULL,
+		-- orgdomain.Settings as JSON, changed only through
+		-- OrgSettingChanged.Change, as the domain's index is (card 066).
+		settings TEXT NOT NULL CHECK (json_valid(settings)),
+		-- the setting the permission system reads in SQL
+		base_permission TEXT GENERATED ALWAYS AS (json_extract(settings, '$.base_permission')) VIRTUAL
+			CHECK (base_permission IN ('none', 'read', 'write', 'admin')),
+		-- the users with a direct grant on one of its private repositories,
+		-- derived by the org_counts system
+		collaborators INTEGER NOT NULL DEFAULT 0,
 		plan_name TEXT,
 		plan_space INTEGER,
 		plan_private_repos INTEGER,
@@ -106,7 +114,7 @@ func accountTables() []string {
 	}
 }
 
-func repoTables() []string {
+func reposTable() []string {
 	return []string{
 		// The feature defaults are believed (GitHub's defaults for a new
 		// repository): issues, wiki and projects on, discussions off, pull
@@ -131,20 +139,36 @@ func repoTables() []string {
 		has_projects INTEGER NOT NULL DEFAULT 1,
 		has_discussions INTEGER NOT NULL DEFAULT 0,
 		has_pull_requests INTEGER NOT NULL DEFAULT 1,
+		-- orgdomain.RepoSettings as JSON, changed only through
+		-- RepoSettingsChanged.Change (card 066)
+		settings TEXT NOT NULL CHECK (json_valid(settings)),
 		created_at TEXT NOT NULL,
 		updated_at TEXT NOT NULL,
 		pushed_at TEXT,
 		-- derived by the pull request module's counts system: open pull
 		-- requests, which is what GitHub's open_issues counts here (issues are
 		-- not modelled). Zero without that module.
-		open_issues INTEGER NOT NULL DEFAULT 0
+		open_issues INTEGER NOT NULL DEFAULT 0,
+		-- the root of its fork network: its own ID, or its source's for a
+		-- fork (network_count counts the network's forks)
+		network_id INTEGER NOT NULL,
+		-- derived by the pull request module's repo_size system: GitHub's
+		-- size, in KB, from the repository's content. Zero without that
+		-- module, as for an empty repository.
+		size INTEGER NOT NULL DEFAULT 0
 	) STRICT`,
+		`CREATE INDEX repos_by_network ON repos (network_id)`,
 		// The indexes serve the org and owner repository listings, one per sort
 		// (docs/domain.md "Ordering"), each ending in the ID tie-break. Full name
 		// is served by the unique index on full_name_key.
 		`CREATE INDEX repos_by_owner_created ON repos (owner_id, created_at, id)`,
 		`CREATE INDEX repos_by_owner_updated ON repos (owner_id, updated_at, id)`,
 		`CREATE INDEX repos_by_owner_pushed ON repos (owner_id, COALESCE(pushed_at, ''), id)`,
+	}
+}
+
+func repoTables() []string {
+	return []string{
 
 		// Direct grants: a collaborator, who is an outside collaborator when not
 		// a member of the owning organisation.

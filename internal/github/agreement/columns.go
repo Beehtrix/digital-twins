@@ -147,6 +147,9 @@ var orgCols = []column{
 	{name: "blog", rest: "blog", gql: "websiteUrl"},
 	{name: "twitter_username", rest: "twitter_username", gql: "twitterUsername"},
 	{name: "is_verified", rest: "is_verified", gql: "isVerified"},
+	// An owner's alone: null to a member over both, and absent from REST
+	// for anyone else, where GraphQL says null.
+	{name: "billing_email", rest: "billing_email", gql: "organizationBillingEmail", absentIsNull: true},
 }
 
 var orgOnlyREST = []reasoned{
@@ -165,6 +168,19 @@ var orgOnlyREST = []reasoned{
 	{"two_factor_requirement_enabled", "compared by the organization settings entity"},
 	{"members_can_fork_private_repositories", "compared by the organization settings entity"},
 	{"secret_scanning_validity_checks_enabled", "documented constant: no secret scanning"},
+	{"web_commit_signoff_required", "compared by the organization private repositories entity"},
+	{"disk_usage", "compared with repositories.totalDiskUsage by the organization private repositories entity"},
+	{"collaborators", "REST-only: not on GraphQL's Organization"},
+	{"private_gists", "documented constant: an organisation has no gists"},
+	{"has_organization_projects", "REST-only: not on GraphQL's Organization"},
+	{"has_repository_projects", "REST-only: not on GraphQL's Organization"},
+	{"default_repository_branch", "REST-only: not on GraphQL's Organization"},
+	{"members_*", "REST-only: the members_can_* settings aren't on GraphQL's Organization (but membersCanForkPrivateRepositories, compared by the organization settings entity)"},
+	{"readers_can_create_discussions", "REST-only"},
+	{"display_commenter_full_name_setting_enabled", "REST-only"},
+	{"deploy_keys_enabled_for_repositories", "REST-only"},
+	{"*_enabled_for_new_repositories", "REST-only: an owner's settings for new repositories"},
+	{"secret_scanning_push_protection_custom_link*", "REST-only: an owner's secret scanning settings"},
 }
 
 // orgSimpleCols are an organisation as REST's organization-simple lists it.
@@ -214,6 +230,11 @@ var repoCols = []column{
 	{name: "permission", rest: "permissions", gql: "viewerPermission", restMap: level},
 	{name: "can_administer", rest: "permissions", gql: "viewerCanAdminister",
 		restMap: func(v any, p bool) (any, bool) { return obj(v)["admin"] == true, p }},
+	// Card 066: the settings every repository representation has.
+	{name: "allow_forking", rest: "allow_forking", gql: "forkingAllowed"},
+	{name: "web_commit_signoff_required", rest: "web_commit_signoff_required", gql: "webCommitSignoffRequired"},
+	{name: "pull_request_creation_policy", rest: "pull_request_creation_policy", gql: "pullRequestCreationPolicy", gqlMap: lower},
+	{name: "size", rest: "size", gql: "diskUsage"},
 }
 
 // repoDetailCols are repoCols plus what only a repository's own page has.
@@ -225,6 +246,18 @@ var repoDetailCols = append(append([]column{}, repoCols...),
 	column{name: "allow_merge_commit", rest: "allow_merge_commit", gql: "mergeCommitAllowed"},
 	column{name: "allow_squash_merge", rest: "allow_squash_merge", gql: "squashMergeAllowed"},
 	column{name: "allow_rebase_merge", rest: "allow_rebase_merge", gql: "rebaseMergeAllowed"},
+	column{name: "allow_auto_merge", rest: "allow_auto_merge", gql: "autoMergeAllowed"},
+	column{name: "delete_branch_on_merge", rest: "delete_branch_on_merge", gql: "deleteBranchOnMerge"},
+	column{name: "allow_update_branch", rest: "allow_update_branch", gql: "allowUpdateBranch"},
+	column{name: "merge_commit_title", rest: "merge_commit_title", gql: "mergeCommitTitle"},
+	column{name: "merge_commit_message", rest: "merge_commit_message", gql: "mergeCommitMessage"},
+	column{name: "squash_merge_commit_title", rest: "squash_merge_commit_title", gql: "squashMergeCommitTitle"},
+	column{name: "squash_merge_commit_message", rest: "squash_merge_commit_message", gql: "squashMergeCommitMessage"},
+	// An anonymous caller's is null over REST: anonymousCloneToken.
+	column{name: "temp_clone_token", rest: "temp_clone_token", gql: "tempCloneToken"},
+	// GitHub leaves template_repository out for a repository not made from
+	// a template, where GraphQL says null.
+	column{name: "template_repository", rest: "template_repository.full_name", gql: "templateRepository.nameWithOwner", absentIsNull: true},
 )
 
 var repoOnlyREST = []reasoned{
@@ -245,6 +278,11 @@ var repoOnlyREST = []reasoned{
 	{"mirror_url", "documented constant"},
 	{"svn_url", "REST-only"},
 	{"git_url", "REST-only"},
+	{"license", "documented constant: null, the twin detects no license (GraphQL's licenseInfo isn't served)"},
+	{"custom_properties", "documented constant: {}, no custom properties (later milestones)"},
+	{"security_and_analysis", "REST-only: an admin's"},
+	{"network_count", "REST-only: GraphQL has no network count"},
+	{"use_squash_pr_title_as_default", "REST-only, closing down: squash_merge_commit_title says the same"},
 }
 
 var _ = world.Org

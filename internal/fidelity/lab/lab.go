@@ -359,12 +359,18 @@ func setup() []act {
 	}
 }
 
+// billingEmail is the address admin gave GitHub as the organisation's
+// billing email when creating it, as an owner's GET /orgs/{org} shows it
+// (captured: org-reads, org-users).
+const billingEmail = "user+ghtwin-admin@jackrose.co.nz"
+
 // createOrg is the organisation as admin created and configured it.
 func createOrg(w *story.World) {
 	read, no, yes := orgdomain.Read, false, true
 	w.Do(Admin, orgdomain.OrgCreated{Login: Org})
 	w.Do(Admin, orgdomain.OrgSettingChanged{
 		Org: Org, DefaultRepositoryPermission: &read, TwoFactorRequired: &yes, MembersCanCreateRepositories: &no,
+		BillingEmail: new(billingEmail),
 	})
 	// GitHub Free, as a member's GET /orgs/{org} shows it.
 	w.Do(orgdomain.HarnessActor, orgdomain.OrgPlanSet{Org: Org, Name: "free", Space: 976562499, PrivateRepos: 10000, Seats: 0})
