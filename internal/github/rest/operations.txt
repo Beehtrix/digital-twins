@@ -112,6 +112,18 @@ orgs/list-invitation-teams
 repos/update
 orgs/update
 
+# Stars and watching (card 069)
+activity/list-stargazers-for-repo
+activity/get-stargazer-count-for-repo
+activity/get-stargazer-history-for-repo
+activity/list-repos-starred-by-authenticated-user
+activity/check-repo-is-starred-by-authenticated-user
+activity/list-repos-starred-by-user
+activity/list-watchers-for-repo
+activity/get-repo-subscription
+activity/list-watched-repos-for-authenticated-user
+activity/list-repos-watched-by-user
+
 # Pull requests (docs/rest-pull-requests.md)
 pulls/list
 pulls/get

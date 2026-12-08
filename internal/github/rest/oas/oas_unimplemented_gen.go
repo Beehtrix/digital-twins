@@ -13,6 +13,124 @@ type UnimplementedHandler struct{}
 
 var _ Handler = UnimplementedHandler{}
 
+// ActivityCheckRepoIsStarredByAuthenticatedUser implements activity/check-repo-is-starred-by-authenticated-user operation.
+//
+// Whether the authenticated user has starred the repository.
+//
+// GET /user/starred/{owner}/{repo}
+func (UnimplementedHandler) ActivityCheckRepoIsStarredByAuthenticatedUser(ctx context.Context, params ActivityCheckRepoIsStarredByAuthenticatedUserParams) (r ActivityCheckRepoIsStarredByAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ActivityGetRepoSubscription implements activity/get-repo-subscription operation.
+//
+// Gets information about whether the authenticated user is subscribed to the repository.
+//
+// GET /repos/{owner}/{repo}/subscription
+func (UnimplementedHandler) ActivityGetRepoSubscription(ctx context.Context, params ActivityGetRepoSubscriptionParams) (r ActivityGetRepoSubscriptionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ActivityGetStargazerCountForRepo implements activity/get-stargazer-count-for-repo operation.
+//
+// Gets the current number of users who have starred the repository. Users who previously starred the
+// repository but later removed their star are not included.
+//
+// GET /repos/{owner}/{repo}/stargazers/count
+func (UnimplementedHandler) ActivityGetStargazerCountForRepo(ctx context.Context, params ActivityGetStargazerCountForRepoParams) (r ActivityGetStargazerCountForRepoRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ActivityGetStargazerHistoryForRepo implements activity/get-stargazer-history-for-repo operation.
+//
+// Returns repository stars grouped by calendar weeks, most recent first. Pages move backward toward
+// the repository's creation week, and weeks within a page are ordered newest to oldest, so
+// concatenating pages produces one continuous series. Weeks without stars contain zero counts. Week
+// and day boundaries are not guaranteed to align with UTC. The `days` array contains the number of
+// stars created on each day of the week, starting on Sunday.
+//
+// GET /repos/{owner}/{repo}/stargazers/history
+func (UnimplementedHandler) ActivityGetStargazerHistoryForRepo(ctx context.Context, params ActivityGetStargazerHistoryForRepoParams) (r ActivityGetStargazerHistoryForRepoRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ActivityListReposStarredByAuthenticatedUser implements activity/list-repos-starred-by-authenticated-user operation.
+//
+// Lists repositories the authenticated user has starred.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github.star+json`: Includes a timestamp of when the star was created.
+//
+// GET /user/starred
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (UnimplementedHandler) ActivityListReposStarredByAuthenticatedUser(ctx context.Context, params ActivityListReposStarredByAuthenticatedUserParams) (r ActivityListReposStarredByAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ActivityListReposStarredByUser implements activity/list-repos-starred-by-user operation.
+//
+// Lists repositories a user has starred.
+//
+// If the specified user has a [private profile], this endpoint returns an empty list unless the
+// request is authenticated as that user. A request authenticated as the specified user returns starred
+// repositories visible to the token even if the token has no OAuth scopes.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github.star+json`: Includes a timestamp of when the star was created.
+//
+// GET /users/{username}/starred
+//
+// [private profile]: https://docs.github.com/account-and-profile/concepts/personal-profile#private-profiles
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (UnimplementedHandler) ActivityListReposStarredByUser(ctx context.Context, params ActivityListReposStarredByUserParams) (r *ActivityListReposStarredByUserOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ActivityListReposWatchedByUser implements activity/list-repos-watched-by-user operation.
+//
+// Lists repositories a user is watching.
+//
+// GET /users/{username}/subscriptions
+func (UnimplementedHandler) ActivityListReposWatchedByUser(ctx context.Context, params ActivityListReposWatchedByUserParams) (r *ActivityListReposWatchedByUserOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ActivityListStargazersForRepo implements activity/list-stargazers-for-repo operation.
+//
+// Lists the people that have starred the repository.
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github.star+json`: Includes a timestamp of when the star was created.
+//
+// GET /repos/{owner}/{repo}/stargazers
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (UnimplementedHandler) ActivityListStargazersForRepo(ctx context.Context, params ActivityListStargazersForRepoParams) (r ActivityListStargazersForRepoRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ActivityListWatchedReposForAuthenticatedUser implements activity/list-watched-repos-for-authenticated-user operation.
+//
+// Lists repositories the authenticated user is watching.
+//
+// GET /user/subscriptions
+func (UnimplementedHandler) ActivityListWatchedReposForAuthenticatedUser(ctx context.Context, params ActivityListWatchedReposForAuthenticatedUserParams) (r ActivityListWatchedReposForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ActivityListWatchersForRepo implements activity/list-watchers-for-repo operation.
+//
+// Lists the people watching the specified repository.
+//
+// GET /repos/{owner}/{repo}/subscribers
+func (UnimplementedHandler) ActivityListWatchersForRepo(ctx context.Context, params ActivityListWatchersForRepoParams) (r *ActivityListWatchersForRepoOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // AppsListReposAccessibleToInstallation implements apps/list-repos-accessible-to-installation operation.
 //
 // List repositories that an app installation can access.

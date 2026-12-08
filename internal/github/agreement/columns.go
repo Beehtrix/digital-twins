@@ -259,6 +259,8 @@ var repoDetailCols = append(append([]column{}, repoCols...),
 	// GitHub leaves template_repository out for a repository not made from
 	// a template, where GraphQL says null.
 	column{name: "template_repository", rest: "template_repository.full_name", gql: "templateRepository.nameWithOwner", absentIsNull: true},
+	// The watchers proper (card 069): GraphQL's watchers, REST's subscribers.
+	column{name: "subscribers_count", rest: "subscribers_count", gql: "watchers.totalCount"},
 )
 
 var repoOnlyREST = []reasoned{
@@ -266,11 +268,11 @@ var repoOnlyREST = []reasoned{
 	{"default_branch", "on every REST repository; GraphQL's defaultBranchRef is compared by the repository entity"},
 	{"*_url", "URL templates for routes the twin doesn't serve"},
 	{"language", "documented empty constant"},
-	{"watchers_count", "documented constant"},
+	{"watchers_count", "stargazers_count again: REST's old name for stars"},
 	{"open_issues_count", "documented constant"},
 	{"open_issues", "documented constant"},
 	{"forks", "forks_count again"},
-	{"watchers", "documented constant"},
+	{"watchers", "stargazers_count again: REST's old name for stars"},
 	{"topics", "documented empty constant"},
 	{"has_pages", "documented constant"},
 	{"has_downloads", "removed by REST 2026-03-10"},

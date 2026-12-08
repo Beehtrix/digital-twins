@@ -1,6 +1,7 @@
 package rest
 
 import (
+	"cmp"
 	"errors"
 	"net/http"
 	"slices"
@@ -30,6 +31,27 @@ const (
 	mediaPatch = "patch"
 	mediaSHA   = "sha"
 )
+
+// mediaStar is the star media type (application/vnd.github.star+json), which
+// adds when each star was made to the lists of stars (card 069): each item
+// is {starred_at, user} or {starred_at, repo}, written past the encoder.
+const mediaStar = "star"
+
+// The operations that serve mediaStar.
+const (
+	opStargazers      = "activity/list-stargazers-for-repo"
+	opStarredByViewer = "activity/list-repos-starred-by-authenticated-user"
+	opStarredByUser   = "activity/list-repos-starred-by-user"
+)
+
+// servesStar is whether the operation serves mediaStar.
+func servesStar(opID string) bool {
+	switch opID {
+	case opStargazers, opStarredByViewer, opStarredByUser:
+		return true
+	}
+	return false
+}
 
 // githubMedia is the prefix of GitHub's own media types.
 const githubMedia = "application/vnd.github"
@@ -94,6 +116,10 @@ func negotiate(accept []string, opID string) mediaChoice {
 				c.param = p
 			}
 		case p == mediaSHA && opID == opPullsGet:
+		case p == mediaStar && servesStar(opID):
+			if c.param == "" {
+				c.param = p
+			}
 		default:
 			return mediaChoice{unsupported: a.owner[p]}
 		}
@@ -243,13 +269,24 @@ func writeMediaNotImplemented(w http.ResponseWriter, op operation, media string)
 type textBody struct {
 	contentType string // the whole Content-Type header
 	body        string
+	// link is the Link header of a page; status is 200 when zero, and a 204
+	// has no body or Content-Type.
+	link   string
+	status int
 }
 
 // write sends it with its Content-Type; X-GitHub-Media-Type is the
 // mediaWriter's. The caching headers are added after, as for JSON
 // (conditional.go).
 func (b *textBody) write(w http.ResponseWriter) {
+	if b.link != "" {
+		w.Header().Set("Link", b.link)
+	}
+	if b.status == http.StatusNoContent {
+		w.WriteHeader(b.status)
+		return
+	}
 	w.Header().Set("Content-Type", b.contentType)
-	w.WriteHeader(http.StatusOK)
+	w.WriteHeader(cmp.Or(b.status, http.StatusOK))
 	_, _ = w.Write([]byte(b.body))
 }

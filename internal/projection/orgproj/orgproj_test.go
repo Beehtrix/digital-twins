@@ -138,7 +138,10 @@ func story() []step {
 		{"alice", orgdomain.CollaboratorAdded{Repo: "acme/scratch", User: "dave", Permission: orgdomain.Read}},
 		{"alice", orgdomain.CollaboratorInvited{Repo: "acme/scratch", User: "carol", Permission: orgdomain.Write}},
 		{"alice", orgdomain.TeamRepoAdded{Org: "acme", Team: "platform", Repo: "acme/scratch", Permission: orgdomain.Write}},
+		{"dave", orgdomain.RepoStarred{Repo: "acme/scratch"}},
+		{"dave", orgdomain.RepoSubscriptionSet{Repo: "acme/scratch", State: orgdomain.Subscribed}},
 		{"alice", orgdomain.RepoDeleted{Repo: "acme/scratch"}},
+	}, starSteps(), []step{
 		// Deleting a team deletes its child teams.
 		{"alice", orgdomain.TeamDeleted{Org: "acme", Team: "core"}},
 		// Blocks (card 078): the organisation's takes dave's grants on its
@@ -168,6 +171,20 @@ func socialSteps() []step {
 		{"bob", orgdomain.SocialAccountAdded{Login: "bob", URL: "https://bob.example"}},
 		{"bob", orgdomain.SocialAccountRemoved{Login: "bob", URL: "https://x.com/bob"}},
 		{"alice", orgdomain.UserFollowed{Login: "alice", Target: "bob"}},
+	}
+}
+
+// starSteps are story's stars and subscriptions (card 069): one kept, one
+// taken back; a subscription changed in place and one removed.
+func starSteps() []step {
+	return []step{
+		{"bob", orgdomain.RepoStarred{Repo: "acme/api"}},
+		{"dave", orgdomain.RepoStarred{Repo: "acme/web"}},
+		{"dave", orgdomain.RepoUnstarred{Repo: "acme/web"}},
+		{"bob", orgdomain.RepoSubscriptionSet{Repo: "acme/api", State: orgdomain.Ignored}},
+		{"bob", orgdomain.RepoSubscriptionSet{Repo: "acme/api", State: orgdomain.Subscribed}},
+		{"dave", orgdomain.RepoSubscriptionSet{Repo: "acme/web", State: orgdomain.Subscribed}},
+		{"dave", orgdomain.RepoSubscriptionSet{Repo: "acme/web", State: orgdomain.Unsubscribed}},
 	}
 }
 
@@ -609,6 +626,84 @@ func TestRemovedMemberKeepsDirectGrant(t *testing.T) {
 	if _, err := rd.Permission(ctx, "bob", "acme/api"); !errors.Is(err, orgproj.ErrNotFound) {
 		t.Errorf("bob with no grant and no membership: %v; want not found", err)
 	}
+}
+
+// TestRemovedCollaboratorUnstars covers the believed rule from GitHub's
+// description of remove-collaborator, "Unstars the repository": the star goes,
+// in the projection and in the domain (so the user can star it again once
+// re-added), while their subscription stays.
+func TestRemovedCollaboratorUnstars(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "dave", Permission: orgdomain.Read})
+	w.do("dave", orgdomain.RepoStarred{Repo: "acme/api"})
+	w.do("dave", orgdomain.RepoSubscriptionSet{Repo: "acme/api", State: orgdomain.Subscribed})
+	rd := orgproj.NewReader(w.proj)
+	repo, err := rd.Repo(ctx, "alice", "acme/api")
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := func() (int, int) {
+		t.Helper()
+		stars, subscribers, err := rd.StarCounts(ctx, repo.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return stars, subscribers
+	}
+	beforeStars, beforeSubs := counts()
+	w.do("alice", orgdomain.CollaboratorRemoved{Repo: "acme/api", User: "dave"})
+	if stars, subs := counts(); stars != beforeStars-1 || subs != beforeSubs {
+		t.Errorf("after removal: %d stars, %d subscribers; want %d and %d", stars, subs, beforeStars-1, beforeSubs)
+	}
+	if got, want := w.dump(), w.rebuilt(); got != want {
+		t.Error("the incremental projection differs from a rebuild after the removal")
+	}
+	w.do("alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "dave", Permission: orgdomain.Read})
+	w.do("dave", orgdomain.RepoStarred{Repo: "acme/api"})
+}
+
+// TestBlockTakesStars covers the believed rule from card 078 (docs/domain.md
+// Blocks): an organisation's block takes the user's stars and watches on its
+// repositories, and refuses new ones until it is lifted.
+func TestBlockTakesStars(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	w := newWorld(t, time.Second).base()
+	w.do("dave", orgdomain.RepoStarred{Repo: "acme/web"})
+	w.do("dave", orgdomain.RepoSubscriptionSet{Repo: "acme/web", State: orgdomain.Ignored})
+	rd := orgproj.NewReader(w.proj)
+	repo, err := rd.Repo(ctx, "alice", "acme/web")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stars, _, err := rd.StarCounts(ctx, repo.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.do("alice", orgdomain.UserBlocked{Blocker: "acme", User: "dave"})
+	if after, _, err := rd.StarCounts(ctx, repo.ID); err != nil || after != stars-1 {
+		t.Errorf("stars after the block: %d, %v; want %d", after, err, stars-1)
+	}
+	if s, err := rd.ViewerSubscription(ctx, "dave", "acme/web"); err != nil || s != nil {
+		t.Errorf("dave's subscription after the block: %v, %v; want none", s, err)
+	}
+	if got, want := w.dump(), w.rebuilt(); got != want {
+		t.Error("the incremental projection differs from a rebuild after the block")
+	}
+	for _, p := range []eventlog.Payload{
+		orgdomain.RepoStarred{Repo: "acme/web"},
+		orgdomain.RepoSubscriptionSet{Repo: "acme/web", State: orgdomain.Subscribed},
+	} {
+		if _, err := w.log.Append(eventlog.Draft{Actor: "dave", Payload: p}); !errors.Is(err, orgdomain.ErrBlocked) {
+			t.Errorf("dave's %T once blocked: %v; want ErrBlocked", p, err)
+		}
+	}
+	w.do("alice", orgdomain.UserUnblocked{Blocker: "acme", User: "dave"})
+	w.do("dave", orgdomain.RepoStarred{Repo: "acme/web"})
 }
 
 // checkDerived is an oracle independent of the systems: it recomputes the

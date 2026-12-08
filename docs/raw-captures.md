@@ -181,6 +181,8 @@ What `org-users` settled for card 067: every persona's `GET /user/emails` was a 
 
 What `org-users` settled for card 068: every persona follows no one and has no keys or social accounts, so the follow lists and the key and social account lists are `[]`, the follow checks 404 with the operation's `documentation_url` and an empty `X-Accepted-OAuth-Scopes`, `GET /user/keys` and `/user/ssh_signing_keys` (and by ID) 404 to tokens without the key scopes, naming them, and `GET /user/social_accounts` answers with no scope. Still to capture: a follow (`org-writes.sh`) read back by both APIs, with the counts; an authentication and a signing key and a social account (card 080), for `key`, `key-simple`, `ssh-signing-key` and `social-account` bodies, their order, the fingerprint and `PublicKey`'s node ID, and the provider and `displayName` of a Mastodon, Bluesky and generic URL; `GET /user/keys` with a `read:public_key` token.
 
+What part 1 settled for stars and watching (card 069): every star and watch read was empty (no persona had starred or watched anything, and none was subscribed automatically, creators and members with push included); `/users/{u}/subscriptions` with none is a 204 with no body; charlie gets a 404 on `sandbox-a`'s stargazers and subscribers, though it is public ([domain](domain.md#stars-and-watching)). Non-empty reads wait for `org-writes.sh`'s stars and watches.
+
 Coverage after part 1: 84 of the 139 operations have a recorded call in both versions. The 55 that don't:
 
 | Group | Operations | Why not yet |

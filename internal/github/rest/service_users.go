@@ -163,7 +163,7 @@ func (s *service) UsersGetContextForUser(ctx context.Context, params oas.UsersGe
 		contexts = append(contexts, oas.HovercardContextsItem{Message: "Member of @" + o.Login, Octicon: "organization"})
 	}
 	if owns {
-		contexts = append(contexts, oas.HovercardContextsItem{Message: "Owns this repository", Octicon: "repo"})
+		contexts = append(contexts, oas.HovercardContextsItem{Message: "Owns this repository", Octicon: repoWord})
 	}
 	if !s.clock.Now().After(a.CreatedAt.Add(joinedRecently)) {
 		contexts = append(contexts, oas.HovercardContextsItem{Message: "Joined GitHub this month", Octicon: "rocket"})

@@ -384,6 +384,260 @@ func (s *APIOverviewSSHKeyFingerprints) SetSHA256ED25519(val OptString) {
 	s.SHA256ED25519 = val
 }
 
+type ActivityCheckRepoIsStarredByAuthenticatedUserForbidden BasicError
+
+func (*ActivityCheckRepoIsStarredByAuthenticatedUserForbidden) activityCheckRepoIsStarredByAuthenticatedUserRes() {
+}
+
+// ActivityCheckRepoIsStarredByAuthenticatedUserNoContent is response for ActivityCheckRepoIsStarredByAuthenticatedUser operation.
+type ActivityCheckRepoIsStarredByAuthenticatedUserNoContent struct{}
+
+func (*ActivityCheckRepoIsStarredByAuthenticatedUserNoContent) activityCheckRepoIsStarredByAuthenticatedUserRes() {
+}
+
+type ActivityCheckRepoIsStarredByAuthenticatedUserNotFound BasicError
+
+func (*ActivityCheckRepoIsStarredByAuthenticatedUserNotFound) activityCheckRepoIsStarredByAuthenticatedUserRes() {
+}
+
+type ActivityCheckRepoIsStarredByAuthenticatedUserUnauthorized BasicError
+
+func (*ActivityCheckRepoIsStarredByAuthenticatedUserUnauthorized) activityCheckRepoIsStarredByAuthenticatedUserRes() {
+}
+
+// ActivityGetRepoSubscriptionNotFound is response for ActivityGetRepoSubscription operation.
+type ActivityGetRepoSubscriptionNotFound struct{}
+
+func (*ActivityGetRepoSubscriptionNotFound) activityGetRepoSubscriptionRes() {}
+
+type ActivityGetStargazerCountForRepoOK struct {
+	Count int `json:"count"`
+}
+
+// GetCount returns the value of Count.
+func (s *ActivityGetStargazerCountForRepoOK) GetCount() int {
+	return s.Count
+}
+
+// SetCount sets the value of Count.
+func (s *ActivityGetStargazerCountForRepoOK) SetCount(val int) {
+	s.Count = val
+}
+
+func (*ActivityGetStargazerCountForRepoOK) activityGetStargazerCountForRepoRes() {}
+
+// ActivityGetStargazerHistoryForRepoOKHeaders wraps []StargazerHistory with response headers.
+type ActivityGetStargazerHistoryForRepoOKHeaders struct {
+	Link     OptString
+	Response []StargazerHistory
+}
+
+// GetLink returns the value of Link.
+func (s *ActivityGetStargazerHistoryForRepoOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *ActivityGetStargazerHistoryForRepoOKHeaders) GetResponse() []StargazerHistory {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *ActivityGetStargazerHistoryForRepoOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *ActivityGetStargazerHistoryForRepoOKHeaders) SetResponse(val []StargazerHistory) {
+	s.Response = val
+}
+
+func (*ActivityGetStargazerHistoryForRepoOKHeaders) activityGetStargazerHistoryForRepoRes() {}
+
+type ActivityListReposStarredByAuthenticatedUserForbidden BasicError
+
+func (*ActivityListReposStarredByAuthenticatedUserForbidden) activityListReposStarredByAuthenticatedUserRes() {
+}
+
+// ActivityListReposStarredByAuthenticatedUserOKHeaders wraps []Repository with response headers.
+type ActivityListReposStarredByAuthenticatedUserOKHeaders struct {
+	Link     OptString
+	Response []Repository
+}
+
+// GetLink returns the value of Link.
+func (s *ActivityListReposStarredByAuthenticatedUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *ActivityListReposStarredByAuthenticatedUserOKHeaders) GetResponse() []Repository {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *ActivityListReposStarredByAuthenticatedUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *ActivityListReposStarredByAuthenticatedUserOKHeaders) SetResponse(val []Repository) {
+	s.Response = val
+}
+
+func (*ActivityListReposStarredByAuthenticatedUserOKHeaders) activityListReposStarredByAuthenticatedUserRes() {
+}
+
+type ActivityListReposStarredByAuthenticatedUserUnauthorized BasicError
+
+func (*ActivityListReposStarredByAuthenticatedUserUnauthorized) activityListReposStarredByAuthenticatedUserRes() {
+}
+
+// ActivityListReposStarredByUserOKHeaders wraps []Repository with response headers.
+type ActivityListReposStarredByUserOKHeaders struct {
+	Link     OptString
+	Response []Repository
+}
+
+// GetLink returns the value of Link.
+func (s *ActivityListReposStarredByUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *ActivityListReposStarredByUserOKHeaders) GetResponse() []Repository {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *ActivityListReposStarredByUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *ActivityListReposStarredByUserOKHeaders) SetResponse(val []Repository) {
+	s.Response = val
+}
+
+// ActivityListReposWatchedByUserOKHeaders wraps []MinimalRepository with response headers.
+type ActivityListReposWatchedByUserOKHeaders struct {
+	Link     OptString
+	Response []MinimalRepository
+}
+
+// GetLink returns the value of Link.
+func (s *ActivityListReposWatchedByUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *ActivityListReposWatchedByUserOKHeaders) GetResponse() []MinimalRepository {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *ActivityListReposWatchedByUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *ActivityListReposWatchedByUserOKHeaders) SetResponse(val []MinimalRepository) {
+	s.Response = val
+}
+
+// ActivityListStargazersForRepoOKHeaders wraps []SimpleUser with response headers.
+type ActivityListStargazersForRepoOKHeaders struct {
+	Link     OptString
+	Response []SimpleUser
+}
+
+// GetLink returns the value of Link.
+func (s *ActivityListStargazersForRepoOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *ActivityListStargazersForRepoOKHeaders) GetResponse() []SimpleUser {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *ActivityListStargazersForRepoOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *ActivityListStargazersForRepoOKHeaders) SetResponse(val []SimpleUser) {
+	s.Response = val
+}
+
+func (*ActivityListStargazersForRepoOKHeaders) activityListStargazersForRepoRes() {}
+
+type ActivityListWatchedReposForAuthenticatedUserForbidden BasicError
+
+func (*ActivityListWatchedReposForAuthenticatedUserForbidden) activityListWatchedReposForAuthenticatedUserRes() {
+}
+
+// ActivityListWatchedReposForAuthenticatedUserOKHeaders wraps []MinimalRepository with response headers.
+type ActivityListWatchedReposForAuthenticatedUserOKHeaders struct {
+	Link     OptString
+	Response []MinimalRepository
+}
+
+// GetLink returns the value of Link.
+func (s *ActivityListWatchedReposForAuthenticatedUserOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *ActivityListWatchedReposForAuthenticatedUserOKHeaders) GetResponse() []MinimalRepository {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *ActivityListWatchedReposForAuthenticatedUserOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *ActivityListWatchedReposForAuthenticatedUserOKHeaders) SetResponse(val []MinimalRepository) {
+	s.Response = val
+}
+
+func (*ActivityListWatchedReposForAuthenticatedUserOKHeaders) activityListWatchedReposForAuthenticatedUserRes() {
+}
+
+type ActivityListWatchedReposForAuthenticatedUserUnauthorized BasicError
+
+func (*ActivityListWatchedReposForAuthenticatedUserUnauthorized) activityListWatchedReposForAuthenticatedUserRes() {
+}
+
+// ActivityListWatchersForRepoOKHeaders wraps []SimpleUser with response headers.
+type ActivityListWatchersForRepoOKHeaders struct {
+	Link     OptString
+	Response []SimpleUser
+}
+
+// GetLink returns the value of Link.
+func (s *ActivityListWatchersForRepoOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *ActivityListWatchersForRepoOKHeaders) GetResponse() []SimpleUser {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *ActivityListWatchersForRepoOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *ActivityListWatchersForRepoOKHeaders) SetResponse(val []SimpleUser) {
+	s.Response = val
+}
+
 type AppsListReposAccessibleToInstallationForbidden BasicError
 
 func (*AppsListReposAccessibleToInstallationForbidden) appsListReposAccessibleToInstallationRes() {}
@@ -1745,6 +1999,8 @@ func (s *BasicError) SetStatus(val OptString) {
 	s.Status = val
 }
 
+func (*BasicError) activityGetRepoSubscriptionRes()              {}
+func (*BasicError) activityGetStargazerCountForRepoRes()         {}
 func (*BasicError) issuesGetCommentRes()                         {}
 func (*BasicError) issuesGetLabelRes()                           {}
 func (*BasicError) issuesListCommentsForRepoRes()                {}
@@ -2828,6 +3084,7 @@ type FullRepository struct {
 	MergeCommitMessage       OptFullRepositoryMergeCommitMessage `json:"merge_commit_message"`
 	AllowForking             OptBool                             `json:"allow_forking"`
 	WebCommitSignoffRequired OptBool                             `json:"web_commit_signoff_required"`
+	SubscribersCount         int                                 `json:"subscribers_count"`
 	NetworkCount             int                                 `json:"network_count"`
 	License                  NilNullableLicenseSimple            `json:"license"`
 	Organization             OptNilNullableSimpleUser            `json:"organization"`
@@ -3290,6 +3547,11 @@ func (s *FullRepository) GetAllowForking() OptBool {
 // GetWebCommitSignoffRequired returns the value of WebCommitSignoffRequired.
 func (s *FullRepository) GetWebCommitSignoffRequired() OptBool {
 	return s.WebCommitSignoffRequired
+}
+
+// GetSubscribersCount returns the value of SubscribersCount.
+func (s *FullRepository) GetSubscribersCount() int {
+	return s.SubscribersCount
 }
 
 // GetNetworkCount returns the value of NetworkCount.
@@ -3790,6 +4052,11 @@ func (s *FullRepository) SetAllowForking(val OptBool) {
 // SetWebCommitSignoffRequired sets the value of WebCommitSignoffRequired.
 func (s *FullRepository) SetWebCommitSignoffRequired(val OptBool) {
 	s.WebCommitSignoffRequired = val
+}
+
+// SetSubscribersCount sets the value of SubscribersCount.
+func (s *FullRepository) SetSubscribersCount(val int) {
+	s.SubscribersCount = val
 }
 
 // SetNetworkCount sets the value of NetworkCount.
@@ -7547,38 +7814,41 @@ func (o NilString) Or(d string) string {
 // Ref: #/components/responses/not_modified
 type NotModified struct{}
 
-func (*NotModified) appsListReposAccessibleToInstallationRes()       {}
-func (*NotModified) issuesGetRes()                                   {}
-func (*NotModified) metaGetRes()                                     {}
-func (*NotModified) orgsListForAuthenticatedUserRes()                {}
-func (*NotModified) orgsListMembershipsForAuthenticatedUserRes()     {}
-func (*NotModified) orgsListRes()                                    {}
-func (*NotModified) pullsGetRes()                                    {}
-func (*NotModified) pullsGetReviewCommentRes()                       {}
-func (*NotModified) pullsListRes()                                   {}
-func (*NotModified) rateLimitGetRes()                                {}
-func (*NotModified) reposAcceptInvitationForAuthenticatedUserRes()   {}
-func (*NotModified) reposCreateForAuthenticatedUserRes()             {}
-func (*NotModified) reposDeclineInvitationForAuthenticatedUserRes()  {}
-func (*NotModified) reposListForAuthenticatedUserRes()               {}
-func (*NotModified) reposListInvitationsForAuthenticatedUserRes()    {}
-func (*NotModified) teamsListForAuthenticatedUserRes()               {}
-func (*NotModified) usersBlockRes()                                  {}
-func (*NotModified) usersCheckBlockedRes()                           {}
-func (*NotModified) usersCheckPersonIsFollowedByAuthenticatedRes()   {}
-func (*NotModified) usersGetAuthenticatedRes()                       {}
-func (*NotModified) usersGetPublicSSHKeyForAuthenticatedUserRes()    {}
-func (*NotModified) usersGetSSHSigningKeyForAuthenticatedUserRes()   {}
-func (*NotModified) usersListBlockedByAuthenticatedUserRes()         {}
-func (*NotModified) usersListEmailsForAuthenticatedUserRes()         {}
-func (*NotModified) usersListFollowedByAuthenticatedUserRes()        {}
-func (*NotModified) usersListFollowersForAuthenticatedUserRes()      {}
-func (*NotModified) usersListPublicEmailsForAuthenticatedUserRes()   {}
-func (*NotModified) usersListPublicSSHKeysForAuthenticatedUserRes()  {}
-func (*NotModified) usersListRes()                                   {}
-func (*NotModified) usersListSSHSigningKeysForAuthenticatedUserRes() {}
-func (*NotModified) usersListSocialAccountsForAuthenticatedUserRes() {}
-func (*NotModified) usersUnblockRes()                                {}
+func (*NotModified) activityCheckRepoIsStarredByAuthenticatedUserRes() {}
+func (*NotModified) activityListReposStarredByAuthenticatedUserRes()   {}
+func (*NotModified) activityListWatchedReposForAuthenticatedUserRes()  {}
+func (*NotModified) appsListReposAccessibleToInstallationRes()         {}
+func (*NotModified) issuesGetRes()                                     {}
+func (*NotModified) metaGetRes()                                       {}
+func (*NotModified) orgsListForAuthenticatedUserRes()                  {}
+func (*NotModified) orgsListMembershipsForAuthenticatedUserRes()       {}
+func (*NotModified) orgsListRes()                                      {}
+func (*NotModified) pullsGetRes()                                      {}
+func (*NotModified) pullsGetReviewCommentRes()                         {}
+func (*NotModified) pullsListRes()                                     {}
+func (*NotModified) rateLimitGetRes()                                  {}
+func (*NotModified) reposAcceptInvitationForAuthenticatedUserRes()     {}
+func (*NotModified) reposCreateForAuthenticatedUserRes()               {}
+func (*NotModified) reposDeclineInvitationForAuthenticatedUserRes()    {}
+func (*NotModified) reposListForAuthenticatedUserRes()                 {}
+func (*NotModified) reposListInvitationsForAuthenticatedUserRes()      {}
+func (*NotModified) teamsListForAuthenticatedUserRes()                 {}
+func (*NotModified) usersBlockRes()                                    {}
+func (*NotModified) usersCheckBlockedRes()                             {}
+func (*NotModified) usersCheckPersonIsFollowedByAuthenticatedRes()     {}
+func (*NotModified) usersGetAuthenticatedRes()                         {}
+func (*NotModified) usersGetPublicSSHKeyForAuthenticatedUserRes()      {}
+func (*NotModified) usersGetSSHSigningKeyForAuthenticatedUserRes()     {}
+func (*NotModified) usersListBlockedByAuthenticatedUserRes()           {}
+func (*NotModified) usersListEmailsForAuthenticatedUserRes()           {}
+func (*NotModified) usersListFollowedByAuthenticatedUserRes()          {}
+func (*NotModified) usersListFollowersForAuthenticatedUserRes()        {}
+func (*NotModified) usersListPublicEmailsForAuthenticatedUserRes()     {}
+func (*NotModified) usersListPublicSSHKeysForAuthenticatedUserRes()    {}
+func (*NotModified) usersListRes()                                     {}
+func (*NotModified) usersListSSHSigningKeysForAuthenticatedUserRes()   {}
+func (*NotModified) usersListSocialAccountsForAuthenticatedUserRes()   {}
+func (*NotModified) usersUnblockRes()                                  {}
 
 // Collaborator.
 // Ref: #/components/schemas/nullable-collaborator
@@ -24429,6 +24699,81 @@ func (s *RepositoryPullRequestCreationPolicy) UnmarshalText(data []byte) error {
 	}
 }
 
+// Repository invitations let you manage who you collaborate with.
+// Ref: #/components/schemas/repository-subscription
+type RepositorySubscription struct {
+	// Determines if notifications should be received from this repository.
+	Subscribed bool `json:"subscribed"`
+	// Determines if all notifications should be blocked from this repository.
+	Ignored       bool      `json:"ignored"`
+	Reason        NilString `json:"reason"`
+	CreatedAt     time.Time `json:"created_at"`
+	URL           string    `json:"url"`
+	RepositoryURL string    `json:"repository_url"`
+}
+
+// GetSubscribed returns the value of Subscribed.
+func (s *RepositorySubscription) GetSubscribed() bool {
+	return s.Subscribed
+}
+
+// GetIgnored returns the value of Ignored.
+func (s *RepositorySubscription) GetIgnored() bool {
+	return s.Ignored
+}
+
+// GetReason returns the value of Reason.
+func (s *RepositorySubscription) GetReason() NilString {
+	return s.Reason
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *RepositorySubscription) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetURL returns the value of URL.
+func (s *RepositorySubscription) GetURL() string {
+	return s.URL
+}
+
+// GetRepositoryURL returns the value of RepositoryURL.
+func (s *RepositorySubscription) GetRepositoryURL() string {
+	return s.RepositoryURL
+}
+
+// SetSubscribed sets the value of Subscribed.
+func (s *RepositorySubscription) SetSubscribed(val bool) {
+	s.Subscribed = val
+}
+
+// SetIgnored sets the value of Ignored.
+func (s *RepositorySubscription) SetIgnored(val bool) {
+	s.Ignored = val
+}
+
+// SetReason sets the value of Reason.
+func (s *RepositorySubscription) SetReason(val NilString) {
+	s.Reason = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *RepositorySubscription) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetURL sets the value of URL.
+func (s *RepositorySubscription) SetURL(val string) {
+	s.URL = val
+}
+
+// SetRepositoryURL sets the value of RepositoryURL.
+func (s *RepositorySubscription) SetRepositoryURL(val string) {
+	s.RepositoryURL = val
+}
+
+func (*RepositorySubscription) activityGetRepoSubscriptionRes() {}
+
 // Legacy Review Comment.
 // Ref: #/components/schemas/review-comment
 type ReviewComment struct {
@@ -25977,6 +26322,47 @@ func (s *SocialAccount) SetProvider(val string) {
 // SetURL sets the value of URL.
 func (s *SocialAccount) SetURL(val string) {
 	s.URL = val
+}
+
+// Stargazer History.
+// Ref: #/components/schemas/stargazer-history
+type StargazerHistory struct {
+	// The number of stars created on each day of the week, starting on Sunday.
+	Days []int `json:"days"`
+	// The number of stars created during the week.
+	Total int `json:"total"`
+	// The start of the week, given as a Unix timestamp.
+	Week int `json:"week"`
+}
+
+// GetDays returns the value of Days.
+func (s *StargazerHistory) GetDays() []int {
+	return s.Days
+}
+
+// GetTotal returns the value of Total.
+func (s *StargazerHistory) GetTotal() int {
+	return s.Total
+}
+
+// GetWeek returns the value of Week.
+func (s *StargazerHistory) GetWeek() int {
+	return s.Week
+}
+
+// SetDays sets the value of Days.
+func (s *StargazerHistory) SetDays(val []int) {
+	s.Days = val
+}
+
+// SetTotal sets the value of Total.
+func (s *StargazerHistory) SetTotal(val int) {
+	s.Total = val
+}
+
+// SetWeek sets the value of Week.
+func (s *StargazerHistory) SetWeek(val int) {
+	s.Week = val
 }
 
 // Groups of organization members that gives permissions on specified repositories.
@@ -28484,6 +28870,8 @@ func (s *ValidationError) SetErrors(val []ValidationErrorErrorsItem) {
 	s.Errors = val
 }
 
+func (*ValidationError) activityGetStargazerHistoryForRepoRes()      {}
+func (*ValidationError) activityListStargazersForRepoRes()           {}
 func (*ValidationError) issuesListCommentsForRepoRes()               {}
 func (*ValidationError) issuesListForRepoRes()                       {}
 func (*ValidationError) orgsBlockUserRes()                           {}

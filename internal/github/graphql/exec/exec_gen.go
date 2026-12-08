@@ -10320,6 +10320,17 @@ type RepositoryResolver interface {
 	PullRequest(ctx context.Context, obj *model.Repository, number int) (*model.PullRequest, error)
 
 	PullRequests(ctx context.Context, obj *model.Repository, after *string, baseRefName *string, before *string, first *int, headRefName *string, labels []string, last *int, orderBy *model.IssueOrder, states []model.PullRequestState) (*model.PullRequestConnection, error)
+
+	StargazerCount(ctx context.Context, obj *model.Repository) (int, error)
+	Stargazers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.StarOrder) (*model.StargazerConnection, error)
+
+	ViewerCanSubscribe(ctx context.Context, obj *model.Repository) (bool, error)
+
+	ViewerHasStarred(ctx context.Context, obj *model.Repository) (bool, error)
+
+	ViewerSubscription(ctx context.Context, obj *model.Repository) (*model.SubscriptionState, error)
+
+	Watchers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int) (*model.UserConnection, error)
 }
 type TeamResolver interface {
 	Ancestors(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int) (*model.TeamConnection, error)
@@ -10364,12 +10375,15 @@ type UserResolver interface {
 
 	SocialAccounts(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int) (*model.SocialAccountConnection, error)
 
+	StarredRepositories(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int, orderBy *model.StarOrder, ownedByViewer *bool) (*model.StarredRepositoryConnection, error)
+
 	TwitterUsername(ctx context.Context, obj *model.User) (*string, error)
 
 	ViewerCanFollow(ctx context.Context, obj *model.User) (bool, error)
 
 	ViewerIsFollowing(ctx context.Context, obj *model.User) (bool, error)
 
+	Watching(ctx context.Context, obj *model.User, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error)
 	WebsiteURL(ctx context.Context, obj *model.User) (*string, error)
 }
 
@@ -320001,7 +320015,7 @@ func (ec *executionContext) _Repository_stargazerCount(ctx context.Context, fiel
 			return ec.fieldContext_Repository_stargazerCount(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.StargazerCount, nil
+			return ec.Resolvers.Repository().StargazerCount(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
@@ -320012,7 +320026,7 @@ func (ec *executionContext) _Repository_stargazerCount(ctx context.Context, fiel
 	)
 }
 func (ec *executionContext) fieldContext_Repository_stargazerCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Repository", field, false, false, "Int")
+	return graphql.NewScalarFieldContext("Repository", field, true, true, "Int")
 }
 
 func (ec *executionContext) _Repository_stargazers(ctx context.Context, field graphql.CollectedField, obj *model.Repository) (ret graphql.Marshaler) {
@@ -320024,7 +320038,8 @@ func (ec *executionContext) _Repository_stargazers(ctx context.Context, field gr
 			return ec.fieldContext_Repository_stargazers(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Stargazers, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().Stargazers(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.StarOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.StargazerConnection) graphql.Marshaler {
@@ -320038,8 +320053,8 @@ func (ec *executionContext) fieldContext_Repository_stargazers(ctx context.Conte
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_StargazerConnection(ctx, field)
 		},
@@ -320369,7 +320384,7 @@ func (ec *executionContext) _Repository_viewerCanSubscribe(ctx context.Context, 
 			return ec.fieldContext_Repository_viewerCanSubscribe(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerCanSubscribe, nil
+			return ec.Resolvers.Repository().ViewerCanSubscribe(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -320380,7 +320395,7 @@ func (ec *executionContext) _Repository_viewerCanSubscribe(ctx context.Context, 
 	)
 }
 func (ec *executionContext) fieldContext_Repository_viewerCanSubscribe(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Repository", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("Repository", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _Repository_viewerCanUpdateTopics(ctx context.Context, field graphql.CollectedField, obj *model.Repository) (ret graphql.Marshaler) {
@@ -320493,7 +320508,7 @@ func (ec *executionContext) _Repository_viewerHasStarred(ctx context.Context, fi
 			return ec.fieldContext_Repository_viewerHasStarred(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerHasStarred, nil
+			return ec.Resolvers.Repository().ViewerHasStarred(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -320504,7 +320519,7 @@ func (ec *executionContext) _Repository_viewerHasStarred(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_Repository_viewerHasStarred(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Repository", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("Repository", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _Repository_viewerPermission(ctx context.Context, field graphql.CollectedField, obj *model.Repository) (ret graphql.Marshaler) {
@@ -320562,7 +320577,7 @@ func (ec *executionContext) _Repository_viewerSubscription(ctx context.Context, 
 			return ec.fieldContext_Repository_viewerSubscription(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerSubscription, nil
+			return ec.Resolvers.Repository().ViewerSubscription(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.SubscriptionState) graphql.Marshaler {
@@ -320573,7 +320588,7 @@ func (ec *executionContext) _Repository_viewerSubscription(ctx context.Context, 
 	)
 }
 func (ec *executionContext) fieldContext_Repository_viewerSubscription(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Repository", field, false, false, "SubscriptionState")
+	return graphql.NewScalarFieldContext("Repository", field, true, true, "SubscriptionState")
 }
 
 func (ec *executionContext) _Repository_visibility(ctx context.Context, field graphql.CollectedField, obj *model.Repository) (ret graphql.Marshaler) {
@@ -320694,7 +320709,8 @@ func (ec *executionContext) _Repository_watchers(ctx context.Context, field grap
 			return ec.fieldContext_Repository_watchers(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Watchers, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().Watchers(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.UserConnection) graphql.Marshaler {
@@ -320708,8 +320724,8 @@ func (ec *executionContext) fieldContext_Repository_watchers(ctx context.Context
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_UserConnection(ctx, field)
 		},
@@ -354611,7 +354627,8 @@ func (ec *executionContext) _User_starredRepositories(ctx context.Context, field
 			return ec.fieldContext_User_starredRepositories(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.StarredRepositories, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().StarredRepositories(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.StarOrder), fc.Args["ownedByViewer"].(*bool))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.StarredRepositoryConnection) graphql.Marshaler {
@@ -354625,8 +354642,8 @@ func (ec *executionContext) fieldContext_User_starredRepositories(ctx context.Co
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_StarredRepositoryConnection(ctx, field)
 		},
@@ -355126,7 +355143,8 @@ func (ec *executionContext) _User_watching(ctx context.Context, field graphql.Co
 			return ec.fieldContext_User_watching(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Watching, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().Watching(ctx, obj, fc.Args["affiliations"].([]*model.RepositoryAffiliation), fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["hasIssuesEnabled"].(*bool), fc.Args["isLocked"].(*bool), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.RepositoryOrder), fc.Args["ownerAffiliations"].([]*model.RepositoryAffiliation), fc.Args["privacy"].(*model.RepositoryPrivacy), fc.Args["visibility"].(*model.RepositoryVisibility))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.RepositoryConnection) graphql.Marshaler {
@@ -355140,8 +355158,8 @@ func (ec *executionContext) fieldContext_User_watching(ctx context.Context, fiel
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_RepositoryConnection(ctx, field)
 		},
@@ -454859,15 +454877,17 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "stargazerCount":
-			out.Values[i] = ec._Repository_stargazerCount(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_stargazerCount(ctx, field, obj)
+				})
 		case "stargazers":
-			out.Values[i] = ec._Repository_stargazers(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_stargazers(ctx, field, obj)
+				})
 		case "submodules":
 			out.Values[i] = ec._Repository_submodules(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -454924,10 +454944,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanSubscribe":
-			out.Values[i] = ec._Repository_viewerCanSubscribe(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_viewerCanSubscribe(ctx, field, obj)
+				})
 		case "viewerCanUpdateTopics":
 			out.Values[i] = ec._Repository_viewerCanUpdateTopics(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -454949,10 +454970,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerHasStarred":
-			out.Values[i] = ec._Repository_viewerHasStarred(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_viewerHasStarred(ctx, field, obj)
+				})
 		case "viewerPermission":
 			out.Values[i] = ec._Repository_viewerPermission(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -454964,10 +454986,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerSubscription":
-			out.Values[i] = ec._Repository_viewerSubscription(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_viewerSubscription(ctx, field, obj)
+				})
 		case "visibility":
 			out.Values[i] = ec._Repository_visibility(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -454984,10 +455007,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "watchers":
-			out.Values[i] = ec._Repository_watchers(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_watchers(ctx, field, obj)
+				})
 		case "webCommitSignoffRequired":
 			out.Values[i] = ec._Repository_webCommitSignoffRequired(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -468792,10 +468816,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "starredRepositories":
-			out.Values[i] = ec._User_starredRepositories(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_starredRepositories(ctx, field, obj)
+				})
 		case "status":
 			out.Values[i] = ec._User_status(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -468890,10 +468915,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "watching":
-			out.Values[i] = ec._User_watching(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_watching(ctx, field, obj)
+				})
 		case "websiteUrl":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, false,

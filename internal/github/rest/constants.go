@@ -59,15 +59,19 @@ func orgSafe() []string {
 		"user_two_factor_set", "user_email_set",
 		"user_blocked", "user_unblocked", // card 078: they take grants and invitations, which no constant reads
 		"user_followed", "user_unfollowed", "ssh_key_added", "ssh_key_removed", "social_account_added", "social_account_removed",
+		// Card 069: stars and subscriptions change the star and subscriber
+		// counts, which read the projection, and no constant.
+		"repo_starred", "repo_unstarred", "repo_subscription_set",
 	}
 }
 
 // repoSafe are the event types known not to change the repository constants
-// (stars and watchers, language, topics, pages, mirror): none of them stars or
-// watches, sets a topic or publishes pages. repo_forked changes forks_count,
-// which is modelled, not a constant, and repo_deleted takes the repository
-// away, with its counts in the owner's. An auto-initialised repository stands in
-// for a push without content, so language stays null.
+// (language, topics, pages, mirror): none of them sets a topic or publishes
+// pages. repo_forked changes forks_count, and a star or a subscription the
+// star and subscriber counts, which are modelled, not constants; repo_deleted
+// takes the repository away, with its counts in the owner's. An
+// auto-initialised repository stands in for a push without content, so
+// language stays null.
 //
 // The pull request domain's events are on it too, with two reviewed
 // decisions: pull requests opened, closed, reopened and merged change
@@ -122,12 +126,6 @@ func accountCount(orgproj.Actor) int { return 0 }
 
 // verified is an organisation's is_verified: nothing verifies one.
 func verified(orgproj.Account) bool { return false }
-
-// repoCount is a repository's stargazers and watchers: nothing stars or
-// watches. open_issues is not one of the constants: it is the number of open
-// pull requests (GitHub counts them with issues, and the twin has no issues),
-// read from the projection as Repo.OpenIssues.
-func repoCount(orgproj.Repo) int { return 0 }
 
 // hasPages is false: nothing publishes pages.
 func hasPages(orgproj.Repo) bool { return false }

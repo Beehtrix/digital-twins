@@ -141,6 +141,9 @@ func story() []step {
 		{"alice", orgdomain.TeamRepoRemoved{Org: "acme", Team: "core", Repo: "acme/api"}},
 		{"carol", orgdomain.MemberRemoved{Org: "acme", Member: "carol"}},
 		{"alice", orgdomain.TeamDeleted{Org: "acme", Team: "core"}},
+		{"bob", orgdomain.RepoStarred{Repo: "acme/api"}},
+		{"bob", orgdomain.RepoUnstarred{Repo: "acme/api"}},
+		{"dave", orgdomain.RepoSubscriptionSet{Repo: "acme/api", State: orgdomain.Ignored}},
 		{"alice", orgdomain.UserBlocked{Blocker: "acme", User: "dave"}},
 		{"alice", orgdomain.UserUnblocked{Blocker: "acme", User: "dave"}},
 		{"bob", orgdomain.TokenIssued{Token: "bob-token", Login: "bob", Scopes: []string{"repo"}}},
@@ -227,7 +230,7 @@ type rejection struct {
 // rejections are causes that must fail against base, with the class of error.
 func rejections() []rejection {
 	return slices.Concat(referenceRejections(), accountRejections(), membershipRejections(),
-		repoRejections(), collaboratorRejections(), appRejections())
+		repoRejections(), collaboratorRejections(), appRejections(), starRejections())
 }
 
 func referenceRejections() []rejection {
@@ -324,6 +327,18 @@ func collaboratorRejections() []rejection {
 		{"bad permission", "alice", orgdomain.CollaboratorAdded{Repo: "acme/api", User: "carol", Permission: orgdomain.None}, eventlog.ErrInvalid},
 		{"change a non-collaborator", "alice", orgdomain.CollaboratorPermissionChanged{Repo: "acme/api", User: "carol", Permission: orgdomain.Read}, eventlog.ErrReference},
 		{"remove a non-collaborator", "alice", orgdomain.CollaboratorRemoved{Repo: "acme/api", User: "carol"}, eventlog.ErrReference},
+	}
+}
+
+func starRejections() []rejection {
+	return []rejection{
+		{"star what you can't read", "carol", orgdomain.RepoStarred{Repo: "acme/api"}, eventlog.ErrReference},
+		{"a bot can't star", "builder[bot]", orgdomain.RepoStarred{Repo: "acme/web"}, eventlog.ErrReference},
+		{"star an unknown repo", "carol", orgdomain.RepoStarred{Repo: "acme/nope"}, eventlog.ErrReference},
+		{"unstar what you haven't starred", "carol", orgdomain.RepoUnstarred{Repo: "acme/web"}, eventlog.ErrReference},
+		{"watch what you can't read", "carol", orgdomain.RepoSubscriptionSet{Repo: "acme/api", State: orgdomain.Subscribed}, eventlog.ErrReference},
+		{"a subscription state is known", "bob", orgdomain.RepoSubscriptionSet{Repo: "acme/api", State: "participating"}, eventlog.ErrInvalid},
+		{"remove a subscription you don't have", "bob", orgdomain.RepoSubscriptionSet{Repo: "acme/api", State: orgdomain.Unsubscribed}, eventlog.ErrInvalid},
 	}
 }
 

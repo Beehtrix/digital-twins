@@ -61,7 +61,7 @@ func TestConstantsInBodies(t *testing.T) {
 	}
 	r := f.get(anon, "/repos/acme/api").object(t)
 	for k, want := range map[string]any{
-		"stargazers_count": 0.0, "watchers_count": 0.0, "watchers": 0.0, "forks": 0.0, "forks_count": 0.0,
+		"forks": 0.0, "forks_count": 0.0,
 		"language": nil, "mirror_url": nil, "has_pages": false, "has_downloads": false, "topics": []any{},
 	} {
 		if got, ok := r[k]; !ok || !equalJSON(got, want) {
@@ -121,7 +121,9 @@ func TestRepresentationFields(t *testing.T) {
 	// organisation's, its custom properties; an admin security_and_analysis.
 	page := words("network_count temp_clone_token")
 	orgPage := append(slices.Clone(page), "organization", "custom_properties")
-	full := slices.Concat(withPerms, orgPage, merges, []string{"security_and_analysis"})
+	// Only the full representation has the watchers proper, subscribers_count
+	// (card 069).
+	full := slices.Concat(withPerms, orgPage, merges, []string{"security_and_analysis", "subscribers_count"})
 	collaborator := append(slices.Clone(simpleUser), "permissions", "role_name")
 	membership := words("url state role direct_membership enterprise_teams_providing_indirect_membership organization_url organization user")
 
@@ -143,9 +145,9 @@ func TestRepresentationFields(t *testing.T) {
 	check("minimal-repository, anonymous", f.get(anon, "/orgs/acme/repos").list(t)[0], append(slices.Clone(withPerms), "custom_properties"))
 	check("repository", f.get(alice, "/user/repos").list(t)[0], withPerms)
 	check("full-repository", f.get(owen, "/repos/acme/api").object(t), full)
-	check("full-repository, reader", f.get(erin, "/repos/acme/api").object(t), slices.Concat(withPerms, orgPage))
-	check("full-repository, anonymous", f.get(anon, "/repos/acme/api").object(t), slices.Concat(repo, orgPage))
-	check("full-repository, user-owned", f.get(frankToken(), "/repos/frank/dotfiles").object(t), slices.Concat(withPerms, page, merges, []string{"security_and_analysis"}))
+	check("full-repository, reader", f.get(erin, "/repos/acme/api").object(t), slices.Concat(withPerms, orgPage, []string{"subscribers_count"}))
+	check("full-repository, anonymous", f.get(anon, "/repos/acme/api").object(t), slices.Concat(repo, orgPage, []string{"subscribers_count"}))
+	check("full-repository, user-owned", f.get(frankToken(), "/repos/frank/dotfiles").object(t), slices.Concat(withPerms, page, merges, []string{"security_and_analysis", "subscribers_count"}))
 	check("collaborator", f.get(owen, "/repos/acme/api/collaborators").list(t)[0], collaborator)
 	check("repository-collaborator-permission", f.get(owen, "/repos/acme/api/collaborators/alice/permission").object(t), []string{"permission", "role_name", "user"})
 	check("org-membership", f.get(alice, "/orgs/acme/memberships/bob").object(t), membership)
@@ -311,12 +313,12 @@ func TestOmittedFieldsHeader(t *testing.T) {
 		return strings.Split(v, ",")
 	}
 	got := fields(f.get(owen, "/repos/acme/api"))
-	for _, want := range []string{"subscribers_count", "code_of_conduct", "template_repository"} {
+	for _, want := range []string{"code_of_conduct", "template_repository"} {
 		if !slices.Contains(got, want) {
 			t.Errorf("repos/get omitted %v, missing %q", got, want)
 		}
 	}
-	for _, served := range []string{"id", "permissions", "has_downloads", "forks", "size", "license", "allow_forking", "temp_clone_token"} {
+	for _, served := range []string{"id", "permissions", "has_downloads", "forks", "size", "license", "allow_forking", "temp_clone_token", "subscribers_count"} {
 		if slices.Contains(got, served) {
 			t.Errorf("a served field %q is listed as omitted", served)
 		}

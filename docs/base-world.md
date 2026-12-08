@@ -39,6 +39,8 @@ The seed is generated, never edited by hand. `mise run gen` regenerates it (it r
 
 All have an initial commit on `main` (a README, made by the creator when the repository was created: real git objects, [pull request events](pull-request-events.md#git)). There is no second public repository (`sandbox-b`) yet; a card that needs one adds it. What each viewer sees of each repository is `TestEachViewerSeesWhatItsKindShould`.
 
+**Stars and watches** (card 069, told last, after the follows, keys and social accounts, on 2025-06-03, so no other event's ID moves): `alice`, `bob`, `erin` and `frank` star `acme/api` (`dana` stars it and takes it back), `alice` stars the private `acme/ops` (which only acme's members see in her list), `dave` `acme/billing`, and `erin` and `alice` `frank/dotfiles`; `frank/notes` has none. A star bumps its repository's `updated_at`, so acme's are starred in the order they were last updated before (api, ops, billing) and keep it. `alice` watches `acme/api` and `acme/ops`, `dave` `acme/billing` and `frank` `frank/dotfiles`; `bob` ignores `acme/api`, which is no watch. Nobody is subscribed automatically ([stars and watching](domain.md#stars-and-watching)). The story builder's `Star`, `Unstar`, `Watch`, `Ignore` and `Unwatch` tell them.
+
 ## Teams
 
 Card 070. `owen` created acme's three teams, so he maintains each; they are told after the two-factor states, so no earlier ID moves. Only `mia` gains a permission through one: every other persona's is what it was before teams.

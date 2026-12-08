@@ -564,25 +564,13 @@ func (rr repositoryResolver) ForkCount(ctx context.Context, obj *model.Repositor
 // each fork, which wasn't observed on a fork list, so they are "not
 // implemented".
 func (rr repositoryResolver) Forks(ctx context.Context, obj *model.Repository, affiliations []*model.RepositoryAffiliation, after, before *string, first *int, hasIssuesEnabled, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
-	if len(affiliations) > 0 {
-		return nil, notImplementedArg("Repository.forks(affiliations)")
-	}
-	if own := affiliationsOf(ownerAffiliations); len(own) > 0 && !slices.Equal(own, []orgproj.Affiliation{orgproj.AffiliationOwner, orgproj.AffiliationCollaborator}) {
-		return nil, notImplementedArg("Repository.forks(ownerAffiliations)")
-	}
 	args := connArgs{first: first, last: last, after: after, before: before, field: "forks", named: true}
-	q, err := repoQuery(ctx, "Repository.forks", args, repoArgs{
+	return defaultAffiliationsRepos(ctx, "Repository.forks", args, affiliations, ownerAffiliations, repoArgs{
 		hasIssues: hasIssuesEnabled, isLocked: isLocked, orderBy: orderBy, privacy: privacy, visibility: visibility,
-	})
-	if err != nil {
-		return nil, err
-	}
-	v := viewerOf(ctx)
-	page, err := rr.r.reader.Forks(ctx, v, obj.NameWithOwner, q)
-	if err != nil {
-		return nil, cursorError(fail(err, "Could not resolve to a Repository with the name '"+obj.NameWithOwner+"'."), q.Page)
-	}
-	return repoConnection(page, v)
+	}, "Could not resolve to a Repository with the name '"+obj.NameWithOwner+"'.",
+		func(v orgproj.Viewer, q orgproj.RepoQuery) (projection.Paged[orgproj.Repo], error) {
+			return rr.r.reader.Forks(ctx, v, obj.NameWithOwner, q)
+		})
 }
 
 // Collaborators needs write access: without it the field is null with a
@@ -732,6 +720,35 @@ func repoQuery(ctx context.Context, coord string, conn connArgs, a repoArgs) (or
 		q.Sort, q.Descending = s, a.orderBy.Direction == model.OrderDirectionDesc
 	}
 	return q, nil
+}
+
+// defaultAffiliationsQuery is repoQuery for a repositories connection that
+// serves only its default affiliations: none given, and ownerAffiliations
+// (OWNER, COLLABORATOR) or none; any other is "not implemented".
+func defaultAffiliationsQuery(ctx context.Context, coord string, conn connArgs, affiliations, ownerAffiliations []*model.RepositoryAffiliation, a repoArgs) (orgproj.RepoQuery, error) {
+	if len(affiliations) > 0 {
+		return orgproj.RepoQuery{}, notImplementedArg(coord + "(affiliations)")
+	}
+	if own := affiliationsOf(ownerAffiliations); len(own) > 0 && !slices.Equal(own, []orgproj.Affiliation{orgproj.AffiliationOwner, orgproj.AffiliationCollaborator}) {
+		return orgproj.RepoQuery{}, notImplementedArg(coord + "(ownerAffiliations)")
+	}
+	return repoQuery(ctx, coord, conn, a)
+}
+
+// defaultAffiliationsRepos serves such a connection from read, with
+// notFoundMsg for a holder that is gone.
+func defaultAffiliationsRepos(ctx context.Context, coord string, conn connArgs, affiliations, ownerAffiliations []*model.RepositoryAffiliation, a repoArgs,
+	notFoundMsg string, read func(orgproj.Viewer, orgproj.RepoQuery) (projection.Paged[orgproj.Repo], error)) (*model.RepositoryConnection, error) {
+	q, err := defaultAffiliationsQuery(ctx, coord, conn, affiliations, ownerAffiliations, a)
+	if err != nil {
+		return nil, err
+	}
+	v := viewerOf(ctx)
+	page, err := read(v, q)
+	if err != nil {
+		return nil, cursorError(fail(err, notFoundMsg), q.Page)
+	}
+	return repoConnection(page, v)
 }
 
 func affiliationsOf(in []*model.RepositoryAffiliation) []orgproj.Affiliation {

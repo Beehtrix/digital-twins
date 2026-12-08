@@ -15,29 +15,30 @@ import (
 
 const api7 = `repository(owner: "acme", name: "api") { pullRequest(number: 7) `
 
-// Stars and merge methods are documented constants, and every viewer who can
-// read the repository sees the merge methods: gh's `repo clone` reads them.
+// Merge methods are documented constants, and every viewer who can read the
+// repository sees them: gh's `repo clone` reads them. stargazerCount is
+// counted (card 069): acme/api's four, for every viewer.
 func TestRepositoryConstants(t *testing.T) {
 	t.Parallel()
 	f := newBase(t)
 	for _, login := range []string{"owen", "alice", "erin", "acme-reader[bot]"} {
 		f.ask(login, `{ repository(owner: "acme", name: "api") { stargazerCount mergeCommitAllowed rebaseMergeAllowed squashMergeAllowed } }`).
-			want(t, `{"repository":{"stargazerCount":0,"mergeCommitAllowed":true,"rebaseMergeAllowed":true,"squashMergeAllowed":true}}`)
+			want(t, `{"repository":{"stargazerCount":4,"mergeCommitAllowed":true,"rebaseMergeAllowed":true,"squashMergeAllowed":true}}`)
 	}
 }
 
 // The constants above, and the pull request's and comment's below, hold
 // only while nothing in the model can change them. This names that limit:
-// when an event can star a repository, set its merge methods, enable
-// auto-merge or minimise a comment, it fails, and the constant must read the
-// projection instead.
+// when an event can set a repository's merge methods, enable auto-merge or
+// minimise a comment, it fails, and the constant must read the projection
+// instead.
 func TestNoMergeMethodCause(t *testing.T) {
 	t.Parallel()
 	for _, p := range orgdomain.New().Payloads() {
 		typ := string(p.EventType())
-		for _, word := range []string{"star", "merge_method", "merge_setting"} {
+		for _, word := range []string{"merge_method", "merge_setting"} {
 			if strings.Contains(typ, word) {
-				t.Errorf("event %q may change stargazerCount or the merge methods: make them read the projection (convert.go, orgproj.Repo.MergeMethods)", typ)
+				t.Errorf("event %q may change the merge methods: make them read the projection (convert.go, orgproj.Repo.MergeMethods)", typ)
 			}
 		}
 	}

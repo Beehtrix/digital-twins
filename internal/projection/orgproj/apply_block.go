@@ -29,6 +29,9 @@ func applyUserBlocked(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgd
 	}{
 		{`DELETE FROM collaborations WHERE user_id = ` + userID + ` AND repo_id IN (` + ownRepos + `)`, []any{key(p.User), key(p.Blocker)}},
 		{`DELETE FROM repo_invitations WHERE invitee_id = ` + userID + ` AND repo_id IN (` + ownRepos + `)`, []any{key(p.User), key(p.Blocker)}},
+		// Their stars and watches there (card 069).
+		{`DELETE FROM stars WHERE user_id = ` + userID + ` AND repo_id IN (` + ownRepos + `)`, []any{key(p.User), key(p.Blocker)}},
+		{`DELETE FROM subscriptions WHERE user_id = ` + userID + ` AND repo_id IN (` + ownRepos + `)`, []any{key(p.User), key(p.Blocker)}},
 		// The invitations they sent there, as a removed collaborator's
 		// (applyCollaboratorRemoved, card 075).
 		{`DELETE FROM repo_invitations WHERE inviter_id = ` + userID + ` AND repo_id IN (` + ownRepos + `)`, []any{key(p.User), key(p.Blocker)}},

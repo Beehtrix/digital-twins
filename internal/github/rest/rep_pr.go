@@ -183,7 +183,7 @@ func (s *service) branchObj(ctx context.Context, x *exchange, r *orgproj.Repo, o
 		}
 		repo = o
 	}
-	return newObj().set("label", owner.Login+":"+ref).set("ref", ref).set("repo", repo).
+	return newObj().set("label", owner.Login+":"+ref).set("ref", ref).set(repoWord, repo).
 		set("sha", sha).set("user", x.simpleUser(owner)), nil
 }
 

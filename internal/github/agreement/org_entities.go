@@ -67,7 +67,7 @@ var restAccountsSpanOrgs = difference{
 }
 
 func orgEntities() []entity {
-	return []entity{
+	return append([]entity{
 		{
 			name: "user", ops: []string{"users/get-by-username"}, nodeType: "User", gqlCovers: []string{"Query.user"},
 			columns: userCols, restOnly: userOnlyREST, subjects: func(c cast) []string { return append(append([]string{}, c.users...), c.orgs...) },
@@ -106,5 +106,5 @@ func orgEntities() []entity {
 		collaborators(), outsideCollaborators(), collaboratorPermission(),
 		viewerOrganisations(), viewerMemberships(), installationRepositories(),
 		viewerRepositories(), membershipRole(),
-	}
+	}, append(starEntities(), watchEntities()...)...)
 }

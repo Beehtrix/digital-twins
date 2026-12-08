@@ -24,7 +24,9 @@ type Domain struct {
 	hasBranch     func(repo, branch string) bool // KnowBranches
 
 	// blocks is each blocker's blocked users, lowercase (card 078).
-	blocks map[string]map[string]bool
+	blocks        map[string]map[string]bool
+	stars         map[starKey]bool         // events_star.go
+	subscriptions map[starKey]Subscription // events_star.go
 }
 
 type user struct {
@@ -219,6 +221,8 @@ func New() *Domain {
 		tokens:        map[string]string{},
 		teams:         map[string]*team{},
 		blocks:        map[string]map[string]bool{},
+		stars:         map[starKey]bool{},
+		subscriptions: map[starKey]Subscription{},
 	}
 }
 
@@ -250,6 +254,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		TeamRepoAdded{}, TeamRepoRemoved{},
 		UserBlocked{}, UserUnblocked{},
 		UserFollowed{}, UserUnfollowed{}, SSHKeyAdded{}, SSHKeyRemoved{}, SocialAccountAdded{}, SocialAccountRemoved{},
+		RepoStarred{}, RepoUnstarred{}, RepoSubscriptionSet{},
 	}
 }
 

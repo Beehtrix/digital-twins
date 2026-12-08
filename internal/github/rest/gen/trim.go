@@ -39,8 +39,8 @@ func trim(src *object, later []*object, routes []route, ids []string, fields []f
 		}
 		m := strings.ToLower(r.method)
 		op, _ := item.get(m)
-		if o, ok := op.(*object); ok {
-			oneErrorBody(o)
+		if err := trimOperation(op); err != nil {
+			return nil, fmt.Errorf("%s: %w", r.id, err)
 		}
 		dst.set(m, op)
 	}
@@ -113,6 +113,67 @@ func stripBodyDefaults(spec *object) error {
 	return nil
 }
 
+// trimOperation is what trim does to each implemented operation: one error
+// body per status (oneErrorBody), and the default media type only
+// (defaultMedia).
+func trimOperation(op any) error {
+	if o, ok := op.(*object); ok {
+		oneErrorBody(o)
+	}
+	return defaultMedia(op)
+}
+
+// starWrapper is whether ref is one of the items of the star media type
+// (application/vnd.github.star+json), which wrap a user or a repository with
+// when it was starred.
+func starWrapper(ref string) bool {
+	return ref == "#/components/schemas/stargazer" || ref == "#/components/schemas/starred-repository"
+}
+
+// defaultMedia drops the star media type from an operation's successful
+// responses, keeping the default JSON. GitHub describes the star media type's body beside it, as a
+// second content type (GET /user/starred) or as an anyOf of the two arrays
+// (GET /repos/{o}/{r}/stargazers, /users/{u}/starred), which ogen can't
+// generate; the handlers write that representation past the encoder
+// (docs/rest-codegen.md), so the generated server has the default one only.
+func defaultMedia(op any) error {
+	o, ok := op.(*object)
+	if !ok {
+		return nil
+	}
+	responses, err := o.child("responses")
+	if err != nil {
+		return nil //nolint:nilerr // an operation without responses has nothing to keep
+	}
+	for _, code := range responses.keys {
+		resp, err := responses.child(code)
+		if err != nil || !strings.HasPrefix(code, "2") {
+			continue
+		}
+		content, err := resp.child("content")
+		if err != nil {
+			continue
+		}
+		for _, t := range slices.Clone(content.keys) {
+			if strings.HasSuffix(t, ".star+json") {
+				content.del(t)
+			}
+		}
+		media, err := content.child("application/json")
+		if err != nil {
+			continue
+		}
+		schema, err := media.child("schema")
+		if err != nil {
+			continue
+		}
+		if err := dropStarBranch(schema); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // defaultStripper drops defaults schema by schema (stripBodyDefaults),
 // queueing the components a $ref names.
 type defaultStripper struct {
@@ -172,6 +233,38 @@ func (st *defaultStripper) schema(s *object) {
 			}
 		}
 	}
+}
+
+// dropStarBranch makes an anyOf of the default array and the star media
+// type's the default array.
+func dropStarBranch(schema *object) error {
+	v, ok := schema.get("anyOf")
+	if !ok {
+		return nil
+	}
+	list, _ := v.([]any)
+	var keep []*object
+	for _, b := range list {
+		branch, ok := b.(*object)
+		if !ok {
+			return ErrMediaBranches
+		}
+		items, err := branch.child("items")
+		if err != nil {
+			return ErrMediaBranches
+		}
+		if !starWrapper(items.str("$ref")) {
+			keep = append(keep, branch)
+		}
+	}
+	if len(keep) != 1 || len(list) != 2 {
+		return ErrMediaBranches
+	}
+	schema.del("anyOf")
+	for _, k := range keep[0].keys {
+		schema.set(k, keep[0].vals[k])
+	}
+	return nil
 }
 
 // applyFields cuts each listed schema down to the properties the twin serves,

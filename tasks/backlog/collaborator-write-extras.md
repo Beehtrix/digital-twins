@@ -7,5 +7,5 @@ Card 075 implemented the six collaborator and repository invitation writes and a
 - **Removing a pending invitee** through `DELETE .../collaborators/{u}` is 501: does GitHub cancel the invitation?
 - **Custom repository roles and `moderate`** (501 on add and update).
 - **The 50 invitations per repository per 24 hours** limit (GitHub's description; the organisation's limit is in `docs/raw-captures.md#card-049-progress`): a domain rule on the clock, with GitHub's 422 or 403 wording.
-- **What removing a collaborator also does** (GitHub's description): unassigns their issues (milestone 2), unstars the repository (card 069), removes their access to forks and deletes their private fork.
+- **What removing a collaborator also does** (GitHub's description; card 069 models its unstar): unassigns their issues (milestone 2), removes their access to forks and deletes their private fork.
 - **GraphQL's repository invitation types** once teams make them reachable (card 065's outcome), so the agreement suite can compare the invitation lists too.

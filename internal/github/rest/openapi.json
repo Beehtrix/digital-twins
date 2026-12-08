@@ -4334,6 +4334,284 @@
         }
       }
     },
+    "/repos/{owner}/{repo}/stargazers": {
+      "get": {
+        "summary": "List stargazers",
+        "description": "Lists the people that have starred the repository.\n\nThis endpoint supports the following custom media types. For more information, see \"[Media types](https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types).\"\n\n- **`application/vnd.github.star+json`**: Includes a timestamp of when the star was created.",
+        "tags": [
+          "activity"
+        ],
+        "operationId": "activity/list-stargazers-for-repo",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/activity/starring#list-stargazers"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/simple-user"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "activity",
+          "subcategory": "starring"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/stargazers/count": {
+      "get": {
+        "summary": "Get stargazer count",
+        "description": "Gets the current number of users who have starred the repository. Users who previously starred the repository but later removed their star are not included.",
+        "tags": [
+          "activity"
+        ],
+        "operationId": "activity/get-stargazer-count-for-repo",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/activity/starring#get-stargazer-count"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "count"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "example": 42
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "activity",
+          "subcategory": "starring"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/stargazers/history": {
+      "get": {
+        "summary": "Get repository star history",
+        "description": "Returns repository stars grouped by calendar weeks, most recent first. Pages move backward toward the repository's creation week, and weeks within a page are ordered newest to oldest, so concatenating pages produces one continuous series. Weeks without stars contain zero counts. Week and day boundaries are not guaranteed to align with UTC. The `days` array contains the number of stars created on each day of the week, starting on Sunday.",
+        "tags": [
+          "activity"
+        ],
+        "operationId": "activity/get-stargazer-history-for-repo",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/activity/starring#get-repository-star-history"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "name": "per_page",
+            "description": "The number of results per page (max 30). For more information, see \"[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api).\"",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "description": "The page number of the results to fetch (max 100). For more information, see \"[Using pagination in the REST API](https://docs.github.com/rest/using-the-rest-api/using-pagination-in-the-rest-api).\"",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Repository star history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 30,
+                  "items": {
+                    "$ref": "#/components/schemas/stargazer-history"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "activity",
+          "subcategory": "starring"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/subscribers": {
+      "get": {
+        "summary": "List watchers",
+        "description": "Lists the people watching the specified repository.",
+        "tags": [
+          "activity"
+        ],
+        "operationId": "activity/list-watchers-for-repo",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/activity/watching#list-watchers"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/simple-user"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "activity",
+          "subcategory": "watching"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/subscription": {
+      "get": {
+        "summary": "Get a repository subscription",
+        "description": "Gets information about whether the authenticated user is subscribed to the repository.",
+        "tags": [
+          "activity"
+        ],
+        "operationId": "activity/get-repo-subscription",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/activity/watching#get-a-repository-subscription"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "if you subscribe to the repository",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/repository-subscription"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found if you don't subscribe to the repository"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "activity",
+          "subcategory": "watching"
+        }
+      }
+    },
     "/repos/{owner}/{repo}/teams": {
       "get": {
         "summary": "List repository teams",
@@ -5808,6 +6086,178 @@
         }
       }
     },
+    "/user/starred": {
+      "get": {
+        "summary": "List repositories starred by the authenticated user",
+        "description": "Lists repositories the authenticated user has starred.\n\nThis endpoint supports the following custom media types. For more information, see \"[Media types](https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types).\"\n\n- **`application/vnd.github.star+json`**: Includes a timestamp of when the star was created.",
+        "tags": [
+          "activity"
+        ],
+        "operationId": "activity/list-repos-starred-by-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/activity/starring#list-repositories-starred-by-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/sort-starred"
+          },
+          {
+            "$ref": "#/components/parameters/direction"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/repository"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "activity",
+          "subcategory": "starring"
+        }
+      }
+    },
+    "/user/starred/{owner}/{repo}": {
+      "get": {
+        "summary": "Check if a repository is starred by the authenticated user",
+        "description": "Whether the authenticated user has starred the repository.",
+        "tags": [
+          "activity"
+        ],
+        "operationId": "activity/check-repo-is-starred-by-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/activity/starring#check-if-a-repository-is-starred-by-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response if this repository is starred by you"
+          },
+          "404": {
+            "description": "Not Found if this repository is not starred by you",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/basic-error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "activity",
+          "subcategory": "starring"
+        }
+      }
+    },
+    "/user/subscriptions": {
+      "get": {
+        "summary": "List repositories watched by the authenticated user",
+        "description": "Lists repositories the authenticated user is watching.",
+        "tags": [
+          "activity"
+        ],
+        "operationId": "activity/list-watched-repos-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/activity/watching#list-repositories-watched-by-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/minimal-repository"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "activity",
+          "subcategory": "watching"
+        }
+      }
+    },
     "/user/teams": {
       "get": {
         "summary": "List teams for the authenticated user",
@@ -6508,6 +6958,114 @@
         }
       }
     },
+    "/users/{username}/starred": {
+      "get": {
+        "summary": "List repositories starred by a user",
+        "description": "Lists repositories a user has starred.\n\nIf the specified user has a [private profile](https://docs.github.com/account-and-profile/concepts/personal-profile#private-profiles), this endpoint returns an empty list unless the request is authenticated as that user. A request authenticated as the specified user returns starred repositories visible to the token even if the token has no OAuth scopes.\n\nThis endpoint supports the following custom media types. For more information, see \"[Media types](https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types).\"\n\n- **`application/vnd.github.star+json`**: Includes a timestamp of when the star was created.",
+        "tags": [
+          "activity"
+        ],
+        "operationId": "activity/list-repos-starred-by-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/activity/starring#list-repositories-starred-by-a-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/username"
+          },
+          {
+            "$ref": "#/components/parameters/sort-starred"
+          },
+          {
+            "$ref": "#/components/parameters/direction"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/repository"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "activity",
+          "subcategory": "starring"
+        }
+      }
+    },
+    "/users/{username}/subscriptions": {
+      "get": {
+        "summary": "List repositories watched by a user",
+        "description": "Lists repositories a user is watching.",
+        "tags": [
+          "activity"
+        ],
+        "operationId": "activity/list-repos-watched-by-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/activity/watching#list-repositories-watched-by-a-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/username"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/minimal-repository"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "activity",
+          "subcategory": "watching"
+        }
+      }
+    },
     "/versions": {
       "get": {
         "summary": "Get all API versions",
@@ -6785,6 +7343,14 @@
       "sort": {
         "name": "sort",
         "description": "The property to sort the results by.",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "sort-starred": {
+        "name": "sort",
+        "description": "The property to sort the results by. `created` means when the repository was starred. `updated` means when the repository was last pushed to.",
         "in": "query",
         "schema": {
           "type": "string"
@@ -8112,6 +8678,10 @@
             "type": "boolean",
             "example": false
           },
+          "subscribers_count": {
+            "type": "integer",
+            "example": 42
+          },
           "network_count": {
             "type": "integer",
             "example": 0
@@ -8220,7 +8790,8 @@
           "watchers_count",
           "created_at",
           "updated_at",
-          "network_count"
+          "network_count",
+          "subscribers_count"
         ]
       },
       "hovercard": {
@@ -12559,6 +13130,47 @@
           "created_at"
         ]
       },
+      "repository-subscription": {
+        "title": "Repository Invitation",
+        "description": "Repository invitations let you manage who you collaborate with.",
+        "type": "object",
+        "properties": {
+          "subscribed": {
+            "description": "Determines if notifications should be received from this repository.",
+            "type": "boolean",
+            "example": true
+          },
+          "ignored": {
+            "description": "Determines if all notifications should be blocked from this repository.",
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2012-10-06T21:34:12Z"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://api.github.com/repos/octocat/example/subscription"
+          },
+          "repository_url": {
+            "type": "string",
+            "example": "https://api.github.com/repos/octocat/example"
+          }
+        },
+        "required": [
+          "created_at",
+          "ignored",
+          "reason",
+          "subscribed",
+          "url",
+          "repository_url"
+        ]
+      },
       "review-comment": {
         "title": "Legacy Review Comment",
         "description": "Legacy Review Comment",
@@ -13166,6 +13778,44 @@
           "id",
           "title",
           "created_at"
+        ]
+      },
+      "stargazer-history": {
+        "title": "Stargazer History",
+        "description": "Stargazer History",
+        "type": "object",
+        "properties": {
+          "days": {
+            "description": "The number of stars created on each day of the week, starting on Sunday.",
+            "type": "array",
+            "example": [
+              0,
+              12,
+              7,
+              0,
+              0,
+              0,
+              0
+            ],
+            "items": {
+              "type": "integer"
+            }
+          },
+          "total": {
+            "description": "The number of stars created during the week.",
+            "type": "integer",
+            "example": 19
+          },
+          "week": {
+            "description": "The start of the week, given as a Unix timestamp.",
+            "type": "integer",
+            "example": 1754784000
+          }
+        },
+        "required": [
+          "days",
+          "total",
+          "week"
         ]
       },
       "team": {

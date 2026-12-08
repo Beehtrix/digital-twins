@@ -137,6 +137,9 @@ func handlers() map[eventlog.Type]handler {
 		orgdomain.TypeSSHKeyRemoved:                  handle(applySSHKeyRemoved),
 		orgdomain.TypeSocialAccountAdded:             handle(applySocialAccountAdded),
 		orgdomain.TypeSocialAccountRemoved:           handle(applySocialAccountRemoved),
+		orgdomain.TypeRepoStarred:                    handle(applyRepoStarred),
+		orgdomain.TypeRepoUnstarred:                  handle(applyRepoUnstarred),
+		orgdomain.TypeRepoSubscriptionSet:            handle(applyRepoSubscriptionSet),
 	}
 }
 

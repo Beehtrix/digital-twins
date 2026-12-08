@@ -162,8 +162,9 @@ func applyCollaboratorPermissionChanged(ctx context.Context, tx *sql.Tx, _ event
 		string(p.Permission), key(p.Repo), key(p.User))
 }
 
-// applyCollaboratorRemoved removes the grant and cancels the invitations to
-// the repository the collaborator sent (orgdomain.CollaboratorRemoved).
+// applyCollaboratorRemoved removes the grant, cancels the invitations to the
+// repository the collaborator sent and takes back their star on it
+// (orgdomain.CollaboratorRemoved).
 func applyCollaboratorRemoved(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.CollaboratorRemoved) error {
 	if err := execOne(ctx, tx, `DELETE FROM collaborations WHERE repo_id = `+repoID+` AND user_id = `+userID,
 		key(p.Repo), key(p.User)); err != nil {
@@ -172,6 +173,10 @@ func applyCollaboratorRemoved(ctx context.Context, tx *sql.Tx, _ eventlog.Event,
 	if _, err := tx.ExecContext(ctx, `DELETE FROM repo_invitations WHERE repo_id = `+repoID+` AND inviter_id = `+userID,
 		key(p.Repo), key(p.User)); err != nil {
 		return fmt.Errorf("%w: cancel %s's invitations to %s: %w", projection.ErrDatabase, p.User, p.Repo, err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM stars WHERE repo_id = `+repoID+` AND user_id = `+userID,
+		key(p.Repo), key(p.User)); err != nil {
+		return fmt.Errorf("%w: unstar %s for %s: %w", projection.ErrDatabase, p.Repo, p.User, err)
 	}
 	return nil
 }

@@ -20,17 +20,24 @@ import (
 // viewer's effective permission and is left out for an anonymous caller
 // (observed 2026-11-29: no permissions key at all, where a non-member gets
 // pull only), but in an organisation's list (ReposListForOrg). The fork count is
-// every fork, visible or not.
+// every fork, visible or not. stargazers_count, watchers_count and watchers
+// are all the star count: REST's "watchers" are stargazers, a GitHub naming
+// quirk (docs/domain.md); its watchers proper are subscribers_count, on the
+// full representation only.
 func (s *service) repoObj(ctx context.Context, x *exchange, v auth.Viewer, r orgproj.Repo) (*obj, error) {
 	forks, err := s.reader.ForkCount(ctx, r.ID)
 	if err != nil {
 		return nil, fmt.Errorf("fork count: %w", err)
 	}
+	stars, _, err := s.reader.StarCounts(ctx, r.ID)
+	if err != nil {
+		return nil, fmt.Errorf("star count: %w", err)
+	}
 	o := x.simpleRepoObj(r)
 	o.set("git_url", gitURL+r.FullName()+".git").set("ssh_url", sshURL+r.FullName()+".git").
 		set("clone_url", webURL+r.FullName()+".git").set("svn_url", webURL+r.FullName()).
 		set("mirror_url", nil).set("homepage", optString(r.Homepage)).set("language", nil).
-		set("forks_count", forks).set("stargazers_count", repoCount(r)).set("watchers_count", repoCount(r)).
+		set("forks_count", forks).set("stargazers_count", stars).set("watchers_count", stars).
 		set("default_branch", r.DefaultBranch).set("open_issues_count", r.OpenIssues).
 		set("is_template", r.IsTemplate).set("topics", topics(r)).
 		set("has_issues", r.HasIssues).set("has_projects", r.HasProjects).set("has_wiki", r.HasWiki).
@@ -39,7 +46,7 @@ func (s *service) repoObj(ctx context.Context, x *exchange, v auth.Viewer, r org
 		set("has_discussions", r.HasDiscussions).set("has_pull_requests", r.HasPullRequests).
 		set("archived", r.Archived).set("disabled", r.Disabled).set("visibility", string(r.Visibility)).
 		set("pushed_at", nil).set("created_at", timestamp(r.CreatedAt)).set("updated_at", timestamp(r.UpdatedAt)).
-		set("forks", forks).set("open_issues", r.OpenIssues).set("watchers", repoCount(r)).
+		set("forks", forks).set("open_issues", r.OpenIssues).set("watchers", stars).
 		set("allow_forking", r.Settings.AllowForking).set("license", license(r)).
 		set("pull_request_creation_policy", string(r.Settings.PullRequestCreationPolicy)).
 		set("size", r.Size).set("web_commit_signoff_required", r.Settings.WebCommitSignoffRequired)
@@ -104,6 +111,11 @@ func (s *service) fullRepoObj(ctx context.Context, x *exchange, v auth.Viewer, r
 	if r.Owner.Kind == orgproj.KindOrganization {
 		o.set("organization", x.simpleUser(r.Owner))
 	}
+	_, subscribers, err := s.reader.StarCounts(ctx, r.ID)
+	if err != nil {
+		return nil, fmt.Errorf("subscriber count: %w", err)
+	}
+	o.set("subscribers_count", subscribers)
 	if !r.Fork || r.ParentID == nil {
 		return o, nil
 	}

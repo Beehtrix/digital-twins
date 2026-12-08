@@ -476,9 +476,10 @@ func (p CollaboratorPermissionChanged) apply(d *Domain, _ eventlog.Event) {
 // collaborator removing themselves (GitHub's description of DELETE
 // /repos/{o}/{r}/collaborators/{u}: "an administrator of the repository or
 // target themselves"). It also cancels the pending invitations to the
-// repository that the collaborator sent (the same description; believed, not
-// captured). What else the description lists (issue assignments, stars,
-// forks, packages) the twin doesn't model yet.
+// repository that the collaborator sent, and takes back their star on it (the
+// same description: "Unstars the repository"; both believed, not captured).
+// Their subscription stays (the description doesn't say). What else it lists
+// (issue assignments, forks, packages) the twin doesn't model yet.
 type CollaboratorRemoved struct {
 	Repo string `json:"repo"`
 	User string `json:"user"`
@@ -512,6 +513,7 @@ func (p CollaboratorRemoved) apply(d *Domain, _ eventlog.Event) {
 			delete(r.invitations, invitee)
 		}
 	}
+	delete(d.stars, starKey{r.id, fold(p.User)})
 }
 
 // checkCollaboration is the shared rule for granting or changing a grant.

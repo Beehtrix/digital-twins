@@ -104,7 +104,7 @@ A write whose request needs an ID an earlier unimplemented write was meant to gi
 | Cause | Tracked in |
 | --- | --- |
 | GitHub repeats `X-OAuth-Client-Id` on pull request reads, inconsistently | [server](server.md#token-scopes) (nothing to fix: no rule fits) |
-| `ghtwin-charlie` is flagged: lower limits on the minor rate-limit resources, its invitation hidden from `pendingMembers` | [test org](test-org.md) (nothing to fix: no new accounts can be made) |
+| `ghtwin-charlie` is flagged: lower limits on the minor rate-limit resources, its invitation hidden from `pendingMembers`, a public repository's stargazers and subscribers 404 to it (card 069) | [test org](test-org.md) (nothing to fix: no new accounts can be made) |
 | A commit with an old date gets a legacy node ID | [graphql-legacy-node-ids](../tasks/backlog/graphql-legacy-node-ids.md) |
 | GitHub's rate-limit counts include traffic outside the capture, in two sharded counters | [rate limits](rate-limits.md#windows-observed) (nothing to fix: the twin counts its own requests) |
 | Weak ETags on streamed bodies; `Last-Modified` lagging `updated_at`; Go drops `Content-Type` from a 304 | [rate limits](rate-limits.md#conditional-requests-observed) |

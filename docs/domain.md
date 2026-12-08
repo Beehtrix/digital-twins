@@ -139,6 +139,7 @@ Everything else (the many `*_enabled_for_new_repositories` flags, sponsors, proj
 | Commits pushed | Anyone with write | Sets `pushed_at`, makes the repo non-empty. Deleting a branch sets `pushed_at` too (captured 2026-12-02, through the git refs API) |
 | Forked | Anyone who can read it, into an account they can create repos in | Creates a repo with `fork: true`, a `parent` and a `source` (the network's root), the source's branches (or only its default, `default_branch_only`), its `pushed_at` and `has_issues` false (captured 2026-12-02, `forks`; [pull requests from forks](domain-pull-requests.md#pull-requests-from-forks)) |
 | Deleted (`repo_deleted`) | Repo admin or org owner | The repository and everything in it go: REST 404 and GraphQL `NOT_FOUND` for everyone, gone from every list and the organisation's counts (captured 2026-12-02). Its name is free again. The twin refuses to delete a repository that has forks (what happens to them isn't modelled) |
+| Starred, unstarred, watched, ignored, unwatched | A user who can read it | See [stars and watching](#stars-and-watching). A star or unstar bumps `updated_at` (believed); a watch bumps nothing |
 | Renamed, transferred | Repo admin or org owner | Not in v1. Renames would need 301 redirects from the old name |
 
 **Derived state**
@@ -170,7 +171,7 @@ Everything else (the many `*_enabled_for_new_repositories` flags, sponsors, proj
 | Viewer's access | `viewerPermission` | `permissions` (`admin`, `maintain`, `push`, `triage`, `pull`) |
 | Template flag | `isTemplate` | `is_template` |
 
-Not implemented: `size`, licence, security and analysis, custom properties and the merge-option flags (these come with the pull request domain). The `*_url` templates REST adds **are** served: each is a function of the full name and was observed. Stars, watchers and the issue counts are documented constants (zero) and `language`, `topics` and `mirror_url` empty ones, until a cause exists ([constants](rest-organisation.md#how-a-body-is-made)); `forks_count` is the real fork count. REST's `open_issues` and `open_issues_count` include pull requests: the twin serves the number of open pull requests (card 017), since it has no issues.
+Not implemented: `size`, licence, security and analysis, custom properties and the merge-option flags (these come with the pull request domain). The `*_url` templates REST adds **are** served: each is a function of the full name and was observed. Stars and watchers are counted from their events ([stars and watching](#stars-and-watching)); the issue counts are documented constants (zero) and `language`, `topics` and `mirror_url` empty ones, until a cause exists ([constants](rest-organisation.md#how-a-body-is-made)); `forks_count` is the real fork count. REST's `open_issues` and `open_issues_count` include pull requests: the twin serves the number of open pull requests (card 017), since it has no issues.
 
 **Ordering.** REST `GET /orgs/{org}/repos`: `sort` is `created` (default), `updated`, `pushed` or `full_name`. `direction` defaults to `asc` for `full_name` and `desc` otherwise (from the spec). GraphQL `RepositoryOrderField`: `CREATED_AT`, `NAME`, `PUSHED_AT`, `STARGAZERS`, `UPDATED_AT` (stargazers isn't core). Tie-breaks are open.
 
@@ -183,6 +184,28 @@ Not implemented: `size`, licence, security and analysis, custom properties and t
 | User's repos | `User.repositories`, `repositoryOwner(login:).repositories` | `GET /users/{username}/repos` |
 | Viewer's repos | `viewer.repositories(affiliations, ownerAffiliations)` | `GET /user/repos?visibility&affiliation&type` (`affiliation` defaults to `owner,collaborator,organization_member`) |
 | Installation's repos | none | `GET /installation/repositories` |
+
+### Stars and watching
+
+A user stars a repository they can read, and may take the star back; separately, they watch it (subscribe), ignore it, or neither (card 069). Events: `repo_starred`, `repo_unstarred` and `repo_subscription_set` (`subscribed`, `ignored` or `removed`), all by the user (an App's bot neither stars nor watches: the endpoints are the authenticated user's). The domain refuses a second star, an unstar of nothing and a subscription to the state it already has, so each event changes something; GitHub's writes answer 204 either way, which card 079's handlers decide.
+
+**GitHub's naming quirk.** REST's `watchers_count` and `watchers` are the **star** count, as `stargazers_count` (a name from before stars were called stars); the watchers proper are `subscribers_count` (on the full repository only) and `GET /repos/{o}/{r}/subscribers`. GraphQL is plain: `stargazerCount`, `stargazers`, and `watchers` for the subscribers. A user who ignores a repository is no watcher.
+
+**Derived state.** The counts are counted from the stars and subscriptions when read, every one whoever made it (believed: the count is the repository's, not the viewer's); the lists show only what the viewer can see (a private repository's stargazers 404 to a non-member, and a user's starred list leaves it out). `starred_at` is the star's event time; a subscription's `created_at` is its latest change's (believed). A star is one row with the event's sequence as its ID, which orders same-second stars.
+
+| Read | Order |
+| --- | --- |
+| Stargazers, REST and GraphQL's default | When they starred, oldest first (by the star's ID). GraphQL's `STARRED_AT` is the same order, either direction |
+| A user's starred repositories, REST | `sort=created` (the default): when starred, newest first; `sort=updated`: by `pushed_at` (the spec: "when the repository was last pushed to"); `direction=asc` reverses |
+| A user's starred repositories, GraphQL | As the stargazers: oldest first by default |
+| Watchers | When they subscribed (believed) |
+| Watched repositories | By repository ID (believed), with GraphQL's repository orders |
+
+**Captured (2026-12-03, `org-users`, both versions):** every star and watch read was empty: no persona had starred or watched anything, and the counts were 0 everywhere, the repositories the lab's personas created and those they were given push on included (and the new repositories of `new-repos`, 2026-12-02). So GitHub's "automatically watch" settings subscribed nobody, and the twin makes no automatic subscription. `/users/{u}/subscriptions` with none to show is a **204** with no body, where `/user/subscriptions` is `200 []`; the starred check and `/subscription` 404 with the operation's documentation URL; the star history's weeks begin on Sunday at 00:00 UTC. The flagged `charlie` got a 404 on the public `sandbox-a`'s stargazers and subscribers, while its count and history answered (declared in fidelity, `causeFlagged`).
+
+**Removing a collaborator unstars the repository** (GitHub's description of remove-collaborator, believed): `collaborator_removed` takes back the removed user's star, in the domain and the projection, and bumps nothing; their subscription stays, as the description doesn't mention it.
+
+**Not modelled.** What else becomes of a star or a subscription when its user loses read access (a member removed) or the repository goes private: the twin keeps them, and the counts count them, while the lists hide the repository from a viewer who can't see it ([open question 41](#open-questions)). The star history's per-day split beyond a week, the "participating" and custom notification settings, and a list's `isOverLimit` (always false).
 
 ### Actor
 
@@ -265,12 +288,13 @@ An organisation or a user blocking a user (card 078, `orgdomain.UserBlocked` and
 - An organisation's block removes the user's direct grants on the organisation's repositories, cancels their pending repository invitations there, the invitations they sent there as an admin collaborator (as `CollaboratorRemoved` does, card 075), and their pending invitation to join. Afterwards, inviting them to the organisation or as a collaborator, or adding them as one, is refused (`ErrInvalid` with `orgdomain.ErrBlocked`), as is joining when any active owner has blocked them. REST's `repos/add-collaborator` answers that refusal 422 "User is blocked" (believed wording; `refusals.blocked`).
 - A user's block removes the blocked user's direct grants on the blocker's own repositories (with the invitations they sent there) and cancels the repository invitations between the two on either's own repositories. Afterwards neither can add or invite the other as a collaborator, and the blocker's repositories refuse the blocked user.
 - Either block ends the blocked user's follow of the blocker, and following it again is refused (`ErrBlocked`); `User.viewerCanFollow` reads false for a viewer the user has blocked (card 068). The blocker's own follow of the blocked user stays. Believed: GitHub's docs say a blocked user stops following you and can't follow you; for an organisation's block it is inferred.
+- Either block also takes the blocked user's stars and watches on the blocker's own repositories (an organisation's, or a user's), and refuses new ones (`ErrBlocked`; card 069); taking a star back or removing a subscription stays allowed.
 - Unblocking restores nothing. Blocks bump no `updated_at`.
 
 **For later cards** (each checks `Domain.Blocked` in its write's rule):
 
 - Follows: done in card 068 (above). Card 079's follow write answers the refusal.
-- Stars and watches (cards 069 and later): an organisation's block removes the user's stars and watches on its repositories, a user's block on the blocker's own, and refuses new ones.
+- Stars and watches: done in card 069 (above). Card 079's star and watch writes answer the refusal.
 - Milestone 2 (issues and comments) and milestone 4 (pull requests): a blocked user can't open issues or pull requests, comment, react or be assigned in the blocker's repositories (an organisation's, or a user's own), and their assignments there are removed with the block. GraphQL's `UserBlockedEvent` (an issue timeline item) belongs to milestone 2.
 - Organisation invitations with teams (card 076): `member_invited` already refuses a blocked invitee with `ErrBlocked`; the REST handler maps it to a 422, as `repos/add-collaborator` does (card 075), and a team maintainer adding a non-member (which invites them) is refused the same way. Team grants (card 070) need no rule of their own: a team's members are active members, whom an organisation can't block.
 - Not modelled: interaction limits, a block's duration (REST's `block-user` takes none), and the hiding of a blocked user's existing comments.
@@ -607,6 +631,7 @@ Settle by recording against `ghtwin-lab`. Grouped by the viewer whose recording 
 38. A repository created with an initial commit: is `pushed_at` equal to `created_at`, a moment later, or null? **Captured 2026-12-02: a moment later**, the README commit's time (1 s after `created_at` in `new-repos`, 1 to 3 s over the lab's repositories). The twin uses 2 s (`orgdomain.SetupTime`) for both kinds, and dates the commit then.
 39. ~~A fork: is its `pushed_at` the source's, its own creation time, or null, and does it start non-empty?~~ Answered (captured 2026-12-02, `forks`): the source's `pushed_at`, its own `created_at`, non-empty with the source's branches (the default only with `default_branch_only`). Still open: does it get default labels or the source's labels? (The twin gives it none, believed: card 037.)
 40. `filled_seats` in the organisation's `plan`: active members only, or also pending invitations and outside collaborators? **Captured 2026-12-01: pending invitations count** (3 members and charlie's invitation filled 4). Outside collaborators: open.
+41. Stars and watches when access goes: does a star stay (and count) when its user loses read access, or when the repository goes private; does a subscription? And does starring bump `updated_at` (believed yes), and do a creator and a user given push get subscribed automatically (none was, in `org-users`; the setting may have been off)? Record with `org-writes.sh`, which stars, watches and unwatches (card 069).
 
 ## Pull request domain
 

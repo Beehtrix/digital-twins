@@ -14,6 +14,7 @@ import (
 // lists both APIs serve of a user, and the viewer's follow relations, which
 // REST answers with a check (204 or 404) and GraphQL with a flag.
 
+// gqlUser is GraphQL's root for a user by login.
 func gqlUser(login string) string { return fmt.Sprintf("user(login: %q)", login) }
 
 // keyCols are a public key as both APIs show it to anyone: the key alone.
@@ -168,6 +169,9 @@ var missingIsNoFollow = difference{
 // none for the anonymous caller either.
 func signedInUser(v world.Viewer) bool { return v.Login != "" && !isBot(v) }
 
+// notBot leaves out the App's bot, which REST's /user/... reads refuse (it
+// isn't a user) and GraphQL's viewer reads answer for its Bot: the two say
+// nothing comparable.
 func notBot(v world.Viewer) bool { return !isBot(v) }
 
 // anyoneTwo keeps the anonymous caller and one signed-in non-member: whom a

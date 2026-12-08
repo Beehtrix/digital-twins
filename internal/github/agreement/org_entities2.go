@@ -770,10 +770,11 @@ var membershipNotFound = difference{
 // membershipRefused: REST refuses a non-member the membership of a user who
 // exists.
 var membershipRefused = difference{
-	reason: "REST refuses the membership of a user who exists to a viewer who is no member of the organisation (403, observed); GraphQL still lists the public members to them. Only for such a viewer (not the App, which has the members permission) and user.",
+	reason: "REST refuses the membership of a user who exists to a viewer who is no member of the organisation (403, observed); GraphQL still lists the public members to them. Only for such a viewer (not the App, which has the members permission) and another user: anyone may read their own (captured, card 065).",
 	reconcile: func(x situation, rest, gql *result) bool {
 		org, user, _ := strings.Cut(x.subject, "/")
-		if _, exists := x.roles(org); !exists || x.mayReadMemberships(org) || user == missingUser || rest.outcome != forbidden || gql.outcome != answered {
+		if _, exists := x.roles(org); !exists || x.mayReadMemberships(org) || user == missingUser || strings.EqualFold(user, x.viewer.Login) ||
+			rest.outcome != forbidden || gql.outcome != answered {
 			return false
 		}
 		*gql = result{outcome: forbidden, detail: gql.detail}

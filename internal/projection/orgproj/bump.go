@@ -60,6 +60,7 @@ func bumpRules() map[eventlog.Type]rule {
 	rules := orgBumpRules()
 	maps.Copy(rules, teamBumpRules())
 	maps.Copy(rules, socialBumpRules())
+	maps.Copy(rules, starBumpRules())
 	return rules
 }
 
@@ -98,7 +99,7 @@ func orgBumpRules() map[eventlog.Type]rule {
 			func(p orgdomain.RepoUnarchived) bump { return repoBump(p.Repo) }),
 		orgdomain.TypeCollaboratorAdded:             none("open: domain.md question 8"),
 		orgdomain.TypeCollaboratorPermissionChanged: none("open: domain.md question 8"),
-		orgdomain.TypeCollaboratorRemoved:           none("open: domain.md question 8"),
+		orgdomain.TypeCollaboratorRemoved:           none("open: domain.md question 8; the star it takes back bumps nothing either"),
 		// Captured (org-reads): neither the repository's nor the organisation's
 		// updated_at moved through charlie's invitation and acceptance.
 		orgdomain.TypeCollaboratorInvited:            {Bumps: bumpsNothing, Status: projection.Captured, Source: "org-reads"},
@@ -118,6 +119,20 @@ func orgBumpRules() map[eventlog.Type]rule {
 		orgdomain.TypeTokenIssued:   none("a credential, not something GitHub shows"),
 		orgdomain.TypeUserBlocked:   none("a block is the blocker's settings, not a profile; what it takes bumps nothing either (card 078)"),
 		orgdomain.TypeUserUnblocked: none("a block is the blocker's settings, not a profile (card 078)"),
+	}
+}
+
+// starBumpRules are card 069's. believed: the stargazer count is the
+// repository's own, so a star moves its updated_at (often reported of
+// GitHub, not captured: the lab has starred nothing yet, card 079). A
+// subscription isn't.
+func starBumpRules() map[eventlog.Type]rule {
+	return map[eventlog.Type]rule{
+		orgdomain.TypeRepoStarred: on("the repository", "domain.md Stars and watching (believed)",
+			func(p orgdomain.RepoStarred) bump { return repoBump(p.Repo) }),
+		orgdomain.TypeRepoUnstarred: on("the repository", "domain.md Stars and watching (believed)",
+			func(p orgdomain.RepoUnstarred) bump { return repoBump(p.Repo) }),
+		orgdomain.TypeRepoSubscriptionSet: none("the viewer's notifications, not the repository (believed)"),
 	}
 }
 

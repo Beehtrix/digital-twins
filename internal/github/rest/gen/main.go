@@ -43,6 +43,7 @@ var (
 	ErrUnlisted         = errors.New("schema reached by a served response is not in fields.txt")
 	ErrBadFieldsLine    = errors.New("fields.txt line is not `schema: a b c`")
 	ErrNullableRef      = errors.New("only a scalar or a $ref property can be marked nullable")
+	ErrMediaBranches    = errors.New("a response's anyOf isn't the default representation and the star media type's")
 )
 
 // versions are the REST API versions whose descriptions are pinned in

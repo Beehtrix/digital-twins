@@ -155,6 +155,9 @@ func TestLinkTargetsAnswer(t *testing.T) {
 		{owen, "/repos/acme/api/collaborators?per_page=2&page=2", "/repositories/29/collaborators?per_page=2&page=2"},
 		{owen, "/users/frank/repos?per_page=1&page=2", "/user/1/repos?per_page=1&page=2"},
 		{owen, "/orgs/acme/outside_collaborators?per_page=1", "/organizations/14/outside_collaborators?per_page=1"},
+		{owen, "/users/frank/starred?per_page=1", "/user/1/starred?per_page=1"},
+		{owen, "/users/frank/subscriptions?per_page=1", "/user/1/subscriptions?per_page=1"},
+		{owen, "/repos/acme/api/stargazers?per_page=1&page=2", "/repositories/29/stargazers?per_page=1&page=2"},
 	} {
 		want, got := f.get(tc.viewer, tc.named), f.get(tc.viewer, tc.byID)
 		if got.Status != want.Status || got.Raw != want.Raw {

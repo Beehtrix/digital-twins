@@ -79,6 +79,8 @@ models:
       viewerCanFollow: { resolver: true }
       publicKeys: { resolver: true }
       socialAccounts: { resolver: true }
+      starredRepositories: { resolver: true }
+      watching: { resolver: true }
   Bot:
     fields:
       avatarUrl: { resolver: true }
@@ -92,6 +94,12 @@ models:
       pullRequests: { resolver: true }
       pullRequest: { resolver: true }
       labels: { resolver: true }
+      stargazerCount: { resolver: true }
+      stargazers: { resolver: true }
+      viewerHasStarred: { resolver: true }
+      viewerSubscription: { resolver: true }
+      viewerCanSubscribe: { resolver: true }
+      watchers: { resolver: true }
   # The pull request domain (card 018). A connection, or a field that reads
   # another row (a back-pointer, a commit), is read when it is asked for: the
   # simple fields are set when the pull request is converted.

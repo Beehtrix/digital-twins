@@ -82,6 +82,7 @@ func (p UserBlocked) apply(d *Domain, _ eventlog.Event) {
 	}
 	d.blocks[blocker][user] = true
 	d.unfollowBlocker(blocker, user) // card 068
+	d.dropStars(blocker, user)
 	if o := d.orgs[blocker]; o != nil {
 		if m := o.members[user]; m != nil && m.pending {
 			delete(o.members, user)

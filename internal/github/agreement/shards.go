@@ -71,6 +71,10 @@ var shards = []shard{
 	{name: "pullparts", entities: []string{ // 7.1, 3.3
 		"repository review comments", "pull request commits", "pull request review requests", "pull request reactions",
 	}},
+	{name: "stars", entities: []string{ // 10.5, 3.1 (card 069, on a shared machine): stars and watching
+		"stargazers", "stargazer count", "user's starred repositories", "viewer's starred repositories", "viewer's star",
+		"watchers", "viewer's subscription", "user's watched repositories", "viewer's watched repositories",
+	}},
 }
 
 // shard is one test package of the suite and the entities it compares.

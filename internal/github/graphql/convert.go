@@ -52,11 +52,6 @@ func archivedAt(orgproj.Org) *string { return nil }
 // GitHub does for a repository not made from one).
 func templateRepository(orgproj.Repo) *model.Repository { return nil }
 
-// stargazerCount is a repository's stars: nothing stars a repository, so it
-// is 0, as REST's stargazers_count (internal/github/rest's repoCount;
-// TestRepositoryConstants).
-func stargazerCount(orgproj.Repo) int { return 0 }
-
 func userModel(a orgproj.Account) *model.User {
 	email := ""
 	if a.Email != nil {
@@ -223,8 +218,7 @@ func repoModel(r orgproj.Repo, viewer orgproj.Viewer) (*model.Repository, error)
 		HasDiscussionsEnabled: r.HasDiscussions, HasPullRequestsEnabled: r.HasPullRequests,
 		CreatedAt: timestamp(r.CreatedAt), UpdatedAt: timestamp(r.UpdatedAt),
 		URL: webURL + r.FullName(), ResourcePath: "/" + r.FullName(), SSHURL: sshHost + r.FullName() + ".git",
-		ViewerCanAdminister: r.CanAdminister(), StargazerCount: stargazerCount(r),
-		MergeCommitAllowed: merges.MergeCommit, SquashMergeAllowed: merges.Squash, RebaseMergeAllowed: merges.Rebase,
+		ViewerCanAdminister: r.CanAdminister(), MergeCommitAllowed: merges.MergeCommit, SquashMergeAllowed: merges.Squash, RebaseMergeAllowed: merges.Rebase,
 		ForkingAllowed: st.AllowForking, WebCommitSignoffRequired: st.WebCommitSignoffRequired,
 		PullRequestCreationPolicy: new(model.PullRequestCreationPolicy(strings.ToUpper(string(st.PullRequestCreationPolicy)))),
 		AutoMergeAllowed:          st.AllowAutoMerge, DeleteBranchOnMerge: st.DeleteBranchOnMerge, AllowUpdateBranch: st.AllowUpdateBranch,

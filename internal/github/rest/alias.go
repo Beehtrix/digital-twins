@@ -59,7 +59,7 @@ func (h *Handler) aliased(w http.ResponseWriter, r *http.Request) (path string, 
 			h.internalError(w, err)
 			return "", true
 		}
-	case "user":
+	case aliasUser:
 		a, err := h.reader.AccountByID(r.Context(), id, orgproj.KindUser)
 		if err == nil {
 			named = "/users/" + url.PathEscape(a.Login) + rest.tail
@@ -109,8 +109,11 @@ func (h *Handler) teamAlias(r *http.Request, viewer orgproj.Viewer, o orgproj.Or
 
 type aliasRest struct{ id, tail string }
 
+// aliasUser is the first segment of a user's by-ID lists.
+const aliasUser = "user"
+
 // aliasParts splits `/organizations/{id}/x`, `/repositories/{id}/x` and
-// `/user/{id}/repos`.
+// `/user/{id}/repos`, `/user/{id}/starred` and `/user/{id}/subscriptions`.
 func aliasParts(path string) (kind string, rest aliasRest, ok bool) {
 	segs := strings.SplitN(strings.TrimPrefix(path, "/"), "/", 3)
 	if len(segs) < 3 || segs[1] == "" || strings.Trim(segs[1], "0123456789") != "" {
@@ -118,8 +121,10 @@ func aliasParts(path string) (kind string, rest aliasRest, ok bool) {
 	}
 	switch segs[0] {
 	case "organizations", "repositories":
-	case "user":
-		if segs[2] != "repos" {
+	case aliasUser:
+		switch segs[2] {
+		case "repos", "starred", "subscriptions": // the user's lists (card 069's too)
+		default:
 			return "", aliasRest{}, false
 		}
 	default:

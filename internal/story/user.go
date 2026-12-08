@@ -70,3 +70,32 @@ func (u *User) Token(token string, scopes ...string) *User {
 func (u *User) Repo(name string) *Repo {
 	return newRepo(u.w, u.login, name, u.login)
 }
+
+// Star has the user star the repository "owner/name".
+func (u *User) Star(repo string) *User {
+	u.w.settle()
+	u.w.emit(u.login, orgdomain.RepoStarred{Repo: repo})
+	return u
+}
+
+// Unstar has the user take their star back.
+func (u *User) Unstar(repo string) *User {
+	u.w.settle()
+	u.w.emit(u.login, orgdomain.RepoUnstarred{Repo: repo})
+	return u
+}
+
+// Watch has the user subscribe to the repository "owner/name".
+func (u *User) Watch(repo string) *User { return u.subscription(repo, orgdomain.Subscribed) }
+
+// Ignore has the user ignore the repository "owner/name".
+func (u *User) Ignore(repo string) *User { return u.subscription(repo, orgdomain.Ignored) }
+
+// Unwatch has the user remove their subscription, watching or ignoring.
+func (u *User) Unwatch(repo string) *User { return u.subscription(repo, orgdomain.Unsubscribed) }
+
+func (u *User) subscription(repo string, state orgdomain.Subscription) *User {
+	u.w.settle()
+	u.w.emit(u.login, orgdomain.RepoSubscriptionSet{Repo: repo, State: state})
+	return u
+}

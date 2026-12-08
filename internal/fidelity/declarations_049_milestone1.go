@@ -34,6 +34,7 @@ func milestone1Declarations() []Declared {
 		small   = "organization-roles/1 sends 1 in the path, which is also mojombo's database ID (GitHub's user 1), and these steps come before GET /users first gives him, so the replay has no twin ID for it; a role 1 that doesn't exist is a 404 either way, and the 2026-03-10 run of the same steps, after him, binds"
 		first   = "mojombo (GitHub's user 1) has 66 public repositories, 62 gists, 25155 followers and 11 followings; the lab tells his profile as GET /user/1 shows it (card 067) but not those histories, which are GitHub's world outside the test org, so the twin counts 0"
 		flagged = "GitHub flagged ghtwin-charlie (docs/test-org.md): its profile 404s to everyone and its updated_at is later than the lab's; pendingMembers hides its invitation; its rate limits are lower"
+		hidden  = "GitHub hides the flagged ghtwin-charlie's stars and watches from its own lists too: sandbox-a's stargazers and subscribers 404 to charlie, though it is public and its star count and history answer (captured in both versions, card 069); the twin doesn't model a flagged account"
 		budgets = "the lab's personas spend GitHub's budgets outside the capture, so used, remaining and reset differ (docs/rate-limits.md)"
 		weak    = "GitHub marks an ETag weak when it streams the body, which depends on its servers, not the resource (docs/rate-limits.md)"
 		random  = "GET /zen's phrase, and GET /octocat's without s, is GitHub's random choice from its list; the twin draws from the same phrases with its seeded source, so the value can't match but the format is compared (docs/rest-codegen.md)"
@@ -67,6 +68,7 @@ func milestone1Declarations() []Declared {
 		{Cause: causeFlagged, Reason: flagged, Scenario: o, Steps: []int{429, 1030}, Where: "body.updated_at|header last-modified", Kind: DivOrder},
 		{Cause: causeFlagged, Reason: flagged, Scenario: o, Steps: []int{1205}, Where: "body.data.organization.pendingMembers.*"},
 		{Cause: causeFlagged, Reason: flagged, Scenario: o, Steps: []int{355, 956}, Where: strings.Join(limits, "|"), Kind: DivValue},
+		{Cause: causeFlagged, Reason: hidden, Scenario: o, Steps: []int{553, 555, 1154, 1156}},
 		{Cause: causeBudgets, Reason: budgets, Scenario: o, Steps: []int{187, 243, 299, 355, 788, 844, 900, 956}, Where: whereBudgets},
 		{Cause: causeBudgets, Reason: budgets, Scenario: o, Steps: []int{1212, 1240, 1254}, Where: "body.data.rateLimit.*"},
 		{Cause: causeWeakETag, Reason: weak, Scenario: o, Steps: []int{575, 581, 583, 586, 590, 598, 600, 601, 1176, 1182, 1184, 1187, 1191, 1199}, Where: whereETag, Kind: DivFormat},

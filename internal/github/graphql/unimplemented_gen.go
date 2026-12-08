@@ -1590,6 +1590,30 @@ func (UnimplementedRepository) PullRequests(ctx context.Context, obj *model.Repo
 	var zero *model.PullRequestConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedRepository) StargazerCount(ctx context.Context, obj *model.Repository) (int, error) {
+	var zero int
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) Stargazers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.StarOrder) (*model.StargazerConnection, error) {
+	var zero *model.StargazerConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) ViewerCanSubscribe(ctx context.Context, obj *model.Repository) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) ViewerHasStarred(ctx context.Context, obj *model.Repository) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) ViewerSubscription(ctx context.Context, obj *model.Repository) (*model.SubscriptionState, error) {
+	var zero *model.SubscriptionState
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) Watchers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int) (*model.UserConnection, error) {
+	var zero *model.UserConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedTeam) Ancestors(ctx context.Context, obj *model.Team, after *string, before *string, first *int, last *int) (*model.TeamConnection, error) {
 	var zero *model.TeamConnection
 	return zero, notImplemented(ctx)
@@ -1686,6 +1710,10 @@ func (UnimplementedUser) SocialAccounts(ctx context.Context, obj *model.User, af
 	var zero *model.SocialAccountConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedUser) StarredRepositories(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int, orderBy *model.StarOrder, ownedByViewer *bool) (*model.StarredRepositoryConnection, error) {
+	var zero *model.StarredRepositoryConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedUser) TwitterUsername(ctx context.Context, obj *model.User) (*string, error) {
 	var zero *string
 	return zero, notImplemented(ctx)
@@ -1696,6 +1724,10 @@ func (UnimplementedUser) ViewerCanFollow(ctx context.Context, obj *model.User) (
 }
 func (UnimplementedUser) ViewerIsFollowing(ctx context.Context, obj *model.User) (bool, error) {
 	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) Watching(ctx context.Context, obj *model.User, affiliations []*model.RepositoryAffiliation, after *string, before *string, first *int, hasIssuesEnabled *bool, isLocked *bool, last *int, orderBy *model.RepositoryOrder, ownerAffiliations []*model.RepositoryAffiliation, privacy *model.RepositoryPrivacy, visibility *model.RepositoryVisibility) (*model.RepositoryConnection, error) {
+	var zero *model.RepositoryConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedUser) WebsiteURL(ctx context.Context, obj *model.User) (*string, error) {

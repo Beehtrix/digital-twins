@@ -50,7 +50,7 @@ The 114 unimplemented REST operations are split exactly across 064 to 081, and t
 | [066](066-settings-fields.md) | Organisation and repository settings fields (omitted fields, `causeNested`) | 063 | to confirm changed values |
 | [067](067-users.md) | Users by ID, all users, hovercard, emails, `User` fields | 063 | to confirm profiles |
 | [068](068-follows-keys-social.md) | Follows, keys, social accounts: 14 reads, new events | 067 | to confirm non-empty |
-| [069](../ready/069-stars-and-watching.md) | Stars and watching: 10 reads, derived counts | 063 | to confirm |
+| [069](069-stars-and-watching.md) | Stars and watching: 10 reads, derived counts | 063 | to confirm |
 | [070](../done/070-teams-model-reads.md) | Teams: events, permissions through teams, 11 reads | 063 | to confirm non-empty |
 | [071](../ready/071-search-users-repos.md) | Search users and repositories | 068, 069 | no |
 | [072](../done/072-repository-create-delete.md) | First writes: create and delete repositories; the write helpers | 063 | for `2026-03-10` and the unrecorded ones |

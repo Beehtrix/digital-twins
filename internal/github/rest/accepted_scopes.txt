@@ -89,6 +89,18 @@ teams/list-pending-invitations-in-org          | admin:org, read:org, repo, user
 teams/list-repos-in-org                        | admin:org, read:org, repo, user, write:org| repo
 teams/check-permissions-for-repo-in-org        | admin:org, read:org, repo, user, write:org| repo
 teams/list-child-in-org                        | admin:org, read:org, repo, user, write:org| repo
+# Card 069: captured in org-users. The starred check was only captured as a
+# 404 (nothing is starred in the lab); its 204 is believed to send the same.
+activity/list-stargazers-for-repo              |                                          | =
+activity/get-stargazer-count-for-repo          | repo                                     | =
+activity/get-stargazer-history-for-repo        |                                          | =
+activity/list-repos-starred-by-authenticated-user |                                       | -
+activity/check-repo-is-starred-by-authenticated-user | public_repo, repo                  | =
+activity/list-repos-starred-by-user            |                                          | -
+activity/list-watchers-for-repo                |                                          | =
+activity/get-repo-subscription                 | notifications, repo                      | =
+activity/list-watched-repos-for-authenticated-user |                                      | -
+activity/list-repos-watched-by-user            |                                          | -
 pulls/list                                     |                                          | =
 pulls/get                                      | repo                                     | =
 pulls/list-files                               |                                          | -

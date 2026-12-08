@@ -1121,6 +1121,368 @@ func (s *APIOverviewSSHKeyFingerprints) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes ActivityCheckRepoIsStarredByAuthenticatedUserForbidden as json.
+func (s *ActivityCheckRepoIsStarredByAuthenticatedUserForbidden) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ActivityCheckRepoIsStarredByAuthenticatedUserForbidden from json.
+func (s *ActivityCheckRepoIsStarredByAuthenticatedUserForbidden) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ActivityCheckRepoIsStarredByAuthenticatedUserForbidden to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ActivityCheckRepoIsStarredByAuthenticatedUserForbidden(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ActivityCheckRepoIsStarredByAuthenticatedUserForbidden) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ActivityCheckRepoIsStarredByAuthenticatedUserForbidden) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ActivityCheckRepoIsStarredByAuthenticatedUserNotFound as json.
+func (s *ActivityCheckRepoIsStarredByAuthenticatedUserNotFound) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ActivityCheckRepoIsStarredByAuthenticatedUserNotFound from json.
+func (s *ActivityCheckRepoIsStarredByAuthenticatedUserNotFound) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ActivityCheckRepoIsStarredByAuthenticatedUserNotFound to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ActivityCheckRepoIsStarredByAuthenticatedUserNotFound(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ActivityCheckRepoIsStarredByAuthenticatedUserNotFound) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ActivityCheckRepoIsStarredByAuthenticatedUserNotFound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ActivityCheckRepoIsStarredByAuthenticatedUserUnauthorized as json.
+func (s *ActivityCheckRepoIsStarredByAuthenticatedUserUnauthorized) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ActivityCheckRepoIsStarredByAuthenticatedUserUnauthorized from json.
+func (s *ActivityCheckRepoIsStarredByAuthenticatedUserUnauthorized) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ActivityCheckRepoIsStarredByAuthenticatedUserUnauthorized to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ActivityCheckRepoIsStarredByAuthenticatedUserUnauthorized(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ActivityCheckRepoIsStarredByAuthenticatedUserUnauthorized) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ActivityCheckRepoIsStarredByAuthenticatedUserUnauthorized) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *ActivityGetStargazerCountForRepoOK) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *ActivityGetStargazerCountForRepoOK) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("count")
+		e.Int(s.Count)
+	}
+}
+
+var jsonFieldsNameOfActivityGetStargazerCountForRepoOK = [1]string{
+	0: "count",
+}
+
+// Decode decodes ActivityGetStargazerCountForRepoOK from json.
+func (s *ActivityGetStargazerCountForRepoOK) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ActivityGetStargazerCountForRepoOK to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "count":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Int()
+				s.Count = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"count\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode ActivityGetStargazerCountForRepoOK")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfActivityGetStargazerCountForRepoOK) {
+					name = jsonFieldsNameOfActivityGetStargazerCountForRepoOK[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ActivityGetStargazerCountForRepoOK) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ActivityGetStargazerCountForRepoOK) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ActivityListReposStarredByAuthenticatedUserForbidden as json.
+func (s *ActivityListReposStarredByAuthenticatedUserForbidden) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ActivityListReposStarredByAuthenticatedUserForbidden from json.
+func (s *ActivityListReposStarredByAuthenticatedUserForbidden) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ActivityListReposStarredByAuthenticatedUserForbidden to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ActivityListReposStarredByAuthenticatedUserForbidden(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ActivityListReposStarredByAuthenticatedUserForbidden) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ActivityListReposStarredByAuthenticatedUserForbidden) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ActivityListReposStarredByAuthenticatedUserUnauthorized as json.
+func (s *ActivityListReposStarredByAuthenticatedUserUnauthorized) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ActivityListReposStarredByAuthenticatedUserUnauthorized from json.
+func (s *ActivityListReposStarredByAuthenticatedUserUnauthorized) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ActivityListReposStarredByAuthenticatedUserUnauthorized to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ActivityListReposStarredByAuthenticatedUserUnauthorized(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ActivityListReposStarredByAuthenticatedUserUnauthorized) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ActivityListReposStarredByAuthenticatedUserUnauthorized) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ActivityListWatchedReposForAuthenticatedUserForbidden as json.
+func (s *ActivityListWatchedReposForAuthenticatedUserForbidden) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ActivityListWatchedReposForAuthenticatedUserForbidden from json.
+func (s *ActivityListWatchedReposForAuthenticatedUserForbidden) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ActivityListWatchedReposForAuthenticatedUserForbidden to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ActivityListWatchedReposForAuthenticatedUserForbidden(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ActivityListWatchedReposForAuthenticatedUserForbidden) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ActivityListWatchedReposForAuthenticatedUserForbidden) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ActivityListWatchedReposForAuthenticatedUserUnauthorized as json.
+func (s *ActivityListWatchedReposForAuthenticatedUserUnauthorized) Encode(e *jx.Encoder) {
+	unwrapped := (*BasicError)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ActivityListWatchedReposForAuthenticatedUserUnauthorized from json.
+func (s *ActivityListWatchedReposForAuthenticatedUserUnauthorized) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ActivityListWatchedReposForAuthenticatedUserUnauthorized to nil")
+	}
+	var unwrapped BasicError
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ActivityListWatchedReposForAuthenticatedUserUnauthorized(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ActivityListWatchedReposForAuthenticatedUserUnauthorized) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ActivityListWatchedReposForAuthenticatedUserUnauthorized) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes AppsListReposAccessibleToInstallationForbidden as json.
 func (s *AppsListReposAccessibleToInstallationForbidden) Encode(e *jx.Encoder) {
 	unwrapped := (*BasicError)(s)
@@ -6271,6 +6633,10 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		e.FieldStart("subscribers_count")
+		e.Int(s.SubscribersCount)
+	}
+	{
 		e.FieldStart("network_count")
 		e.Int(s.NetworkCount)
 	}
@@ -6322,107 +6688,108 @@ func (s *FullRepository) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfFullRepository = [100]string{
-	0:  "id",
-	1:  "node_id",
-	2:  "name",
-	3:  "full_name",
-	4:  "owner",
-	5:  "private",
-	6:  "html_url",
-	7:  "description",
-	8:  "fork",
-	9:  "url",
-	10: "archive_url",
-	11: "assignees_url",
-	12: "blobs_url",
-	13: "branches_url",
-	14: "collaborators_url",
-	15: "comments_url",
-	16: "commits_url",
-	17: "compare_url",
-	18: "contents_url",
-	19: "contributors_url",
-	20: "deployments_url",
-	21: "downloads_url",
-	22: "events_url",
-	23: "forks_url",
-	24: "git_commits_url",
-	25: "git_refs_url",
-	26: "git_tags_url",
-	27: "git_url",
-	28: "issue_comment_url",
-	29: "issue_events_url",
-	30: "issues_url",
-	31: "keys_url",
-	32: "labels_url",
-	33: "languages_url",
-	34: "merges_url",
-	35: "milestones_url",
-	36: "notifications_url",
-	37: "pulls_url",
-	38: "releases_url",
-	39: "ssh_url",
-	40: "stargazers_url",
-	41: "statuses_url",
-	42: "subscribers_url",
-	43: "subscription_url",
-	44: "tags_url",
-	45: "teams_url",
-	46: "trees_url",
-	47: "clone_url",
-	48: "mirror_url",
-	49: "hooks_url",
-	50: "svn_url",
-	51: "homepage",
-	52: "language",
-	53: "forks_count",
-	54: "stargazers_count",
-	55: "watchers_count",
-	56: "size",
-	57: "default_branch",
-	58: "open_issues_count",
-	59: "is_template",
-	60: "topics",
-	61: "has_issues",
-	62: "has_projects",
-	63: "has_wiki",
-	64: "has_pages",
-	65: "has_downloads",
-	66: "has_discussions",
-	67: "has_pull_requests",
-	68: "pull_request_creation_policy",
-	69: "archived",
-	70: "disabled",
-	71: "visibility",
-	72: "pushed_at",
-	73: "created_at",
-	74: "updated_at",
-	75: "permissions",
-	76: "allow_rebase_merge",
-	77: "temp_clone_token",
-	78: "allow_squash_merge",
-	79: "allow_auto_merge",
-	80: "delete_branch_on_merge",
-	81: "allow_merge_commit",
-	82: "allow_update_branch",
-	83: "use_squash_pr_title_as_default",
-	84: "squash_merge_commit_title",
-	85: "squash_merge_commit_message",
-	86: "merge_commit_title",
-	87: "merge_commit_message",
-	88: "allow_forking",
-	89: "web_commit_signoff_required",
-	90: "network_count",
-	91: "license",
-	92: "organization",
-	93: "parent",
-	94: "source",
-	95: "forks",
-	96: "open_issues",
-	97: "watchers",
-	98: "security_and_analysis",
-	99: "custom_properties",
+var jsonFieldsNameOfFullRepository = [101]string{
+	0:   "id",
+	1:   "node_id",
+	2:   "name",
+	3:   "full_name",
+	4:   "owner",
+	5:   "private",
+	6:   "html_url",
+	7:   "description",
+	8:   "fork",
+	9:   "url",
+	10:  "archive_url",
+	11:  "assignees_url",
+	12:  "blobs_url",
+	13:  "branches_url",
+	14:  "collaborators_url",
+	15:  "comments_url",
+	16:  "commits_url",
+	17:  "compare_url",
+	18:  "contents_url",
+	19:  "contributors_url",
+	20:  "deployments_url",
+	21:  "downloads_url",
+	22:  "events_url",
+	23:  "forks_url",
+	24:  "git_commits_url",
+	25:  "git_refs_url",
+	26:  "git_tags_url",
+	27:  "git_url",
+	28:  "issue_comment_url",
+	29:  "issue_events_url",
+	30:  "issues_url",
+	31:  "keys_url",
+	32:  "labels_url",
+	33:  "languages_url",
+	34:  "merges_url",
+	35:  "milestones_url",
+	36:  "notifications_url",
+	37:  "pulls_url",
+	38:  "releases_url",
+	39:  "ssh_url",
+	40:  "stargazers_url",
+	41:  "statuses_url",
+	42:  "subscribers_url",
+	43:  "subscription_url",
+	44:  "tags_url",
+	45:  "teams_url",
+	46:  "trees_url",
+	47:  "clone_url",
+	48:  "mirror_url",
+	49:  "hooks_url",
+	50:  "svn_url",
+	51:  "homepage",
+	52:  "language",
+	53:  "forks_count",
+	54:  "stargazers_count",
+	55:  "watchers_count",
+	56:  "size",
+	57:  "default_branch",
+	58:  "open_issues_count",
+	59:  "is_template",
+	60:  "topics",
+	61:  "has_issues",
+	62:  "has_projects",
+	63:  "has_wiki",
+	64:  "has_pages",
+	65:  "has_downloads",
+	66:  "has_discussions",
+	67:  "has_pull_requests",
+	68:  "pull_request_creation_policy",
+	69:  "archived",
+	70:  "disabled",
+	71:  "visibility",
+	72:  "pushed_at",
+	73:  "created_at",
+	74:  "updated_at",
+	75:  "permissions",
+	76:  "allow_rebase_merge",
+	77:  "temp_clone_token",
+	78:  "allow_squash_merge",
+	79:  "allow_auto_merge",
+	80:  "delete_branch_on_merge",
+	81:  "allow_merge_commit",
+	82:  "allow_update_branch",
+	83:  "use_squash_pr_title_as_default",
+	84:  "squash_merge_commit_title",
+	85:  "squash_merge_commit_message",
+	86:  "merge_commit_title",
+	87:  "merge_commit_message",
+	88:  "allow_forking",
+	89:  "web_commit_signoff_required",
+	90:  "subscribers_count",
+	91:  "network_count",
+	92:  "license",
+	93:  "organization",
+	94:  "parent",
+	95:  "source",
+	96:  "forks",
+	97:  "open_issues",
+	98:  "watchers",
+	99:  "security_and_analysis",
+	100: "custom_properties",
 }
 
 // Decode decodes FullRepository from json.
@@ -7471,8 +7838,20 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"web_commit_signoff_required\"")
 			}
-		case "network_count":
+		case "subscribers_count":
 			requiredBitSet[11] |= 1 << 2
+			if err := func() error {
+				v, err := d.Int()
+				s.SubscribersCount = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"subscribers_count\"")
+			}
+		case "network_count":
+			requiredBitSet[11] |= 1 << 3
 			if err := func() error {
 				v, err := d.Int()
 				s.NetworkCount = int(v)
@@ -7484,7 +7863,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"network_count\"")
 			}
 		case "license":
-			requiredBitSet[11] |= 1 << 3
+			requiredBitSet[11] |= 1 << 4
 			if err := func() error {
 				if err := s.License.Decode(d); err != nil {
 					return err
@@ -7524,7 +7903,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"source\"")
 			}
 		case "forks":
-			requiredBitSet[11] |= 1 << 7
+			requiredBitSet[12] |= 1 << 0
 			if err := func() error {
 				v, err := d.Int()
 				s.Forks = int(v)
@@ -7536,7 +7915,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"forks\"")
 			}
 		case "open_issues":
-			requiredBitSet[12] |= 1 << 0
+			requiredBitSet[12] |= 1 << 1
 			if err := func() error {
 				v, err := d.Int()
 				s.OpenIssues = int(v)
@@ -7548,7 +7927,7 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"open_issues\"")
 			}
 		case "watchers":
-			requiredBitSet[12] |= 1 << 1
+			requiredBitSet[12] |= 1 << 2
 			if err := func() error {
 				v, err := d.Int()
 				s.Watchers = int(v)
@@ -7600,8 +7979,8 @@ func (s *FullRepository) Decode(d *jx.Decoder) error {
 		0b01100101,
 		0b00000111,
 		0b00000000,
-		0b10001100,
-		0b00000011,
+		0b00011100,
+		0b00000111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -37304,6 +37683,185 @@ func (s *RepositoryPullRequestCreationPolicy) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
+func (s *RepositorySubscription) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *RepositorySubscription) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("subscribed")
+		e.Bool(s.Subscribed)
+	}
+	{
+		e.FieldStart("ignored")
+		e.Bool(s.Ignored)
+	}
+	{
+		e.FieldStart("reason")
+		s.Reason.Encode(e)
+	}
+	{
+		e.FieldStart("created_at")
+		json.EncodeDateTime(e, s.CreatedAt)
+	}
+	{
+		e.FieldStart("url")
+		e.Str(s.URL)
+	}
+	{
+		e.FieldStart("repository_url")
+		e.Str(s.RepositoryURL)
+	}
+}
+
+var jsonFieldsNameOfRepositorySubscription = [6]string{
+	0: "subscribed",
+	1: "ignored",
+	2: "reason",
+	3: "created_at",
+	4: "url",
+	5: "repository_url",
+}
+
+// Decode decodes RepositorySubscription from json.
+func (s *RepositorySubscription) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RepositorySubscription to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "subscribed":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Bool()
+				s.Subscribed = bool(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"subscribed\"")
+			}
+		case "ignored":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Bool()
+				s.Ignored = bool(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"ignored\"")
+			}
+		case "reason":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				if err := s.Reason.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"reason\"")
+			}
+		case "created_at":
+			requiredBitSet[0] |= 1 << 3
+			if err := func() error {
+				v, err := json.DecodeDateTime(d)
+				s.CreatedAt = v
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"created_at\"")
+			}
+		case "url":
+			requiredBitSet[0] |= 1 << 4
+			if err := func() error {
+				v, err := d.Str()
+				s.URL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"url\"")
+			}
+		case "repository_url":
+			requiredBitSet[0] |= 1 << 5
+			if err := func() error {
+				v, err := d.Str()
+				s.RepositoryURL = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"repository_url\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode RepositorySubscription")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00111111,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfRepositorySubscription) {
+					name = jsonFieldsNameOfRepositorySubscription[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *RepositorySubscription) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RepositorySubscription) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
 func (s *ReviewComment) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -40318,6 +40876,148 @@ func (s *SocialAccount) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *SocialAccount) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *StargazerHistory) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *StargazerHistory) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("days")
+		e.ArrStart()
+		for _, elem := range s.Days {
+			e.Int(elem)
+		}
+		e.ArrEnd()
+	}
+	{
+		e.FieldStart("total")
+		e.Int(s.Total)
+	}
+	{
+		e.FieldStart("week")
+		e.Int(s.Week)
+	}
+}
+
+var jsonFieldsNameOfStargazerHistory = [3]string{
+	0: "days",
+	1: "total",
+	2: "week",
+}
+
+// Decode decodes StargazerHistory from json.
+func (s *StargazerHistory) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode StargazerHistory to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "days":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				s.Days = make([]int, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem int
+					v, err := d.Int()
+					elem = int(v)
+					if err != nil {
+						return err
+					}
+					s.Days = append(s.Days, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"days\"")
+			}
+		case "total":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Int()
+				s.Total = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"total\"")
+			}
+		case "week":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				v, err := d.Int()
+				s.Week = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"week\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode StargazerHistory")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000111,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfStargazerHistory) {
+					name = jsonFieldsNameOfStargazerHistory[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *StargazerHistory) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *StargazerHistory) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

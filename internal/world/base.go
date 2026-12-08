@@ -159,11 +159,20 @@ func Base() *story.World {
 	w.At(date(time.April, 15, 9, 0))
 	issueTokens(w, reader)
 	tellPulls(w)
+	tellAccounts(w, acme)
+	return w
+}
+
+// tellAccounts tells what came after the pulls, in the order the cards added
+// it, each after the last so the IDs before stay put: two-factor states,
+// profiles, teams (card 070), follows, keys and social accounts (card 068),
+// and stars and watches (card 069).
+func tellAccounts(w *story.World, acme *story.Org) {
 	tellTwoFactor(w)
 	tellProfiles(w)
 	tellTeams(acme)
 	tellSocial(w)
-	return w
+	tellStars(w)
 }
 
 // tellProfiles gives some users the rest of a profile and email addresses
@@ -189,7 +198,7 @@ func tellProfiles(w *story.World) {
 	w.Do(Frank, orgdomain.UserEmailSet{Login: Frank, Email: "frank@old.test"})
 }
 
-// tellTeams makes acme's teams (card 070), told after everything else (the
+// tellTeams makes acme's teams (card 070), told after everything but the stars (the
 // profiles included) so the IDs before stay put. Owen creates each, so he
 // maintains each.
 //
@@ -210,6 +219,38 @@ func tellTeams(acme *story.Org) {
 		Member(Mia).Repo(RepoBilling, orgdomain.Triage)
 	acme.Team("Security").NotificationsOff().
 		Maintainer(Mia).Repo(RepoOps, orgdomain.Read)
+}
+
+// tellStars has people star and watch acme's and frank's repositories, told
+// last so the IDs of everything before stay put (card 069). Erin, who
+// belongs to nothing, stars both public repositories; alice stars the
+// private acme/ops too, which only acme's members see in her list; dana
+// stars acme/api and takes it back. Alice and dave watch, and bob ignores
+// acme/api, which is no watch. Nobody is subscribed automatically
+// (captured: the lab's personas watched nothing, docs/domain.md). A star
+// touches its repository's updated_at, so acme's are starred last-first in
+// the order they were last updated before: api, ops, billing.
+func tellStars(w *story.World) {
+	w.Wait(time.Hour)
+	star := func(login, repo string) { w.Do(login, orgdomain.RepoStarred{Repo: repo}) }
+	for _, login := range []string{Alice, Bob, Erin, Frank, Dana} {
+		star(login, Org+"/api")
+	}
+	w.Do(Dana, orgdomain.RepoUnstarred{Repo: Org + "/api"})
+	star(Alice, Org+"/ops")
+	star(Dave, Org+"/billing")
+	star(Erin, Frank+"/dotfiles")
+	star(Alice, Frank+"/dotfiles")
+	for _, s := range []struct {
+		login, repo string
+		state       orgdomain.Subscription
+	}{
+		{Alice, Org + "/api", orgdomain.Subscribed}, {Alice, Org + "/ops", orgdomain.Subscribed},
+		{Bob, Org + "/api", orgdomain.Ignored}, {Dave, Org + "/billing", orgdomain.Subscribed},
+		{Frank, Frank + "/dotfiles", orgdomain.Subscribed},
+	} {
+		w.Do(s.login, orgdomain.RepoSubscriptionSet{Repo: s.repo, State: s.state})
+	}
 }
 
 // tellTwoFactor sets everyone's two-factor authentication. Acme requires it,
