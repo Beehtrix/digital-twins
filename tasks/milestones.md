@@ -20,21 +20,21 @@ Later, not planned yet: Actions, packages, checks, webhooks, Copilot data, the B
 
 These cards serve every milestone:
 
-| Card                                        | What                                            |
-| ------------------------------------------- | ----------------------------------------------- |
+| Card                                        | What                                             |
+| ------------------------------------------- | ------------------------------------------------ |
 | [046](ready/046-test-org-personas.md)       | The writer App (Jack, by hand); personas on hold |
-| [047](done/047-domain-scopes.md)            | Domain scopes and what 100% means               |
-| [048](ready/048-capture-as-apps.md)         | Capturing as the Apps and the new personas      |
-| [052](done/052-writes-decision.md)          | The twin takes writes                           |
-| [053](done/053-replay-sends-writes.md)      | The replay sends writes                         |
-| [054](done/054-cache-codegen.md)            | Skip codegen when nothing changed               |
-| [055](done/055-faster-agreement-suite.md)   | A faster agreement suite                        |
-| [057](done/057-agreement-mutation-gate.md)  | Agreement meters and a mutation gate            |
-| [058](done/058-agreement-free-wins.md)      | Agreement waste and the step-actor sample       |
-| [059](done/059-agreement-process-shards.md) | Agreement in several processes                  |
-| [060](done/060-verified-read-traces.md)     | Verified read traces for change steps           |
-| [061](done/061-agreement-coverage-gaps.md)  | Agreement coverage gaps                         |
-| [062](done/062-faster-check-loop.md)        | The rest of the check loop                      |
+| [047](done/047-domain-scopes.md)            | Domain scopes and what 100% means                |
+| [048](ready/048-capture-as-apps.md)         | Capturing as the Apps and the new personas       |
+| [052](done/052-writes-decision.md)          | The twin takes writes                            |
+| [053](done/053-replay-sends-writes.md)      | The replay sends writes                          |
+| [054](done/054-cache-codegen.md)            | Skip codegen when nothing changed                |
+| [055](done/055-faster-agreement-suite.md)   | A faster agreement suite                         |
+| [057](done/057-agreement-mutation-gate.md)  | Agreement meters and a mutation gate             |
+| [058](done/058-agreement-free-wins.md)      | Agreement waste and the step-actor sample        |
+| [059](done/059-agreement-process-shards.md) | Agreement in several processes                   |
+| [060](done/060-verified-read-traces.md)     | Verified read traces for change steps            |
+| [061](done/061-agreement-coverage-gaps.md)  | Agreement coverage gaps                          |
+| [062](done/062-faster-check-loop.md)        | The rest of the check loop                       |
 
 ## Where the work happens
 
