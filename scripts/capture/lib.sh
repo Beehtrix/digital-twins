@@ -10,6 +10,7 @@
 #   last [jq args...] <filter>           # read the last response body with jq
 #   expect <status>...                   # fail unless the last status is one of these
 #   note <text>                          # a step marker, saved in order
+#   lab_id <persona|org:login> <id>      # an account's GitHub ID (the twin's in a dry run)
 #
 # Call rest and gql directly, not in $(...): they keep state (the sequence
 # number, cached tokens) that a subshell would lose. Read results with last.
@@ -40,6 +41,44 @@ set -euo pipefail
 _CAPTURE_LIB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 CAPTURE_ROOT=${CAPTURE_ROOT:-$_CAPTURE_LIB/../../captures}
 API=https://api.github.com
+
+# Dry run (card 087): with CAPTURE_TWIN set (scripts/capture/dry-run.sh sets
+# it), every request goes to a twin on this machine's loopback instead of
+# GitHub. Persona tokens are the dry run's own (gho_dry_<persona>, issued by
+# dry-run.sh), the Apps sign their JWTs with keys from CAPTURE_TWIN_KEYS (the
+# twin's fixtures, never 1Password), `gh` is a function that sends gh to the
+# twin (so a script's own gh calls, its precondition and undo, go there too),
+# `op` refuses, a pause under 30 s returns at once, and HTTPS goes to a closed port, so
+# nothing reaches GitHub even by mistake.
+if [ -n "${CAPTURE_TWIN:-}" ]; then
+  [[ $CAPTURE_TWIN =~ ^http://127\.0\.0\.1:[0-9]+$ ]] || {
+    echo "CAPTURE_TWIN must be http://127.0.0.1:<port> (a twin on loopback), not $CAPTURE_TWIN" >&2
+    exit 1
+  }
+  API=$CAPTURE_TWIN
+  unset GITHUB_TOKEN GH_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN
+  export HTTPS_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 all_proxy=http://127.0.0.1:9
+  export NO_PROXY=127.0.0.1 no_proxy=127.0.0.1
+  _CAPTURE_GH=${CAPTURE_GH:-$(command -v gh)}
+  _CAPTURE_GH_HOME=$(mktemp -d)
+  # gh <args>: the persona is GH_CONFIG_DIR's last part (gh_as sets it), as
+  # the real gh's per-persona config directories are named.
+  gh() {
+    local p=${GH_CONFIG_DIR:-}
+    p=${p##*/}
+    env -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN \
+      GH_HOST=github.localhost GH_TOKEN="gho_dry_${p:-none}" GH_CONFIG_DIR="$_CAPTURE_GH_HOME" \
+      HTTP_PROXY="$CAPTURE_TWIN" http_proxy="$CAPTURE_TWIN" NO_PROXY= no_proxy= \
+      GH_NO_UPDATE_NOTIFIER=1 GH_PROMPT_DISABLED=1 "$_CAPTURE_GH" "$@"
+  }
+  op() {
+    echo "op: not used in a dry run" >&2
+    return 1
+  }
+  # A pause returns at once; a wait of 30 s or more is kept, as it waits out a
+  # limit (search's 30 a minute) the twin enforces on its wall clock too.
+  sleep() { [ "${1%%.*}" -lt 30 ] || command sleep "$@"; }
+fi
 API_VERSION=${API_VERSION-2022-11-28}
 USER_AGENT=ghtwin-capture
 declare -A _TOKENS=()
@@ -65,7 +104,7 @@ _capture_cleanup() {
       curl -sS -K - -X DELETE -H "Accept: application/vnd.github+json" -H "User-Agent: $USER_AGENT" \
         -o /dev/null -w "$p installation token revoked: %{http_code}\n" "$API/installation/token" >&2 || true
   done
-  rm -rf "${CAPTURE_TMP:-}"
+  rm -rf "${CAPTURE_TMP:-}" "${_CAPTURE_GH_HOME:-}"
 }
 
 _b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
@@ -73,10 +112,33 @@ _b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 # _app_ref <reader|writer> <field>: a field of the App's 1Password item.
 _app_ref() {
   local item=ghtwin-app-$1
+  if [ -n "${CAPTURE_TWIN:-}" ]; then
+    _twin_app_ref "$@"
+    return
+  fi
   op read "op://ghtwin/$item/$2" 2>/dev/null || {
     echo "cannot read op://ghtwin/$item/$2: the item may not exist yet (card 046 creates ghtwin-app-writer), or 1Password is locked" >&2
     return 1
   }
+}
+
+# _twin_app_ref <reader|writer> <field>: in a dry run, the App's client ID
+# (which a JWT may name as its issuer), its key (CAPTURE_TWIN_KEYS/<slug>.pem)
+# and its installation on ghtwin-lab, asked of the twin with a JWT.
+_twin_app_ref() {
+  local slug=ghtwin-app-$1
+  case $2 in
+  app-id) sed -n 's/^client_id=//p' "$CAPTURE_TWIN_KEYS/$slug.env" ;;
+  private-key.pem) cat "$CAPTURE_TWIN_KEYS/$slug.pem" ;;
+  installation-id)
+    local jwt
+    jwt=$(_app_jwt "$1") || return 1
+    printf 'header = "Authorization: Bearer %s"\n' "$jwt" |
+      curl -sS -K - -H "Accept: application/vnd.github+json" "$API/app/installations" |
+      jq -er '.[] | select(.account.login == "ghtwin-lab") | .id'
+    ;;
+  *) return 1 ;;
+  esac
 }
 
 # _app_jwt <reader|writer>: print an App JWT (valid 9 minutes).
@@ -133,9 +195,25 @@ _load_token() { # <persona>
     return
     ;;
   esac
+  if [ -z "${_TOKENS[$1]:-}" ] && [ -n "${CAPTURE_TWIN:-}" ]; then
+    _TOKENS[$1]=gho_dry_$1
+  fi
   if [ -z "${_TOKENS[$1]:-}" ]; then
     _TOKENS[$1]=$(GH_CONFIG_DIR="$HOME/.config/gh-ghtwin/$1" gh auth token)
   fi
+}
+
+# lab_id <persona|org:login> <github-id>: an account's ID, as GitHub gave it,
+# or in a dry run the twin's (whose IDs come from its own sequence). Not saved.
+lab_id() {
+  if [ -z "${CAPTURE_TWIN:-}" ]; then
+    echo "$2"
+    return
+  fi
+  case $1 in
+  org:*) printf 'header = "Authorization: Bearer gho_dry_admin"\n' | curl -sSf -K - "$API/orgs/${1#org:}" | jq -er .id ;;
+  *) printf 'header = "Authorization: Bearer gho_dry_%s"\n' "$1" | curl -sSf -K - "$API/user" | jq -er .id ;;
+  esac
 }
 
 last() { # [jq args...] <filter>

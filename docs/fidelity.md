@@ -21,6 +21,7 @@ flowchart LR
     mise run fidelity                         # the report; fails on anything unexplained or stale
     go run ./cmd/fidelity diff SCENARIO       # every divergence of a scenario, explained or not
     go run ./cmd/fidelity diff SCENARIO STEP  # one step's, with the twin's body
+    go run ./cmd/fidelity coverage [DIR...]   # milestone 1's operations not recorded in both versions, and which the captures in DIR call
     go run ./cmd/fidelity record              # rewrite the recordings that changed (part of mise run gen)
 
 `go test ./internal/fidelity/` does the same as `mise run fidelity` (`TestReplay`, about 2 s) and checks that every recording is what its capture normalises to now (`TestRecordingsAreFresh`). So `mise run check` fails on an unexplained divergence.

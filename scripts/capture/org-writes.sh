@@ -4,15 +4,25 @@
 # (the second pass restores what the first changed) and then through GraphQL:
 #
 #   - organisation membership: a member's role changed and restored, public
-#     membership set and removed, and the refusals of invitations (NOT charlie's
-#     invitation lifecycle: GitHub allows 50 invitation-type changes per org per
-#     24 hours, role changes included, and it ran out on 2026-12-03);
+#     membership set and removed, and the refusals of invitations and member
+#     removals (the invitation lifecycle is org-lifecycle.sh's: GitHub allows
+#     50 invitation-type changes per org per 24 hours, role changes included,
+#     and it ran out on 2026-12-03);
+#   - the organisation's description and location edited, then restored;
 #   - a repository of its own (cap-w-<run>-<n>): created, read as each viewer,
 #     updated (settings, archived, visibility), topics, collaborators and
-#     invitations (bravo added directly, charlie invited and declining or
-#     cancelled), watched, starred, then deleted;
+#     invitations (bravo added directly, charlie invited and declining,
+#     invited and cancelled, invited and accepting, then removed as an
+#     outside collaborator), watched, starred, then deleted; and one in
+#     admin's own account (cap-u-<run>-<n>), created and deleted;
 #   - a team and a child team, with a member and a repository, then deleted;
-#   - alpha following bravo.
+#   - alpha following bravo; blocks; alpha's profile, keys and social account.
+#
+# 4 invitation-type changes (alpha made an owner and back, per pass), 6 if
+# removing charlie as an outside collaborator cancels his org invitation (he
+# is then invited again). Tokens: docs/test-org.md "Runbook" (alpha needs
+# admin:public_key, admin:ssh_signing_key, user and write:org; bravo user).
+# Dry-run it first: scripts/capture/dry-run.sh (card 087).
 #
 # Only the owner and members of ghtwin-lab are touched; nothing that exists
 # before the run is deleted. An EXIT trap undoes anything left (it uses gh
@@ -27,9 +37,11 @@ here=$(dirname "$0")
 RUN=$(date -u +%Y%m%dT%H%M%SZ)
 capture_start "$RUN-org-writes"
 O=ghtwin-lab
-CHARLIE_ID=362330955
-THROWAWAY=() # repositories to delete on the way out
-TEAMS=()     # team slugs to delete on the way out
+CHARLIE_ID=$(lab_id charlie 362330955)
+ALPHA_ID=$(lab_id alpha 362317378)
+THROWAWAY=()      # repositories to delete on the way out
+USER_THROWAWAY=() # owner/name of repositories made in a user's account
+TEAMS=()          # team slugs to delete on the way out
 
 gh_as() { GH_CONFIG_DIR="$HOME/.config/gh-ghtwin/$1" gh "${@:2}"; }
 
@@ -37,7 +49,9 @@ undo() {
   set +e
   local r t id
   for r in ${THROWAWAY[@]+"${THROWAWAY[@]}"}; do gh_as admin api -X DELETE "/repos/$O/$r" >/dev/null 2>&1; done
+  for r in ${USER_THROWAWAY[@]+"${USER_THROWAWAY[@]}"}; do gh_as "${r%%:*}" api -X DELETE "/repos/${r#*:}" >/dev/null 2>&1; done
   for t in ${TEAMS[@]+"${TEAMS[@]}"}; do gh_as admin api -X DELETE "/orgs/$O/teams/$t" >/dev/null 2>&1; done
+  [ -z "${ORG_PROFILE:-}" ] || gh_as admin api -X PATCH "/orgs/$O" --input - <<<"$ORG_PROFILE" >/dev/null 2>&1
   gh_as admin api -X PUT "/orgs/$O/memberships/ghtwin-alpha" -f role=member >/dev/null 2>&1
   gh_as alpha api -X DELETE "/orgs/$O/public_members/ghtwin-alpha" >/dev/null 2>&1
   gh_as alpha api -X DELETE "/user/following/ghtwin-bravo" >/dev/null 2>&1
@@ -65,6 +79,10 @@ precondition() {
   gh_as admin api "/orgs/$O/invitations" --jq '.[].login' | grep -qx ghtwin-charlie || { echo "charlie has no pending invitation: restore it first" >&2; exit 1; }
 }
 precondition
+# The org's profile, restored after orgs/update (by the pass and the undo).
+# GitHub's PATCH takes "" for a field to clear; believed to read back as
+# null, as it was (a recording will say).
+ORG_PROFILE=$(gh_as admin api "/orgs/$O" --jq '{description: (.description // ""), location: (.location // "")}')
 
 pause() { sleep 1.3; }
 
@@ -116,6 +134,17 @@ repo_pass() { # <n>: a repository's life
   done
   rest admin GET "/orgs/$O/repos?type=private&per_page=100"
   rest alpha GET "/users/ghtwin-admin/repos"
+  note "REST $API_VERSION: a repository in the owner's own account: created, read, a duplicate and no credentials refused, deleted"
+  local U="cap-u-${RUN,,}-$1"
+  USER_THROWAWAY+=("admin:ghtwin-admin/$U")
+  arest POST /user/repos "$(jq -nc --arg n "$U" '{name: $n}')"; expect 401
+  pause; rest admin POST /user/repos "$(jq -nc --arg n "$U" '{name: $n, private: true, description: "Capture repository.", auto_init: true}')"; must 201
+  pause; rest admin POST /user/repos "$(jq -nc --arg n "$U" '{name: $n}')"; expect 422
+  rest admin POST /user/repos '{"name":""}'; expect 422
+  sleep 3
+  rest admin GET "/repos/ghtwin-admin/$U"
+  rest alpha GET "/repos/ghtwin-admin/$U"
+  pause; rest admin DELETE "/repos/ghtwin-admin/$U"; expect 204
 
   note "REST $API_VERSION: update settings: a read member is refused, the owner changes the description, homepage and features"
   pause; rest alpha PATCH "/repos/$O/$R" '{"description":"Not allowed."}'; expect 403 404
@@ -179,10 +208,30 @@ repo_pass() { # <n>: a repository's life
     rest admin GET "/repos/$O/$R/invitations"
     rest admin DELETE "/repos/$O/$R/invitations/$inv"; expect 404
     rest admin GET "/orgs/$O/outside_collaborators"
+    note "REST $API_VERSION: charlie invited again, accepts (an outside collaborator), then the owner removes him from the org's repositories"
+    pause; rest admin PUT "/repos/$O/$R/collaborators/ghtwin-charlie" '{"permission":"pull"}'; expect 201
+    inv=$(last -r .id)
+    pause; rest alpha PATCH "/user/repository_invitations/$inv"; expect 404 403
+    pause; rest charlie PATCH "/user/repository_invitations/$inv"; expect 204
+    rest charlie GET "/user/repository_invitations"
+    rest charlie GET "/repos/$O/$R"
+    rest admin GET "/repos/$O/$R/collaborators/ghtwin-charlie/permission"
+    rest admin GET "/orgs/$O/outside_collaborators"
+    pause; rest charlie PATCH "/user/repository_invitations/$inv"; expect 404
+    pause; rest alpha DELETE "/orgs/$O/outside_collaborators/ghtwin-charlie"; expect 403 404
+    pause; rest admin DELETE "/orgs/$O/outside_collaborators/ghtwin-charlie"; expect 204
+    rest admin GET "/orgs/$O/outside_collaborators"
+    rest charlie GET "/repos/$O/$R"
+    # Believed: removing an outside collaborator leaves his org invitation.
+    rest admin GET "/orgs/$O/invitations"
+    if ! last -r '.[].login' | grep -qx ghtwin-charlie; then
+      note "REST $API_VERSION: the removal cancelled charlie's org invitation: invited again (1 invitation-type change)"
+      pause; rest admin POST "/orgs/$O/invitations" "{\"invitee_id\":$CHARLIE_ID,\"role\":\"direct_member\"}"; must 201
+    fi
   fi
   rest admin PUT "/repos/$O/$R/collaborators/nobody-ghtwin-404" '{"permission":"pull"}'; expect 404 422
   rest alpha DELETE "/orgs/$O/outside_collaborators/ghtwin-charlie"; expect 403 404
-  rest admin DELETE "/orgs/$O/outside_collaborators/ghtwin-charlie"; expect 404
+  rest admin DELETE "/orgs/$O/outside_collaborators/ghtwin-charlie"; expect 204 404
   rest alpha PUT "/orgs/$O/outside_collaborators/ghtwin-charlie"; expect 403 404
 
   note "REST $API_VERSION: watching, starring and following"
@@ -225,7 +274,7 @@ team_pass() { # <n>
   THROWAWAY+=("$R"); TEAMS+=("$C" "$T")
   note "REST $API_VERSION: teams: create (a member is refused), a child team, a member and a repository"
   TEAMS+=("$T-alpha") # GitHub let a member create one (2026-12-03)
-  pause; rest alpha POST "/orgs/$O/teams" "$(jq -nc --arg n "$T-alpha" '{name: $n}')"; expect 403 404
+  pause; rest alpha POST "/orgs/$O/teams" "$(jq -nc --arg n "$T-alpha" '{name: $n}')"; expect 201 403 404
   pause; rest admin POST "/orgs/$O/teams" "$(jq -nc --arg n "$T" '{name: $n, description: "Capture team.", privacy: "closed"}')"; must 201
   local tid; tid=$(last -r .id)
   rest admin POST "/orgs/$O/teams" "$(jq -nc --arg n "$T" '{name: $n}')"; expect 422
@@ -299,19 +348,33 @@ member_pass() { # <n>
   arest GET "/orgs/$O/public_members"
   pause; rest alpha DELETE "/orgs/$O/public_members/ghtwin-alpha"; expect 204
   rest alpha PATCH "/user/memberships/orgs/$O" '{"state":"active"}'; expect 200 403 422
-  rest charlie PATCH "/user/memberships/orgs/$O" '{"state":"active"}'; expect 200 403 404 422
+  # charlie accepting his own invitation is org-lifecycle.sh's: if GitHub let
+  # the flagged account accept, he would be a member for the rest of the run.
   rest charlie GET "/user/memberships/orgs/$O"
   rest bravo PATCH "/user/memberships/orgs/$O" '{"state":"bogus"}'; expect 422
   note "REST $API_VERSION: invitations: only the refusals. Cancelling and re-making charlie's invitation hit GitHub's 'Over invitation rate limit' on 2026-12-03, so the lifecycle waits for the delta and outsider personas"
   rest admin GET "/orgs/$O/invitations"
   pause; rest alpha DELETE "/orgs/$O/memberships/ghtwin-charlie"; expect 403 404
   pause; rest alpha POST "/orgs/$O/invitations" "{\"invitee_id\":$CHARLIE_ID}"; expect 403
-  rest admin POST "/orgs/$O/invitations" '{"invitee_id":362317378}'; expect 422
+  rest admin POST "/orgs/$O/invitations" "{\"invitee_id\":$ALPHA_ID}"; expect 422
   rest admin POST "/orgs/$O/invitations" '{}'; expect 422
-  rest admin POST "/orgs/$O/invitations" '{"invitee_id":362317378,"role":"bogus"}'; expect 422
+  rest admin POST "/orgs/$O/invitations" "{\"invitee_id\":$ALPHA_ID,\"role\":\"bogus\"}"; expect 422
   rest alpha DELETE "/orgs/$O/invitations/1"; expect 403 404
   rest admin DELETE "/orgs/$O/invitations/1"; expect 404
   rest admin GET "/orgs/$O/invitations/1/teams"; expect 404
+  note "REST $API_VERSION: removing a member: only the refusals (a removal needs an invitation back: org-lifecycle.sh)"
+  pause; rest charlie DELETE "/orgs/$O/members/ghtwin-bravo"; expect 403 404
+  pause; rest alpha DELETE "/orgs/$O/members/nobody-ghtwin-404"; expect 403 404
+  pause; rest admin DELETE "/orgs/$O/members/nobody-ghtwin-404"; expect 404
+  note "REST $API_VERSION: the organisation's profile: a member is refused, the owner edits the description and location, a bad setting is refused, then it is restored"
+  pause; rest alpha PATCH "/orgs/$O" '{"description":"Not allowed."}'; expect 403 404
+  arest PATCH "/orgs/$O" '{"description":"Not allowed."}'; expect 401
+  pause; rest admin PATCH "/orgs/$O" '{"description":"Capture, edited.","location":"Capture"}'; expect 200
+  rest alpha GET "/orgs/$O"
+  rest admin PATCH "/orgs/$O" '{"default_repository_permission":"bogus"}'; expect 422
+  rest admin PATCH "/orgs/$O" '{}'; expect 200 422
+  pause; rest admin PATCH "/orgs/$O" "$ORG_PROFILE"; expect 200
+  rest admin GET "/orgs/$O"
   gql admin "query Pending { organization(login: \"$O\") { pendingMembers(first: 5) { totalCount nodes { login } } membersWithRole(first: 10) { totalCount } } }"
 }
 
@@ -353,30 +416,36 @@ block_pass() { # <n>
 # EXIT trap), the visibility of her primary address, no new key, social
 # account or status. Keys need alpha's token to have admin:public_key and
 # admin:ssh_signing_key (gh auth refresh -s
-# admin:public_key,admin:ssh_signing_key,user); without them every key write
-# is a 404. charlie's reads of alpha's status are FLAGGED: charlie is a
+# admin:public_key,admin:ssh_signing_key,user,write:org); without them every
+# key write is a 404. charlie's reads of alpha's status are FLAGGED: charlie is a
 # pending invitee, not a member, so an organisation-limited status must be
 # hidden from him; check the recording says so before using it as evidence.
 # NOT YET RUN (card 080 was written on a machine without the test org).
-ALPHA_PROFILE=$(gh_as alpha api /user --jq '{name, blog, company, location, bio, hireable, twitter_username}')
+# Only the fields the pass changes are put back: a string field can't be put
+# back to null (PATCH takes a string; "" is believed to read back as ""), and
+# hireable, never set, reads null, which no PATCH restores, so it isn't sent.
+ALPHA_PROFILE=$(gh_as alpha api /user --jq '{bio: (.bio // ""), blog: (.blog // ""), twitter_username}')
 ALPHA_VISIBILITY=$(gh_as alpha api /user/emails --jq '.[] | select(.primary) | .visibility // "private"')
 KEYDIR=$(mktemp -d)
 ssh-keygen -q -t ed25519 -N '' -C ghtwin-capture -f "$KEYDIR/k"
 CAPTURE_KEY=$(cut -d' ' -f1,2 "$KEYDIR/k.pub")
 rm -rf "$KEYDIR"
+# Each step may fail harmlessly (the social account is already gone, say), so
+# none stops the run; the profile's is checked.
 restore_profile() {
-  gh_as alpha api -X PATCH /user --input - <<<"$ALPHA_PROFILE" >/dev/null 2>&1
-  gh_as alpha api -X PATCH /user/email/visibility -f visibility="$ALPHA_VISIBILITY" >/dev/null 2>&1
-  gh_as alpha api -X DELETE /user/social_accounts --input - <<<'{"account_urls":["https://bsky.app/profile/ghtwin-alpha.test"]}' >/dev/null 2>&1
-  gh_as alpha api graphql -f query='mutation { changeUserStatus(input: {}) { status { message } } }' >/dev/null 2>&1
+  gh_as alpha api -X PATCH /user --input - <<<"$ALPHA_PROFILE" >/dev/null 2>&1 ||
+    echo "could not restore alpha's profile: restore it by hand to $ALPHA_PROFILE" >&2
+  gh_as alpha api -X PATCH /user/email/visibility -f visibility="$ALPHA_VISIBILITY" >/dev/null 2>&1 || true
+  gh_as alpha api -X DELETE /user/social_accounts --input - <<<'{"account_urls":["https://bsky.app/profile/ghtwin-alpha.test"]}' >/dev/null 2>&1 || true
+  gh_as alpha api graphql -f query='mutation { changeUserStatus(input: {}) { status { message } } }' >/dev/null 2>&1 || true
 }
 profile_pass() { # <n>
   note "REST $API_VERSION: profile writes: alpha's profile changed and restored, her primary address's visibility flipped and restored, a key and a signing key added and deleted, a social account linked and unlinked"
-  pause; rest alpha PATCH /user '{"bio":"Capture, edited.","blog":"https://example.com/alpha","hireable":true,"twitter_username":null}'; expect 200
+  pause; rest alpha PATCH /user '{"bio":"Capture, edited.","blog":"https://example.com/alpha","twitter_username":null}'; expect 200
   rest alpha GET /user
   rest bravo GET /users/ghtwin-alpha
   pause; rest alpha PATCH /user '{"email":"nobody-ghtwin@example.com"}'; expect 422
-  pause; rest alpha PATCH /user '{"hireable":"yes"}'; expect 422
+  pause; rest alpha PATCH /user '{"bio":5}'; expect 422 200
   arest PATCH /user '{"bio":"No."}'
   pause; rest alpha PATCH /user/email/visibility '{"visibility":"public"}'; expect 200
   pause; rest alpha PATCH /user/email/visibility '{"visibility":"private"}'; expect 200

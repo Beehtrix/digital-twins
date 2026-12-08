@@ -53,7 +53,8 @@ reads_anon() { # <n>: 1 for the first version's, 2 for the second's
 # An invitation id and an App-free user id to read by.
 rest admin GET "/orgs/$O/invitations"
 INV=$(last -r '.[0].id // 1')
-ALPHA_ID=362317378
+ALPHA_ID=$(lab_id alpha 362317378)
+ORG_DBID=$(lab_id org:ghtwin-lab 362307611)
 
 reads_org() { # <viewer>
   local p=$1
@@ -116,7 +117,7 @@ reads_users() { # <viewer>
   done
   rest "$p" GET "/users/ghtwin-alpha/following/ghtwin-bravo"
   rest "$p" GET "/users/ghtwin-alpha/following/ghtwin-admin"
-  rest "$p" GET "/users/ghtwin-alpha/hovercard?subject_type=organization&subject_id=362307611"
+  rest "$p" GET "/users/ghtwin-alpha/hovercard?subject_type=organization&subject_id=$ORG_DBID"
   rest "$p" GET "/search/users?q=ghtwin+in:login"
   rest "$p" GET "/search/users?q=ghtwin-alpha"
   rest "$p" GET "/search/repositories?q=org:$O"

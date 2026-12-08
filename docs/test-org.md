@@ -168,7 +168,36 @@ These were observed during setup. They aren't recordings yet, so they count as "
 - `ghtwin-alpha` is an **owner** (`role: admin`), not a plain member. Restore with `PUT /orgs/ghtwin-lab/memberships/ghtwin-alpha` `{"role":"member"}` as `ghtwin-admin`.
 - `ghtwin-charlie` has **no pending invitation** (its invitation was cancelled and the re-invite was refused as "Over invitation rate limit"). Restore with `POST /orgs/ghtwin-lab/invitations` `{"invitee_id": 362330955, "role": "direct_member"}` as `ghtwin-admin`. It is a clean non-member until then, so reads of it recorded in the meantime (none: `org-users` ran before) would differ from the lab.
 
-Both calls answer 403 or 422 until the limit clears (the window is rolling: about 24 hours after the first of the day's changes, 2026-12-03 14:15Z). Nothing else was left: the throwaway repositories and teams the runs made were deleted, `alpha` has no public membership, and no member follows or stars anything. The `org-users` capture (13:16Z to 13:27Z) ran before any of this and saw the org as the tables above describe it.
+Both calls answer 403 or 422 until the limit clears (the window is rolling: about 24 hours after the first of the day's changes, 2026-12-03 14:15Z). Nothing else was left: the throwaway repositories and teams the runs made were deleted, `alpha` has no public membership, and no member follows or stars anything. The `org-users` capture (13:16Z to 13:27Z) ran before any of this and saw the org as the tables above describe it. `scripts/capture/restore-org.sh` makes both calls, only where needed (step 3 of the runbook below).
+
+## Runbook: milestone 1's captures
+
+The sitting that records what milestone 1 still lacks (card 049; prepared by card 087). Every script below has been dry-run against the twin. One sitting, inside **one 24-hour invitation window**, on Jack's machine, with bash 4 or later, `jq`, `curl`, `openssl` and the personas' gh logins.
+
+**Before the day.** Make no invitation, role change or membership change in the org for the 24 hours before (the window is rolling). Unlock 1Password (`org-apps.sh` reads the reader App's key).
+
+1. **Tokens.** Each persona's gh token needs these scopes; `restore-org.sh` checks them and prints the command for any that's missing (`GH_CONFIG_DIR=~/.config/gh-ghtwin/<persona> gh auth refresh -h github.com -s <scopes>`, approved in the persona's Firefox container):
+
+   | Persona | Scopes | Why, beyond gh's defaults (`gist`, `read:org`, `repo`) |
+   | --- | --- | --- |
+   | `admin` | `admin:org`, `delete_repo`, `gist`, `repo` | as set up: org settings, blocks, invitations, deleting throwaway repositories |
+   | `alpha` | defaults, `admin:public_key`, `admin:ssh_signing_key`, `user`, `write:org` | card 080: keys, signing keys, profile, email visibility and social accounts; `write:org` for her public membership |
+   | `bravo` | defaults, `user` | blocks (card 078) and accepting his invitation back (`org-lifecycle.sh`) |
+   | `charlie` | defaults |  |
+
+   Recordings show the tokens' `X-OAuth-Scopes`; the lab's `Scopes()` (`internal/fidelity/lab/lab.go`) must say the same for the scenarios that use them.
+
+2. **Dry run** (no GitHub): `scripts/capture/dry-run.sh scripts/capture/{restore-org,org-lifecycle,org-writes,org-apps,search}.sh` (set `CAPTURE_BASH` if `bash` is older than 4). Every script should say `ok`, and the coverage at the end should list no operation as `MISSING` ([raw captures](raw-captures.md#running)).
+3. **Restore**: `scripts/capture/restore-org.sh`. It checks the tokens, makes alpha a plain member and re-invites charlie if they aren't (at most 2 invitation-type changes), and refuses to go on while anything a capture makes is left over (`cap-*` repositories or teams, public members, outside collaborators, follows). Run it until it says the org is as this doc describes it. charlie's new invitation expires in 7 days, so the rest must follow within a week, and best the same day.
+4. **`scripts/capture/org-lifecycle.sh`** first, while the window is fullest: 8 invitations (10 if GitHub lets the flagged charlie accept). If the limit stops it with bravo out of the org, its undo can't bring him back: invite him again when the window clears and accept as bravo (`PATCH /user/memberships/orgs/ghtwin-lab` `{"state":"active"}`), then give him back `push` on `sandbox-a`, `sandbox-b` and `private-sandbox`.
+5. **`scripts/capture/org-writes.sh`**: 4 role changes (alpha made an owner and back, per pass), plus one invitation per pass if removing charlie as an outside collaborator cancels his org invitation (believed not to).
+6. **`scripts/capture/org-apps.sh`**: no invitation-type changes; installation tokens only, each revoked.
+7. **`scripts/capture/search.sh`** last, an hour or more after the writes (the secondary limits: about 80 content-creating requests a minute and 500 an hour, [card 051's progress](raw-captures.md#card-051-progress)); it waits a minute between batches.
+8. **Restore again**: `scripts/capture/restore-org.sh` should change nothing and say the org is as described; anything else goes under [Leftovers](#leftovers).
+
+**The budget.** GitHub allows 50 invitation-type changes per organisation per 24 hours, role changes included, and on 2026-12-03 `POST /orgs/{org}/invitations` was refused as "Over invitation rate limit" before 50, so refusals may count too. Counted as the twin counts them (invitations made and role changes), the sitting makes 2 + 10 + 4 = 16 at most; counting every refused invitation or role change as well (about 9 per pass of `org-writes.sh`, 2 of `org-lifecycle.sh`), about 38. Both fit one window, so **one sitting is enough**; if either script stops on a rate-limit answer, stop the sitting there and finish the rest after 24 hours. The dry run checks the plan against the twin's limit (`DRY_INVITE_LIMIT`, 50 by default).
+
+**After.** Add each new capture to `Scenarios()` (`internal/fidelity/scenarios.go`, `Milestone` 1) with a lab chapter telling what it changed (card 049's next batch, [raw captures](raw-captures.md#card-049-progress)), then `mise run gen` (the recordings), `mise run fidelity` (the replay, and the milestone's counts: every in-scope operation recorded in both versions), and `go run ./cmd/fidelity coverage` (should list nothing). Then card [084](../tasks/ready/084-milestone-one-check.md) checks milestone 1 at 100%.
 
 ## Known gaps against Enterprise Cloud
 

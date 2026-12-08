@@ -14,6 +14,12 @@
 //	fidelity lab-seed FILE
 //	                  write the lab world's seed, the JSONL the replay starts
 //	                  from, for a twin to serve (scripts/gh-differential.sh)
+//	fidelity coverage [CAPTURE_DIR...]
+//	                  list milestone 1's REST operations without a recorded
+//	                  call in both API versions, and which of them the given
+//	                  captures (dry runs: scripts/capture/dry-run.sh) call;
+//	                  exits 1 if any version of one is neither (card 087).
+//	                  MILESTONE=N picks another milestone
 //
 // Run it from the repository root.
 package main
@@ -32,8 +38,9 @@ import (
 )
 
 var (
-	errUsage  = errors.New("usage: fidelity record | report | diff SCENARIO [STEP] | trees SCENARIO DIR | lab-seed FILE")
+	errUsage  = errors.New("usage: fidelity record | report | diff SCENARIO [STEP] | trees SCENARIO DIR | lab-seed FILE | coverage [CAPTURE_DIR...]")
 	errFailed = errors.New("unexplained divergences or stale declarations")
+	errGaps   = errors.New("operations neither recorded nor planned in a version")
 )
 
 func main() {
@@ -60,6 +67,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return os.WriteFile(args[1], seed, 0o600) //nolint:gosec,wrapcheck // G703: the path is the operator's own argument; the error names it
 	}
+	if args[0] == "coverage" {
+		return coverage(args[1:], out)
+	}
 	if len(args) != 1 {
 		return errUsage
 	}
@@ -78,6 +88,40 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return nil
 	}
 	return errUsage
+}
+
+// coverage prints a milestone's unrecorded operations and what the captures
+// in dirs would add.
+func coverage(dirs []string, out io.Writer) error {
+	m := 1
+	if v := os.Getenv("MILESTONE"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return errUsage
+		}
+		m = n
+	}
+	recorded, err := fidelity.RecordedCalls(".")
+	if err != nil {
+		return err //nolint:wrapcheck // already says what failed
+	}
+	var planned []fidelity.Call
+	for _, d := range dirs {
+		c, err := fidelity.LoadCapture(d)
+		if err != nil {
+			return err //nolint:wrapcheck // already says what failed
+		}
+		planned = append(planned, fidelity.CaptureCalls(c)...)
+	}
+	cov, err := fidelity.MilestoneCoverage(".", m, recorded, planned)
+	if err != nil {
+		return err //nolint:wrapcheck // already says what failed
+	}
+	cov.WriteText(out)
+	if len(cov.Gaps()) > 0 {
+		return errGaps
+	}
+	return nil
 }
 
 // writeTrees writes a diff capture's trees as files, for the capture script
