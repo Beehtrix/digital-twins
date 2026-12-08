@@ -109,7 +109,7 @@ A write whose request needs an ID an earlier unimplemented write was meant to gi
 | GitHub's rate-limit counts include traffic outside the capture, in two sharded counters | [rate limits](rate-limits.md#windows-observed) (nothing to fix: the twin counts its own requests) |
 | Weak ETags on streamed bodies; `Last-Modified` lagging `updated_at`; Go drops `Content-Type` from a 304 | [rate limits](rate-limits.md#conditional-requests-observed) |
 | Nested repository fields `fields.txt` leaves out | [REST organisation](rest-organisation.md) |
-| Review body edits | [review-body-edits](../tasks/ready/027-graphql-pull-extras.md) |
+| Review body edits | [review-body-edits](../tasks/done/027-graphql-pull-extras.md) |
 | Milestone deletion; milestoning bumps the milestone | [milestone-deletion-bumps](../tasks/backlog/milestone-deletion-bumps.md) |
 | Asynchronous writes beyond the modelled delays: a force push's `pushed_at` read late, writes straddling a second; the lagging sort key | [consistency](consistency.md#evidence-and-what-isnt-modelled) |
 | GitHub's `mergeable` window after a push varies, and reads inside the second it flips | [consistency](consistency.md#the-push-lag-captured) (nothing to fix: the lab's 1 s fits the most reads) |
