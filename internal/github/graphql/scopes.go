@@ -32,6 +32,10 @@ const (
 
 // repoScopes are the scopes a repository write takes: public_repo or repo
 // (believed for GraphQL, as REST's X-Accepted-OAuth-Scopes).
+// followScopes are the scopes a follow takes: user:follow, which user
+// includes (believed, card 079: REST's follows').
+var followScopes = []orgdomain.Scope{"user:follow"} //nolint:gochecknoglobals // a constant list
+
 var repoScopes = []orgdomain.Scope{"public_repo", scopeRepo} //nolint:gochecknoglobals // a constant list
 
 func fieldScopes() map[string][]orgdomain.Scope {
@@ -63,6 +67,15 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		// repository permission's (captured) and a team edit's.
 		"Mutation.updateTeamsRepository":      {scopeAdminOrg, "read:org", scopeRepo, "user", "write:org"},
 		"Mutation.updateTeamReviewAssignment": {scopeAdminOrg, scopeRepo},
+		// believed (card 079): REST's star, subscription and follow
+		// writes' (accepted_scopes.txt).
+		"Mutation.addStar":              repoScopes,
+		"Mutation.removeStar":           repoScopes,
+		"Mutation.updateSubscription":   {"notifications", scopeRepo},
+		"Mutation.followUser":           followScopes,
+		"Mutation.unfollowUser":         followScopes,
+		"Mutation.followOrganization":   followScopes,
+		"Mutation.unfollowOrganization": followScopes,
 	}
 }
 

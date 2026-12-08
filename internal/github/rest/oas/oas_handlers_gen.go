@@ -116,6 +116,97 @@ func (s *Server) handleActivityCheckRepoIsStarredByAuthenticatedUserRequest(args
 	}
 }
 
+// handleActivityDeleteRepoSubscriptionRequest handles activity/delete-repo-subscription operation.
+//
+// This endpoint should only be used to stop watching a repository. To control whether or not you wish
+// to receive notifications from a repository, [set the repository's subscription manually].
+//
+// DELETE /repos/{owner}/{repo}/subscription
+//
+// [set the repository's subscription manually]: https://docs.github.com/rest/activity/watching#set-a-repository-subscription
+func (s *Server) handleActivityDeleteRepoSubscriptionRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ActivityDeleteRepoSubscriptionOperation,
+			ID:   "activity/delete-repo-subscription",
+		}
+	)
+	params, err := decodeActivityDeleteRepoSubscriptionParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *ActivityDeleteRepoSubscriptionNoContent
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ActivityDeleteRepoSubscriptionOperation,
+			OperationSummary: "Delete a repository subscription",
+			OperationID:      "activity/delete-repo-subscription",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ActivityDeleteRepoSubscriptionParams
+			Response = *ActivityDeleteRepoSubscriptionNoContent
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackActivityDeleteRepoSubscriptionParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				err = s.h.ActivityDeleteRepoSubscription(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		err = s.h.ActivityDeleteRepoSubscription(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeActivityDeleteRepoSubscriptionResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleActivityGetRepoSubscriptionRequest handles activity/get-repo-subscription operation.
 //
 // Gets information about whether the authenticated user is subscribed to the repository.
@@ -976,6 +1067,292 @@ func (s *Server) handleActivityListWatchersForRepoRequest(args [2]string, argsEs
 	}
 
 	if err := encodeActivityListWatchersForRepoResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleActivitySetRepoSubscriptionRequest handles activity/set-repo-subscription operation.
+//
+// If you would like to watch a repository, set `subscribed` to `true`. If you would like to ignore
+// notifications made within a repository, set `ignored` to `true`. If you would like to stop watching
+// a repository, [delete the repository's subscription] completely.
+//
+// PUT /repos/{owner}/{repo}/subscription
+//
+// [delete the repository's subscription]: https://docs.github.com/rest/activity/watching#delete-a-repository-subscription
+func (s *Server) handleActivitySetRepoSubscriptionRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ActivitySetRepoSubscriptionOperation,
+			ID:   "activity/set-repo-subscription",
+		}
+	)
+	params, err := decodeActivitySetRepoSubscriptionParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeActivitySetRepoSubscriptionRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response *RepositorySubscription
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ActivitySetRepoSubscriptionOperation,
+			OperationSummary: "Set a repository subscription",
+			OperationID:      "activity/set-repo-subscription",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptActivitySetRepoSubscriptionReq
+			Params   = ActivitySetRepoSubscriptionParams
+			Response = *RepositorySubscription
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackActivitySetRepoSubscriptionParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ActivitySetRepoSubscription(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ActivitySetRepoSubscription(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeActivitySetRepoSubscriptionResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleActivityStarRepoForAuthenticatedUserRequest handles activity/star-repo-for-authenticated-user operation.
+//
+// Note that you'll need to set `Content-Length` to zero when calling out to this endpoint. For more
+// information, see "[HTTP method].".
+//
+// PUT /user/starred/{owner}/{repo}
+//
+// [HTTP method]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method
+func (s *Server) handleActivityStarRepoForAuthenticatedUserRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ActivityStarRepoForAuthenticatedUserOperation,
+			ID:   "activity/star-repo-for-authenticated-user",
+		}
+	)
+	params, err := decodeActivityStarRepoForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response ActivityStarRepoForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ActivityStarRepoForAuthenticatedUserOperation,
+			OperationSummary: "Star a repository for the authenticated user",
+			OperationID:      "activity/star-repo-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ActivityStarRepoForAuthenticatedUserParams
+			Response = ActivityStarRepoForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackActivityStarRepoForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ActivityStarRepoForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ActivityStarRepoForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeActivityStarRepoForAuthenticatedUserResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleActivityUnstarRepoForAuthenticatedUserRequest handles activity/unstar-repo-for-authenticated-user operation.
+//
+// Unstar a repository that the authenticated user has previously starred.
+//
+// DELETE /user/starred/{owner}/{repo}
+func (s *Server) handleActivityUnstarRepoForAuthenticatedUserRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ActivityUnstarRepoForAuthenticatedUserOperation,
+			ID:   "activity/unstar-repo-for-authenticated-user",
+		}
+	)
+	params, err := decodeActivityUnstarRepoForAuthenticatedUserParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response ActivityUnstarRepoForAuthenticatedUserRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ActivityUnstarRepoForAuthenticatedUserOperation,
+			OperationSummary: "Unstar a repository for the authenticated user",
+			OperationID:      "activity/unstar-repo-for-authenticated-user",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ActivityUnstarRepoForAuthenticatedUserParams
+			Response = ActivityUnstarRepoForAuthenticatedUserRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackActivityUnstarRepoForAuthenticatedUserParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ActivityUnstarRepoForAuthenticatedUser(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ActivityUnstarRepoForAuthenticatedUser(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeActivityUnstarRepoForAuthenticatedUserResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -12728,6 +13105,96 @@ func (s *Server) handleUsersCheckPersonIsFollowedByAuthenticatedRequest(args [1]
 	}
 }
 
+// handleUsersFollowRequest handles users/follow operation.
+//
+// Note that you'll need to set `Content-Length` to zero when calling out to this endpoint. For more
+// information, see "[HTTP verbs]."
+//
+// OAuth app tokens and personal access tokens (classic) need the `user:follow` scope to use this
+// endpoint.
+//
+// PUT /user/following/{username}
+//
+// [HTTP verbs]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method
+func (s *Server) handleUsersFollowRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersFollowOperation,
+			ID:   "users/follow",
+		}
+	)
+	params, err := decodeUsersFollowParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersFollowRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersFollowOperation,
+			OperationSummary: "Follow a user",
+			OperationID:      "users/follow",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersFollowParams
+			Response = UsersFollowRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersFollowParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersFollow(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersFollow(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersFollowResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleUsersGetAuthenticatedRequest handles users/get-authenticated operation.
 //
 // OAuth app tokens and personal access tokens (classic) need the `read:user` scope, or the broader
@@ -14670,6 +15137,91 @@ func (s *Server) handleUsersUnblockRequest(args [1]string, argsEscaped bool, w h
 	}
 
 	if err := encodeUsersUnblockResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleUsersUnfollowRequest handles users/unfollow operation.
+//
+// OAuth app tokens and personal access tokens (classic) need the `user:follow` scope to use this
+// endpoint.
+//
+// DELETE /user/following/{username}
+func (s *Server) handleUsersUnfollowRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: UsersUnfollowOperation,
+			ID:   "users/unfollow",
+		}
+	)
+	params, err := decodeUsersUnfollowParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response UsersUnfollowRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    UsersUnfollowOperation,
+			OperationSummary: "Unfollow a user",
+			OperationID:      "users/unfollow",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "username",
+					In:   "path",
+				}: params.Username,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = UsersUnfollowParams
+			Response = UsersUnfollowRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackUsersUnfollowParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.UsersUnfollow(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.UsersUnfollow(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeUsersUnfollowResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

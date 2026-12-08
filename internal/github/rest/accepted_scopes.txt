@@ -201,3 +201,13 @@ teams/add-or-update-membership-for-user-in-org | admin:org, read:org, repo, user
 teams/remove-membership-for-user-in-org        | admin:org, read:org, repo, user, write:org | -
 teams/add-or-update-repo-permissions-in-org    | admin:org, read:org, repo, user, write:org | -
 teams/remove-repo-in-org                       | admin:org, read:org, repo, user, write:org | -
+# Stars, watching and follows writes (card 079), believed (not captured):
+# a star as the starred check (captured, org-users), a subscription as its
+# read (captured), and a follow user:follow, as GitHub's docs say, with
+# user, which includes it.
+activity/star-repo-for-authenticated-user      | public_repo, repo                        | -
+activity/unstar-repo-for-authenticated-user    | public_repo, repo                        | -
+activity/set-repo-subscription                 | notifications, repo                      | -
+activity/delete-repo-subscription              | notifications, repo                      | -
+users/follow                                   | user, user:follow                        | -
+users/unfollow                                 | user, user:follow                        | -

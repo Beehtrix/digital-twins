@@ -134,6 +134,15 @@ var mutationWrites = map[string]struct { //nolint:gochecknoglobals // a constant
 	"removeOutsideCollaborator":                              {auth.BotUnmodelled, membersWrite},
 	"updateTeamsRepository":                                  {auth.BotUnmodelled, membersWrite},
 	"updateTeamReviewAssignment":                             {auth.BotUnmodelled, membersWrite},
+	// Card 079: the viewer's own stars, subscriptions and follows, which an
+	// App's installation token may not make (as REST's /user/... writes).
+	"addStar":              {auth.BotRefused, nil},
+	"removeStar":           {auth.BotRefused, nil},
+	"updateSubscription":   {auth.BotRefused, nil},
+	"followUser":           {auth.BotRefused, nil},
+	"unfollowUser":         {auth.BotRefused, nil},
+	"followOrganization":   {auth.BotRefused, nil},
+	"unfollowOrganization": {auth.BotRefused, nil},
 }
 
 var (

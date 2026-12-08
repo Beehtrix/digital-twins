@@ -405,6 +405,9 @@ type ActivityCheckRepoIsStarredByAuthenticatedUserUnauthorized BasicError
 func (*ActivityCheckRepoIsStarredByAuthenticatedUserUnauthorized) activityCheckRepoIsStarredByAuthenticatedUserRes() {
 }
 
+// ActivityDeleteRepoSubscriptionNoContent is response for ActivityDeleteRepoSubscription operation.
+type ActivityDeleteRepoSubscriptionNoContent struct{}
+
 // ActivityGetRepoSubscriptionNotFound is response for ActivityGetRepoSubscription operation.
 type ActivityGetRepoSubscriptionNotFound struct{}
 
@@ -636,6 +639,68 @@ func (s *ActivityListWatchersForRepoOKHeaders) SetLink(val OptString) {
 // SetResponse sets the value of Response.
 func (s *ActivityListWatchersForRepoOKHeaders) SetResponse(val []SimpleUser) {
 	s.Response = val
+}
+
+type ActivitySetRepoSubscriptionReq struct {
+	// Determines if notifications should be received from this repository.
+	Subscribed OptBool `json:"subscribed"`
+	// Determines if all notifications should be blocked from this repository.
+	Ignored OptBool `json:"ignored"`
+}
+
+// GetSubscribed returns the value of Subscribed.
+func (s *ActivitySetRepoSubscriptionReq) GetSubscribed() OptBool {
+	return s.Subscribed
+}
+
+// GetIgnored returns the value of Ignored.
+func (s *ActivitySetRepoSubscriptionReq) GetIgnored() OptBool {
+	return s.Ignored
+}
+
+// SetSubscribed sets the value of Subscribed.
+func (s *ActivitySetRepoSubscriptionReq) SetSubscribed(val OptBool) {
+	s.Subscribed = val
+}
+
+// SetIgnored sets the value of Ignored.
+func (s *ActivitySetRepoSubscriptionReq) SetIgnored(val OptBool) {
+	s.Ignored = val
+}
+
+type ActivityStarRepoForAuthenticatedUserForbidden BasicError
+
+func (*ActivityStarRepoForAuthenticatedUserForbidden) activityStarRepoForAuthenticatedUserRes() {}
+
+// ActivityStarRepoForAuthenticatedUserNoContent is response for ActivityStarRepoForAuthenticatedUser operation.
+type ActivityStarRepoForAuthenticatedUserNoContent struct{}
+
+func (*ActivityStarRepoForAuthenticatedUserNoContent) activityStarRepoForAuthenticatedUserRes() {}
+
+type ActivityStarRepoForAuthenticatedUserNotFound BasicError
+
+func (*ActivityStarRepoForAuthenticatedUserNotFound) activityStarRepoForAuthenticatedUserRes() {}
+
+type ActivityStarRepoForAuthenticatedUserUnauthorized BasicError
+
+func (*ActivityStarRepoForAuthenticatedUserUnauthorized) activityStarRepoForAuthenticatedUserRes() {}
+
+type ActivityUnstarRepoForAuthenticatedUserForbidden BasicError
+
+func (*ActivityUnstarRepoForAuthenticatedUserForbidden) activityUnstarRepoForAuthenticatedUserRes() {}
+
+// ActivityUnstarRepoForAuthenticatedUserNoContent is response for ActivityUnstarRepoForAuthenticatedUser operation.
+type ActivityUnstarRepoForAuthenticatedUserNoContent struct{}
+
+func (*ActivityUnstarRepoForAuthenticatedUserNoContent) activityUnstarRepoForAuthenticatedUserRes() {}
+
+type ActivityUnstarRepoForAuthenticatedUserNotFound BasicError
+
+func (*ActivityUnstarRepoForAuthenticatedUserNotFound) activityUnstarRepoForAuthenticatedUserRes() {}
+
+type ActivityUnstarRepoForAuthenticatedUserUnauthorized BasicError
+
+func (*ActivityUnstarRepoForAuthenticatedUserUnauthorized) activityUnstarRepoForAuthenticatedUserRes() {
 }
 
 // The permissions granted to the fine-grained access token.
@@ -13809,6 +13874,8 @@ type NotModified struct{}
 func (*NotModified) activityCheckRepoIsStarredByAuthenticatedUserRes() {}
 func (*NotModified) activityListReposStarredByAuthenticatedUserRes()   {}
 func (*NotModified) activityListWatchedReposForAuthenticatedUserRes()  {}
+func (*NotModified) activityStarRepoForAuthenticatedUserRes()          {}
+func (*NotModified) activityUnstarRepoForAuthenticatedUserRes()        {}
 func (*NotModified) appsListReposAccessibleToInstallationRes()         {}
 func (*NotModified) issuesGetRes()                                     {}
 func (*NotModified) metaGetRes()                                       {}
@@ -13830,6 +13897,7 @@ func (*NotModified) teamsListForAuthenticatedUserRes()                 {}
 func (*NotModified) usersBlockRes()                                    {}
 func (*NotModified) usersCheckBlockedRes()                             {}
 func (*NotModified) usersCheckPersonIsFollowedByAuthenticatedRes()     {}
+func (*NotModified) usersFollowRes()                                   {}
 func (*NotModified) usersGetAuthenticatedRes()                         {}
 func (*NotModified) usersGetPublicSSHKeyForAuthenticatedUserRes()      {}
 func (*NotModified) usersGetSSHSigningKeyForAuthenticatedUserRes()     {}
@@ -13843,6 +13911,7 @@ func (*NotModified) usersListRes()                                     {}
 func (*NotModified) usersListSSHSigningKeysForAuthenticatedUserRes()   {}
 func (*NotModified) usersListSocialAccountsForAuthenticatedUserRes()   {}
 func (*NotModified) usersUnblockRes()                                  {}
+func (*NotModified) usersUnfollowRes()                                 {}
 
 // Collaborator.
 // Ref: #/components/schemas/nullable-collaborator
@@ -15123,6 +15192,52 @@ func (o OptAPIOverviewSSHKeyFingerprints) Get() (v APIOverviewSSHKeyFingerprints
 
 // Or returns value if set, or given parameter if does not.
 func (o OptAPIOverviewSSHKeyFingerprints) Or(d APIOverviewSSHKeyFingerprints) APIOverviewSSHKeyFingerprints {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptActivitySetRepoSubscriptionReq returns new OptActivitySetRepoSubscriptionReq with value set to v.
+func NewOptActivitySetRepoSubscriptionReq(v ActivitySetRepoSubscriptionReq) OptActivitySetRepoSubscriptionReq {
+	return OptActivitySetRepoSubscriptionReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptActivitySetRepoSubscriptionReq is optional ActivitySetRepoSubscriptionReq.
+type OptActivitySetRepoSubscriptionReq struct {
+	Value ActivitySetRepoSubscriptionReq
+	Set   bool
+}
+
+// IsSet returns true if OptActivitySetRepoSubscriptionReq was set.
+func (o OptActivitySetRepoSubscriptionReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptActivitySetRepoSubscriptionReq) Reset() {
+	var v ActivitySetRepoSubscriptionReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptActivitySetRepoSubscriptionReq) SetTo(v ActivitySetRepoSubscriptionReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptActivitySetRepoSubscriptionReq) Get() (v ActivitySetRepoSubscriptionReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptActivitySetRepoSubscriptionReq) Or(d ActivitySetRepoSubscriptionReq) ActivitySetRepoSubscriptionReq {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -41783,6 +41898,23 @@ type UsersCheckPersonIsFollowedByAuthenticatedUnauthorized BasicError
 func (*UsersCheckPersonIsFollowedByAuthenticatedUnauthorized) usersCheckPersonIsFollowedByAuthenticatedRes() {
 }
 
+type UsersFollowForbidden BasicError
+
+func (*UsersFollowForbidden) usersFollowRes() {}
+
+// UsersFollowNoContent is response for UsersFollow operation.
+type UsersFollowNoContent struct{}
+
+func (*UsersFollowNoContent) usersFollowRes() {}
+
+type UsersFollowNotFound BasicError
+
+func (*UsersFollowNotFound) usersFollowRes() {}
+
+type UsersFollowUnauthorized BasicError
+
+func (*UsersFollowUnauthorized) usersFollowRes() {}
+
 type UsersGetAuthenticatedForbidden BasicError
 
 func (*UsersGetAuthenticatedForbidden) usersGetAuthenticatedRes() {}
@@ -42507,6 +42639,23 @@ type UsersUnblockUnauthorized BasicError
 
 func (*UsersUnblockUnauthorized) usersUnblockRes() {}
 
+type UsersUnfollowForbidden BasicError
+
+func (*UsersUnfollowForbidden) usersUnfollowRes() {}
+
+// UsersUnfollowNoContent is response for UsersUnfollow operation.
+type UsersUnfollowNoContent struct{}
+
+func (*UsersUnfollowNoContent) usersUnfollowRes() {}
+
+type UsersUnfollowNotFound BasicError
+
+func (*UsersUnfollowNotFound) usersUnfollowRes() {}
+
+type UsersUnfollowUnauthorized BasicError
+
+func (*UsersUnfollowUnauthorized) usersUnfollowRes() {}
+
 // Validation Error.
 // Ref: #/components/schemas/validation-error
 type ValidationError struct {
@@ -42574,6 +42723,7 @@ func (*ValidationError) searchUsersRes()                              {}
 func (*ValidationError) teamsCreateRes()                              {}
 func (*ValidationError) teamsUpdateInOrgRes()                         {}
 func (*ValidationError) usersBlockRes()                               {}
+func (*ValidationError) usersFollowRes()                              {}
 func (*ValidationError) usersGetContextForUserRes()                   {}
 
 type ValidationErrorErrorsItem struct {

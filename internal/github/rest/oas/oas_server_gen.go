@@ -14,6 +14,15 @@ type Handler interface {
 	//
 	// GET /user/starred/{owner}/{repo}
 	ActivityCheckRepoIsStarredByAuthenticatedUser(ctx context.Context, params ActivityCheckRepoIsStarredByAuthenticatedUserParams) (ActivityCheckRepoIsStarredByAuthenticatedUserRes, error)
+	// ActivityDeleteRepoSubscription implements activity/delete-repo-subscription operation.
+	//
+	// This endpoint should only be used to stop watching a repository. To control whether or not you wish
+	// to receive notifications from a repository, [set the repository's subscription manually].
+	//
+	// [set the repository's subscription manually]: https://docs.github.com/rest/activity/watching#set-a-repository-subscription
+	//
+	// DELETE /repos/{owner}/{repo}/subscription
+	ActivityDeleteRepoSubscription(ctx context.Context, params ActivityDeleteRepoSubscriptionParams) error
 	// ActivityGetRepoSubscription implements activity/get-repo-subscription operation.
 	//
 	// Gets information about whether the authenticated user is subscribed to the repository.
@@ -96,6 +105,31 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/subscribers
 	ActivityListWatchersForRepo(ctx context.Context, params ActivityListWatchersForRepoParams) (*ActivityListWatchersForRepoOKHeaders, error)
+	// ActivitySetRepoSubscription implements activity/set-repo-subscription operation.
+	//
+	// If you would like to watch a repository, set `subscribed` to `true`. If you would like to ignore
+	// notifications made within a repository, set `ignored` to `true`. If you would like to stop watching
+	// a repository, [delete the repository's subscription] completely.
+	//
+	// [delete the repository's subscription]: https://docs.github.com/rest/activity/watching#delete-a-repository-subscription
+	//
+	// PUT /repos/{owner}/{repo}/subscription
+	ActivitySetRepoSubscription(ctx context.Context, req OptActivitySetRepoSubscriptionReq, params ActivitySetRepoSubscriptionParams) (*RepositorySubscription, error)
+	// ActivityStarRepoForAuthenticatedUser implements activity/star-repo-for-authenticated-user operation.
+	//
+	// Note that you'll need to set `Content-Length` to zero when calling out to this endpoint. For more
+	// information, see "[HTTP method].".
+	//
+	// [HTTP method]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method
+	//
+	// PUT /user/starred/{owner}/{repo}
+	ActivityStarRepoForAuthenticatedUser(ctx context.Context, params ActivityStarRepoForAuthenticatedUserParams) (ActivityStarRepoForAuthenticatedUserRes, error)
+	// ActivityUnstarRepoForAuthenticatedUser implements activity/unstar-repo-for-authenticated-user operation.
+	//
+	// Unstar a repository that the authenticated user has previously starred.
+	//
+	// DELETE /user/starred/{owner}/{repo}
+	ActivityUnstarRepoForAuthenticatedUser(ctx context.Context, params ActivityUnstarRepoForAuthenticatedUserParams) (ActivityUnstarRepoForAuthenticatedUserRes, error)
 	// AppsCreateInstallationAccessToken implements apps/create-installation-access-token operation.
 	//
 	// Creates an installation access token that enables a GitHub App to make authenticated API requests
@@ -1713,6 +1747,18 @@ type Handler interface {
 	//
 	// GET /user/following/{username}
 	UsersCheckPersonIsFollowedByAuthenticated(ctx context.Context, params UsersCheckPersonIsFollowedByAuthenticatedParams) (UsersCheckPersonIsFollowedByAuthenticatedRes, error)
+	// UsersFollow implements users/follow operation.
+	//
+	// Note that you'll need to set `Content-Length` to zero when calling out to this endpoint. For more
+	// information, see "[HTTP verbs]."
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `user:follow` scope to use this
+	// endpoint.
+	//
+	// [HTTP verbs]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method
+	//
+	// PUT /user/following/{username}
+	UsersFollow(ctx context.Context, params UsersFollowParams) (UsersFollowRes, error)
 	// UsersGetAuthenticated implements users/get-authenticated operation.
 	//
 	// OAuth app tokens and personal access tokens (classic) need the `read:user` scope, or the broader
@@ -1960,6 +2006,13 @@ type Handler interface {
 	//
 	// DELETE /user/blocks/{username}
 	UsersUnblock(ctx context.Context, params UsersUnblockParams) (UsersUnblockRes, error)
+	// UsersUnfollow implements users/unfollow operation.
+	//
+	// OAuth app tokens and personal access tokens (classic) need the `user:follow` scope to use this
+	// endpoint.
+	//
+	// DELETE /user/following/{username}
+	UsersUnfollow(ctx context.Context, params UsersUnfollowParams) (UsersUnfollowRes, error)
 }
 
 // Server implements http server based on OpenAPI v3 specification and

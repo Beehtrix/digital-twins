@@ -241,6 +241,12 @@ users/unblock                                   refused
 orgs/update-membership-for-authenticated-user   refused
 orgs/set-public-membership-for-authenticated-user refused
 orgs/remove-public-membership-for-authenticated-user refused
+activity/star-repo-for-authenticated-user       refused
+activity/unstar-repo-for-authenticated-user     refused
+activity/set-repo-subscription                  refused
+activity/delete-repo-subscription               refused
+users/follow                                    refused
+users/unfollow                                  refused
 apps/create-installation-access-token           own
 apps/revoke-installation-access-token           own
 `

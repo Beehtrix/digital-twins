@@ -22,6 +22,18 @@ func (UnimplementedHandler) ActivityCheckRepoIsStarredByAuthenticatedUser(ctx co
 	return r, ht.ErrNotImplemented
 }
 
+// ActivityDeleteRepoSubscription implements activity/delete-repo-subscription operation.
+//
+// This endpoint should only be used to stop watching a repository. To control whether or not you wish
+// to receive notifications from a repository, [set the repository's subscription manually].
+//
+// DELETE /repos/{owner}/{repo}/subscription
+//
+// [set the repository's subscription manually]: https://docs.github.com/rest/activity/watching#set-a-repository-subscription
+func (UnimplementedHandler) ActivityDeleteRepoSubscription(ctx context.Context, params ActivityDeleteRepoSubscriptionParams) error {
+	return ht.ErrNotImplemented
+}
+
 // ActivityGetRepoSubscription implements activity/get-repo-subscription operation.
 //
 // Gets information about whether the authenticated user is subscribed to the repository.
@@ -128,6 +140,40 @@ func (UnimplementedHandler) ActivityListWatchedReposForAuthenticatedUser(ctx con
 //
 // GET /repos/{owner}/{repo}/subscribers
 func (UnimplementedHandler) ActivityListWatchersForRepo(ctx context.Context, params ActivityListWatchersForRepoParams) (r *ActivityListWatchersForRepoOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ActivitySetRepoSubscription implements activity/set-repo-subscription operation.
+//
+// If you would like to watch a repository, set `subscribed` to `true`. If you would like to ignore
+// notifications made within a repository, set `ignored` to `true`. If you would like to stop watching
+// a repository, [delete the repository's subscription] completely.
+//
+// PUT /repos/{owner}/{repo}/subscription
+//
+// [delete the repository's subscription]: https://docs.github.com/rest/activity/watching#delete-a-repository-subscription
+func (UnimplementedHandler) ActivitySetRepoSubscription(ctx context.Context, req OptActivitySetRepoSubscriptionReq, params ActivitySetRepoSubscriptionParams) (r *RepositorySubscription, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ActivityStarRepoForAuthenticatedUser implements activity/star-repo-for-authenticated-user operation.
+//
+// Note that you'll need to set `Content-Length` to zero when calling out to this endpoint. For more
+// information, see "[HTTP method].".
+//
+// PUT /user/starred/{owner}/{repo}
+//
+// [HTTP method]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method
+func (UnimplementedHandler) ActivityStarRepoForAuthenticatedUser(ctx context.Context, params ActivityStarRepoForAuthenticatedUserParams) (r ActivityStarRepoForAuthenticatedUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ActivityUnstarRepoForAuthenticatedUser implements activity/unstar-repo-for-authenticated-user operation.
+//
+// Unstar a repository that the authenticated user has previously starred.
+//
+// DELETE /user/starred/{owner}/{repo}
+func (UnimplementedHandler) ActivityUnstarRepoForAuthenticatedUser(ctx context.Context, params ActivityUnstarRepoForAuthenticatedUserParams) (r ActivityUnstarRepoForAuthenticatedUserRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -2111,6 +2157,21 @@ func (UnimplementedHandler) UsersCheckPersonIsFollowedByAuthenticated(ctx contex
 	return r, ht.ErrNotImplemented
 }
 
+// UsersFollow implements users/follow operation.
+//
+// Note that you'll need to set `Content-Length` to zero when calling out to this endpoint. For more
+// information, see "[HTTP verbs]."
+//
+// OAuth app tokens and personal access tokens (classic) need the `user:follow` scope to use this
+// endpoint.
+//
+// PUT /user/following/{username}
+//
+// [HTTP verbs]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method
+func (UnimplementedHandler) UsersFollow(ctx context.Context, params UsersFollowParams) (r UsersFollowRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // UsersGetAuthenticated implements users/get-authenticated operation.
 //
 // OAuth app tokens and personal access tokens (classic) need the `read:user` scope, or the broader
@@ -2418,5 +2479,15 @@ func (UnimplementedHandler) UsersListSocialAccountsForUser(ctx context.Context, 
 //
 // DELETE /user/blocks/{username}
 func (UnimplementedHandler) UsersUnblock(ctx context.Context, params UsersUnblockParams) (r UsersUnblockRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersUnfollow implements users/unfollow operation.
+//
+// OAuth app tokens and personal access tokens (classic) need the `user:follow` scope to use this
+// endpoint.
+//
+// DELETE /user/following/{username}
+func (UnimplementedHandler) UsersUnfollow(ctx context.Context, params UsersUnfollowParams) (r UsersUnfollowRes, _ error) {
 	return r, ht.ErrNotImplemented
 }

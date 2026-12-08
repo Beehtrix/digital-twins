@@ -302,6 +302,21 @@ Card 068's 14 reads (`service_social.go`), served from `user_followed`, `ssh_key
 
 A user's `followers` and `following` (and an organisation's) count the follows; `following` counts users only. The provider is the host's (`x.com` and `twitter.com` are `twitter`, `bsky.app` `bluesky`, and so on through GraphQL's `SocialAccountProvider`; `www.` and `m.` ignored), a `/@name` path on any other host `mastodon`, and anything else `generic`. `hometown` is never derived: GitHub's docs name no rule for it. A key in use for the same purpose on any account is refused, and a key's fingerprint, where GraphQL shows one, is derived from it. The base world's tokens have no key scope, so the agreement suite doesn't compare the viewer's key reads; `social_test.go` reads them with a token that has.
 
+## Stars, watching and follows writes
+
+Card 079, in [`service_social_write.go`](../internal/github/rest/service_social_write.go), in both versions: the viewer's own star, subscription and follow, appending card 069's and 068's events ([domain: stars and watching](domain.md#stars-and-watching)). None is recorded: every answer is believed, and [`org-writes.sh`](../scripts/capture/org-writes.sh)'s "watching, starring and following" pass records them.
+
+| Operation | Event | Answers |
+| --- | --- | --- |
+| `PUT /user/starred/{o}/{r}` | `RepoStarred` | 204; starred already is 204 with nothing appended (GitHub's docs: idempotent) |
+| `DELETE /user/starred/{o}/{r}` | `RepoUnstarred` | 204; not starred is 204 with nothing appended |
+| `PUT /repos/{o}/{r}/subscription` | `RepoSubscriptionSet` (`subscribed` or `ignored`) | 200 with the subscription as `GET` reads it; the state it has already appends nothing. `{"subscribed": true}` watches, `{"ignored": true}` ignores; neither (no body included: GitHub's "not watching" with a subscription) or both is 501, as the twin's subscription is watching, ignoring or none |
+| `DELETE /repos/{o}/{r}/subscription` | `RepoSubscriptionSet` (`removed`) | 204; none is 204 with nothing appended |
+| `PUT /user/following/{u}` | `UserFollowed` | 204; following already is 204 with nothing appended. 422 "You can't follow yourself" (the description lists a 422; the wording is the block's). An organisation's login is a 404: the operation follows a user, and REST's following lists leave organisations out (GraphQL's `followOrganization` follows one) |
+| `DELETE /user/following/{u}` | `UserUnfollowed` | 204, followed or not, the viewer's own login included |
+
+All six: 401 anonymous, 403 "Resource not accessible by integration" for an App's bot or installation token (`botWrites`: a user's own), and 404 for a repository the viewer can't read, a user that isn't one, or a token without the scope. A star, a watch or a follow a block refuses (`ErrBlocked`: the repository's owner, or the user, has blocked the viewer) is 403 "Forbidden"; unstarring and dropping a subscription stay allowed. `X-Accepted-OAuth-Scopes` is believed to be the reads': `public_repo, repo` on the star writes (the starred check's, captured), `notifications, repo` on the subscription writes (the subscription read's, captured), and `user, user:follow` on the follows (GitHub's docs name `user:follow`). A star bumps the repository's `updated_at` (card 069's rule, believed); a subscription and a follow bump nothing. `TestSocialWritesReadBackAcrossAPIs` (agreement) sends all six and GraphQL's seven and compares the star, watch and follow entities after each.
+
 ## Search
 
 Card 071: `GET /search/users` and `GET /search/repositories` (`service_search.go`), both versions, read with `internal/github/search`'s syntax from the projection (`orgproj.SearchableRepos` and `SearchableAccounts`: every repository the viewer can read and every user and organisation, filtered in Go). GraphQL's `Query.search` is outside milestone 1. `org-users` captured five searches per persona in both versions (`ghtwin in:login`, `ghtwin-alpha`, `org:ghtwin-lab`, `org:ghtwin-lab sandbox` and no `q`), and two anonymously.

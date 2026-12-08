@@ -50,6 +50,9 @@ var (
 	rn126AllowedHeaders = map[string]string{
 		"PATCH": "Content-Type",
 	}
+	rn10AllowedHeaders = map[string]string{
+		"PUT": "Content-Type",
+	}
 	rn127AllowedHeaders = map[string]string{
 		"PUT": "Content-Type",
 	}
@@ -2785,15 +2788,25 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										if len(elem) == 0 {
 											// Leaf node.
 											switch r.Method {
+											case "DELETE":
+												s.handleActivityDeleteRepoSubscriptionRequest([2]string{
+													args[0],
+													args[1],
+												}, elemIsEscaped, w, r)
 											case "GET":
 												s.handleActivityGetRepoSubscriptionRequest([2]string{
 													args[0],
 													args[1],
 												}, elemIsEscaped, w, r)
+											case "PUT":
+												s.handleActivitySetRepoSubscriptionRequest([2]string{
+													args[0],
+													args[1],
+												}, elemIsEscaped, w, r)
 											default:
 												s.notAllowed(w, r, notAllowedParams{
-													allowedMethods: "GET",
-													allowedHeaders: nil,
+													allowedMethods: "DELETE,GET,PUT",
+													allowedHeaders: rn10AllowedHeaders,
 													acceptPost:     "",
 													acceptPatch:    "",
 												})
@@ -3167,13 +3180,21 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								if len(elem) == 0 {
 									// Leaf node.
 									switch r.Method {
+									case "DELETE":
+										s.handleUsersUnfollowRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
 									case "GET":
 										s.handleUsersCheckPersonIsFollowedByAuthenticatedRequest([1]string{
 											args[0],
 										}, elemIsEscaped, w, r)
+									case "PUT":
+										s.handleUsersFollowRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
 									default:
 										s.notAllowed(w, r, notAllowedParams{
-											allowedMethods: "GET",
+											allowedMethods: "DELETE,GET,PUT",
 											allowedHeaders: nil,
 											acceptPost:     "",
 											acceptPatch:    "",
@@ -3629,14 +3650,24 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									if len(elem) == 0 {
 										// Leaf node.
 										switch r.Method {
+										case "DELETE":
+											s.handleActivityUnstarRepoForAuthenticatedUserRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
 										case "GET":
 											s.handleActivityCheckRepoIsStarredByAuthenticatedUserRequest([2]string{
 												args[0],
 												args[1],
 											}, elemIsEscaped, w, r)
+										case "PUT":
+											s.handleActivityStarRepoForAuthenticatedUserRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
 										default:
 											s.notAllowed(w, r, notAllowedParams{
-												allowedMethods: "GET",
+												allowedMethods: "DELETE,GET,PUT",
 												allowedHeaders: nil,
 												acceptPost:     "",
 												acceptPatch:    "",
@@ -6883,10 +6914,28 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 										if len(elem) == 0 {
 											// Leaf node.
 											switch method {
+											case "DELETE":
+												r.name = ActivityDeleteRepoSubscriptionOperation
+												r.summary = "Delete a repository subscription"
+												r.operationID = "activity/delete-repo-subscription"
+												r.operationGroup = ""
+												r.pathPattern = "/repos/{owner}/{repo}/subscription"
+												r.args = args
+												r.count = 2
+												return r, true
 											case "GET":
 												r.name = ActivityGetRepoSubscriptionOperation
 												r.summary = "Get a repository subscription"
 												r.operationID = "activity/get-repo-subscription"
+												r.operationGroup = ""
+												r.pathPattern = "/repos/{owner}/{repo}/subscription"
+												r.args = args
+												r.count = 2
+												return r, true
+											case "PUT":
+												r.name = ActivitySetRepoSubscriptionOperation
+												r.summary = "Set a repository subscription"
+												r.operationID = "activity/set-repo-subscription"
 												r.operationGroup = ""
 												r.pathPattern = "/repos/{owner}/{repo}/subscription"
 												r.args = args
@@ -7268,10 +7317,28 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								if len(elem) == 0 {
 									// Leaf node.
 									switch method {
+									case "DELETE":
+										r.name = UsersUnfollowOperation
+										r.summary = "Unfollow a user"
+										r.operationID = "users/unfollow"
+										r.operationGroup = ""
+										r.pathPattern = "/user/following/{username}"
+										r.args = args
+										r.count = 1
+										return r, true
 									case "GET":
 										r.name = UsersCheckPersonIsFollowedByAuthenticatedOperation
 										r.summary = "Check if a person is followed by the authenticated user"
 										r.operationID = "users/check-person-is-followed-by-authenticated"
+										r.operationGroup = ""
+										r.pathPattern = "/user/following/{username}"
+										r.args = args
+										r.count = 1
+										return r, true
+									case "PUT":
+										r.name = UsersFollowOperation
+										r.summary = "Follow a user"
+										r.operationID = "users/follow"
 										r.operationGroup = ""
 										r.pathPattern = "/user/following/{username}"
 										r.args = args
@@ -7737,10 +7804,28 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 									if len(elem) == 0 {
 										// Leaf node.
 										switch method {
+										case "DELETE":
+											r.name = ActivityUnstarRepoForAuthenticatedUserOperation
+											r.summary = "Unstar a repository for the authenticated user"
+											r.operationID = "activity/unstar-repo-for-authenticated-user"
+											r.operationGroup = ""
+											r.pathPattern = "/user/starred/{owner}/{repo}"
+											r.args = args
+											r.count = 2
+											return r, true
 										case "GET":
 											r.name = ActivityCheckRepoIsStarredByAuthenticatedUserOperation
 											r.summary = "Check if a repository is starred by the authenticated user"
 											r.operationID = "activity/check-repo-is-starred-by-authenticated-user"
+											r.operationGroup = ""
+											r.pathPattern = "/user/starred/{owner}/{repo}"
+											r.args = args
+											r.count = 2
+											return r, true
+										case "PUT":
+											r.name = ActivityStarRepoForAuthenticatedUserOperation
+											r.summary = "Star a repository for the authenticated user"
+											r.operationID = "activity/star-repo-for-authenticated-user"
 											r.operationGroup = ""
 											r.pathPattern = "/user/starred/{owner}/{repo}"
 											r.args = args

@@ -7,6 +7,7 @@ type OperationName = string
 
 const (
 	ActivityCheckRepoIsStarredByAuthenticatedUserOperation  OperationName = "ActivityCheckRepoIsStarredByAuthenticatedUser"
+	ActivityDeleteRepoSubscriptionOperation                 OperationName = "ActivityDeleteRepoSubscription"
 	ActivityGetRepoSubscriptionOperation                    OperationName = "ActivityGetRepoSubscription"
 	ActivityGetStargazerCountForRepoOperation               OperationName = "ActivityGetStargazerCountForRepo"
 	ActivityGetStargazerHistoryForRepoOperation             OperationName = "ActivityGetStargazerHistoryForRepo"
@@ -16,6 +17,9 @@ const (
 	ActivityListStargazersForRepoOperation                  OperationName = "ActivityListStargazersForRepo"
 	ActivityListWatchedReposForAuthenticatedUserOperation   OperationName = "ActivityListWatchedReposForAuthenticatedUser"
 	ActivityListWatchersForRepoOperation                    OperationName = "ActivityListWatchersForRepo"
+	ActivitySetRepoSubscriptionOperation                    OperationName = "ActivitySetRepoSubscription"
+	ActivityStarRepoForAuthenticatedUserOperation           OperationName = "ActivityStarRepoForAuthenticatedUser"
+	ActivityUnstarRepoForAuthenticatedUserOperation         OperationName = "ActivityUnstarRepoForAuthenticatedUser"
 	AppsCreateInstallationAccessTokenOperation              OperationName = "AppsCreateInstallationAccessToken"
 	AppsGetAuthenticatedOperation                           OperationName = "AppsGetAuthenticated"
 	AppsGetBySlugOperation                                  OperationName = "AppsGetBySlug"
@@ -132,6 +136,7 @@ const (
 	UsersCheckBlockedOperation                              OperationName = "UsersCheckBlocked"
 	UsersCheckFollowingForUserOperation                     OperationName = "UsersCheckFollowingForUser"
 	UsersCheckPersonIsFollowedByAuthenticatedOperation      OperationName = "UsersCheckPersonIsFollowedByAuthenticated"
+	UsersFollowOperation                                    OperationName = "UsersFollow"
 	UsersGetAuthenticatedOperation                          OperationName = "UsersGetAuthenticated"
 	UsersGetByIDOperation                                   OperationName = "UsersGetByID"
 	UsersGetByUsernameOperation                             OperationName = "UsersGetByUsername"
@@ -153,4 +158,5 @@ const (
 	UsersListSocialAccountsForAuthenticatedUserOperation    OperationName = "UsersListSocialAccountsForAuthenticatedUser"
 	UsersListSocialAccountsForUserOperation                 OperationName = "UsersListSocialAccountsForUser"
 	UsersUnblockOperation                                   OperationName = "UsersUnblock"
+	UsersUnfollowOperation                                  OperationName = "UsersUnfollow"
 )

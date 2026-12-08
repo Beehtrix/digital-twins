@@ -170,3 +170,12 @@ teams/add-or-update-membership-for-user-in-org | members=write
 teams/remove-membership-for-user-in-org        | members=write
 teams/add-or-update-repo-permissions-in-org    | members=write
 teams/remove-repo-in-org                       | members=write
+# Stars, watching and follows writes (card 079): the viewer's own, as their
+# reads (the starred and follow checks need none, the subscription
+# metadata=read). An installation token is refused them all (botWrites).
+activity/star-repo-for-authenticated-user      | allows_permissionless_access=true
+activity/unstar-repo-for-authenticated-user    | allows_permissionless_access=true
+activity/set-repo-subscription                 | metadata=read
+activity/delete-repo-subscription              | metadata=read
+users/follow                                   | allows_permissionless_access=true
+users/unfollow                                 | allows_permissionless_access=true

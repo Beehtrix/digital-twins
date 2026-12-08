@@ -29,6 +29,14 @@ type ActivityListWatchedReposForAuthenticatedUserRes interface {
 	activityListWatchedReposForAuthenticatedUserRes()
 }
 
+type ActivityStarRepoForAuthenticatedUserRes interface {
+	activityStarRepoForAuthenticatedUserRes()
+}
+
+type ActivityUnstarRepoForAuthenticatedUserRes interface {
+	activityUnstarRepoForAuthenticatedUserRes()
+}
+
 type AppsCreateInstallationAccessTokenRes interface {
 	appsCreateInstallationAccessTokenRes()
 }
@@ -373,6 +381,10 @@ type UsersCheckPersonIsFollowedByAuthenticatedRes interface {
 	usersCheckPersonIsFollowedByAuthenticatedRes()
 }
 
+type UsersFollowRes interface {
+	usersFollowRes()
+}
+
 type UsersGetAuthenticatedRes interface {
 	usersGetAuthenticatedRes()
 }
@@ -435,4 +447,8 @@ type UsersListSocialAccountsForAuthenticatedUserRes interface {
 
 type UsersUnblockRes interface {
 	usersUnblockRes()
+}
+
+type UsersUnfollowRes interface {
+	usersUnfollowRes()
 }

@@ -190,3 +190,12 @@ teams/add-or-update-membership-for-user-in-org
 teams/remove-membership-for-user-in-org
 teams/add-or-update-repo-permissions-in-org
 teams/remove-repo-in-org
+
+# Stars, watching and follows writes (card 079): the viewer's own star,
+# subscription and follow, appending card 069's and 068's events
+activity/star-repo-for-authenticated-user
+activity/unstar-repo-for-authenticated-user
+activity/set-repo-subscription
+activity/delete-repo-subscription
+users/follow
+users/unfollow

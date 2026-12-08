@@ -5923,6 +5923,95 @@
           "category": "activity",
           "subcategory": "watching"
         }
+      },
+      "put": {
+        "summary": "Set a repository subscription",
+        "description": "If you would like to watch a repository, set `subscribed` to `true`. If you would like to ignore notifications made within a repository, set `ignored` to `true`. If you would like to stop watching a repository, [delete the repository's subscription](https://docs.github.com/rest/activity/watching#delete-a-repository-subscription) completely.",
+        "tags": [
+          "activity"
+        ],
+        "operationId": "activity/set-repo-subscription",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/activity/watching#set-a-repository-subscription"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "subscribed": {
+                    "type": "boolean",
+                    "description": "Determines if notifications should be received from this repository."
+                  },
+                  "ignored": {
+                    "type": "boolean",
+                    "description": "Determines if all notifications should be blocked from this repository."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/repository-subscription"
+                }
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "activity",
+          "subcategory": "watching"
+        }
+      },
+      "delete": {
+        "summary": "Delete a repository subscription",
+        "description": "This endpoint should only be used to stop watching a repository. To control whether or not you wish to receive notifications from a repository, [set the repository's subscription manually](https://docs.github.com/rest/activity/watching#set-a-repository-subscription).",
+        "tags": [
+          "activity"
+        ],
+        "operationId": "activity/delete-repo-subscription",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/activity/watching#delete-a-repository-subscription"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "activity",
+          "subcategory": "watching"
+        }
       }
     },
     "/repos/{owner}/{repo}/teams": {
@@ -6721,6 +6810,89 @@
           },
           "304": {
             "$ref": "#/components/responses/not_modified"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "users",
+          "subcategory": "followers"
+        }
+      },
+      "put": {
+        "summary": "Follow a user",
+        "description": "Note that you'll need to set `Content-Length` to zero when calling out to this endpoint. For more information, see \"[HTTP verbs](https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method).\"\n\nOAuth app tokens and personal access tokens (classic) need the `user:follow` scope to use this endpoint.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/follow",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/followers#follow-a-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/username"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response"
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "users",
+          "subcategory": "followers"
+        }
+      },
+      "delete": {
+        "summary": "Unfollow a user",
+        "description": "OAuth app tokens and personal access tokens (classic) need the `user:follow` scope to use this endpoint.",
+        "tags": [
+          "users"
+        ],
+        "operationId": "users/unfollow",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/users/followers#unfollow-a-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/username"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response"
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
           },
           "403": {
             "$ref": "#/components/responses/forbidden"
@@ -7860,6 +8032,92 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "activity",
+          "subcategory": "starring"
+        }
+      },
+      "put": {
+        "summary": "Star a repository for the authenticated user",
+        "description": "Note that you'll need to set `Content-Length` to zero when calling out to this endpoint. For more information, see \"[HTTP method](https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method).\"",
+        "tags": [
+          "activity"
+        ],
+        "operationId": "activity/star-repo-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/activity/starring#star-a-repository-for-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "401": {
+            "$ref": "#/components/responses/requires_authentication"
+          },
+          "304": {
+            "$ref": "#/components/responses/not_modified"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": false,
+          "category": "activity",
+          "subcategory": "starring"
+        }
+      },
+      "delete": {
+        "summary": "Unstar a repository for the authenticated user",
+        "description": "Unstar a repository that the authenticated user has previously starred.",
+        "tags": [
+          "activity"
+        ],
+        "operationId": "activity/unstar-repo-for-authenticated-user",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/activity/starring#unstar-a-repository-for-the-authenticated-user"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
           },
           "401": {
             "$ref": "#/components/responses/requires_authentication"

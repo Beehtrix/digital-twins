@@ -49,6 +49,21 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	"users/block":       {orgdomain.TypeUserBlocked},
 	"users/unblock":     {orgdomain.TypeUserUnblocked},
 
+	// Card 079: the viewer's stars, subscriptions and follows.
+	"activity/star-repo-for-authenticated-user":   {orgdomain.TypeRepoStarred},
+	"activity/unstar-repo-for-authenticated-user": {orgdomain.TypeRepoUnstarred},
+	"activity/set-repo-subscription":              {orgdomain.TypeRepoSubscriptionSet},
+	"activity/delete-repo-subscription":           {orgdomain.TypeRepoSubscriptionSet},
+	"users/follow":                                {orgdomain.TypeUserFollowed},
+	"users/unfollow":                              {orgdomain.TypeUserUnfollowed},
+	"Mutation.addStar":                            {orgdomain.TypeRepoStarred},
+	"Mutation.removeStar":                         {orgdomain.TypeRepoUnstarred},
+	"Mutation.updateSubscription":                 {orgdomain.TypeRepoSubscriptionSet},
+	"Mutation.followUser":                         {orgdomain.TypeUserFollowed},
+	"Mutation.unfollowUser":                       {orgdomain.TypeUserUnfollowed},
+	"Mutation.followOrganization":                 {orgdomain.TypeUserFollowed},
+	"Mutation.unfollowOrganization":               {orgdomain.TypeUserUnfollowed},
+
 	// Card 081: an App's installation tokens, made with its JWT and revoked
 	// by themselves.
 	"apps/create-installation-access-token": {orgdomain.TypeTokenIssued},

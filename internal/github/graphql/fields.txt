@@ -716,3 +716,27 @@ Team.reviewRequestDelegationEnabled
 Team.reviewRequestDelegationAlgorithm
 Team.reviewRequestDelegationMemberCount
 Team.reviewRequestDelegationNotifyTeam
+# Card 079: stars, watching and follows writes (a repository's star and
+# subscription; a topic's star, a gist's and other subscribables' are not
+# implemented)
+Mutation.addStar
+AddStarPayload.clientMutationId
+AddStarPayload.starrable
+Mutation.removeStar
+RemoveStarPayload.clientMutationId
+RemoveStarPayload.starrable
+Mutation.updateSubscription
+UpdateSubscriptionPayload.clientMutationId
+UpdateSubscriptionPayload.subscribable
+Mutation.followUser
+FollowUserPayload.clientMutationId
+FollowUserPayload.user
+Mutation.unfollowUser
+UnfollowUserPayload.clientMutationId
+UnfollowUserPayload.user
+Mutation.followOrganization
+FollowOrganizationPayload.clientMutationId
+FollowOrganizationPayload.organization
+Mutation.unfollowOrganization
+UnfollowOrganizationPayload.clientMutationId
+UnfollowOrganizationPayload.organization

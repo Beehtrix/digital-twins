@@ -189,7 +189,7 @@ Not implemented: `size`, licence, security and analysis, custom properties and t
 
 ### Stars and watching
 
-A user stars a repository they can read, and may take the star back; separately, they watch it (subscribe), ignore it, or neither (card 069). Events: `repo_starred`, `repo_unstarred` and `repo_subscription_set` (`subscribed`, `ignored` or `removed`), all by the user (an App's bot neither stars nor watches: the endpoints are the authenticated user's). The domain refuses a second star, an unstar of nothing and a subscription to the state it already has, so each event changes something; GitHub's writes answer 204 either way, which card 079's handlers decide.
+A user stars a repository they can read, and may take the star back; separately, they watch it (subscribe), ignore it, or neither (card 069). Events: `repo_starred`, `repo_unstarred` and `repo_subscription_set` (`subscribed`, `ignored` or `removed`), all by the user (an App's bot neither stars nor watches: the endpoints are the authenticated user's). The domain refuses a second star, an unstar of nothing and a subscription to the state it already has, so each event changes something; GitHub's writes answer 204 either way, which card 079's handlers decide: nothing appended, the write's answer as if it had ([REST](rest-organisation.md#stars-watching-and-follows-writes), [GraphQL](graphql-organisation.md#stars-watching-and-follows)).
 
 **GitHub's naming quirk.** REST's `watchers_count` and `watchers` are the **star** count, as `stargazers_count` (a name from before stars were called stars); the watchers proper are `subscribers_count` (on the full repository only) and `GET /repos/{o}/{r}/subscribers`. GraphQL is plain: `stargazerCount`, `stargazers`, and `watchers` for the subscribers. A user who ignores a repository is no watcher.
 
@@ -301,8 +301,8 @@ An organisation or a user blocking a user (card 078, `orgdomain.UserBlocked` and
 
 **For later cards** (each checks `Domain.Blocked` in its write's rule):
 
-- Follows: done in card 068 (above). Card 079's follow write answers the refusal.
-- Stars and watches: done in card 069 (above). Card 079's star and watch writes answer the refusal.
+- Follows: done in card 068 (above). Card 079's follow writes answer the refusal (REST 403, GraphQL `FORBIDDEN`, believed).
+- Stars and watches: done in card 069 (above). Card 079's star and watch writes answer the refusal the same way.
 - Milestone 2 (issues and comments) and milestone 4 (pull requests): a blocked user can't open issues or pull requests, comment, react or be assigned in the blocker's repositories (an organisation's, or a user's own), and their assignments there are removed with the block. GraphQL's `UserBlockedEvent` (an issue timeline item) belongs to milestone 2.
 - Organisation invitations with teams: `member_invited` refuses a blocked invitee with `ErrBlocked`; `orgs/create-invitation` maps it to a 422, as `repos/add-collaborator` does (card 076), and a team maintainer adding a non-member (which invites them, card 077) is to be refused the same way. A block deletes the blocked user's invitation with its teams. Team grants (card 070) need no rule of their own: a team's members are active members, whom an organisation can't block.
 - Not modelled: interaction limits, a block's duration (REST's `block-user` takes none), and the hiding of a blocked user's existing comments.

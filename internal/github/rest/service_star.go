@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/rest/oas"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
@@ -312,15 +311,7 @@ func (s *service) ActivityGetRepoSubscription(ctx context.Context, params oas.Ac
 	if err != nil {
 		return nil, err
 	}
-	api := x.repoAPI(r.FullName())
-	o := newObj().set("subscribed", sub.State == orgdomain.Subscribed).set("ignored", sub.State == orgdomain.Ignored).
-		set("reason", nil).set("created_at", timestamp(sub.CreatedAt)).
-		set("url", api+"/subscription").set("repository_url", api)
-	var out oas.RepositorySubscription
-	if err := decodeInto(o, &out); err != nil {
-		return nil, err
-	}
-	return &out, nil
+	return x.subscriptionBody(r, *sub)
 }
 
 // ActivityListWatchedReposForAuthenticatedUser is GET /user/subscriptions:
