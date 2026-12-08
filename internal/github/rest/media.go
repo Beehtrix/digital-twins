@@ -22,8 +22,12 @@ import (
 // generated server can only write JSON, so apiError writes it instead.
 var errTextBody = errors.New("text representation")
 
-// opPullsGet is GET /repos/{owner}/{repo}/pulls/{pull_number}.
-const opPullsGet = "pulls/get"
+// opPullsGet is GET /repos/{owner}/{repo}/pulls/{pull_number}, and
+// opPullsList GET /repos/{owner}/{repo}/pulls.
+const (
+	opPullsGet  = "pulls/get"
+	opPullsList = "pulls/list"
+)
 
 // The params the twin serves as text, on opPullsGet.
 const (

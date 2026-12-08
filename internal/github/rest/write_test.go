@@ -353,6 +353,10 @@ func TestDelete(t *testing.T) {
 	if r.Status != http.StatusNoContent || r.Raw != "" {
 		t.Fatalf("status %d, body %q", r.Status, r.Raw)
 	}
+	// A private repository's delete names no scope (new-repos 078).
+	if got := header(r, "X-Accepted-OAuth-Scopes"); got != "" {
+		t.Errorf("a private repository's delete: X-Accepted-OAuth-Scopes %q, want empty", got)
+	}
 	for _, login := range []string{world.Owner, "dave"} {
 		if got := f.get(login, "/repos/acme/billing"); got.Status != http.StatusNotFound {
 			t.Errorf("%s reads the deleted repository: %d", login, got.Status)
@@ -364,8 +368,13 @@ func TestDelete(t *testing.T) {
 	twintest.WantNothingAppended(t, f.tw, func() { r = f.send(http.MethodDelete, world.Owner, "/repos/acme/billing", "") })
 	wantStatus(t, r, http.StatusNotFound, "Not Found")
 	// Its name is free again.
-	r = f.send(http.MethodPost, world.Owner, "/orgs/acme/repos", `{"name":"billing"}`)
+	r = f.send(http.MethodPost, world.Owner, "/orgs/acme/repos", `{"name":"billing","visibility":"public"}`)
 	wantStatus(t, r, http.StatusCreated, "")
+	// A public repository's names delete_repo (new-repos 077, forks 046).
+	r = f.send(http.MethodDelete, world.Owner, "/repos/acme/billing", "")
+	if r.Status != http.StatusNoContent || header(r, "X-Accepted-OAuth-Scopes") != "delete_repo" {
+		t.Errorf("a public repository's delete: %d, X-Accepted-OAuth-Scopes %q", r.Status, header(r, "X-Accepted-OAuth-Scopes"))
+	}
 }
 
 // TestDeleteRefusals: who may not delete, and what each is told.

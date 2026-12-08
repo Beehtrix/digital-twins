@@ -76,9 +76,8 @@ func (c *captured) writeTo(w http.ResponseWriter) {
 // The ETag is a hash of the representation and what it varies on (the
 // viewer, the API version, Accept), so it changes exactly when the body
 // does, and differs between viewers as GitHub's does (observed: alpha's and
-// bravo's ETags for one pull request differ). It is always strong: GitHub
-// marks it weak when it streams the body without a Content-Length, which
-// depends on its servers, not the resource (a declared divergence).
+// bravo's ETags for one pull request differ). It is weak where GitHub's is
+// (weakTag), strong otherwise.
 // created is a create's 201: cached like a token's read of what it made,
 // with its ETag but no Last-Modified (captured: new-repos 002 and 015), and
 // the Location a handler set when the generated response has none (card 075).
@@ -120,6 +119,9 @@ func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
 	h.Set("Cache-Control", cache)
 	h.Set("Vary", vary)
 	tag := etag(x, r, c.body.Bytes())
+	if weakTag(x.op.id, m.Anonymous(), c.body.Bytes()) {
+		tag = "W/" + tag
+	}
 	h.Set("ETag", tag)
 	if !x.lastModified.IsZero() {
 		h.Set("Last-Modified", x.lastModified.UTC().Format(http.TimeFormat))
@@ -132,10 +134,13 @@ func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
 	h.Del("Link") // observed: a 304 of a page has none
 	h.Del(omittedHeader)
 	if !m.Anonymous() {
-		// A token's 304 has no body to type; an anonymous one, from the
-		// shared cache, keeps the cached response's (observed).
+		// A token's 304 has no body to type, nor one streamed, so its tag
+		// is strong (observed: limits 024, the 304 to a weak pulls/list tag
+		// sent back); an anonymous one, from the shared cache, keeps the
+		// cached response's headers, its weak tag too (observed: root 006).
 		h.Del("Content-Type")
 		h.Del("X-Github-Media-Type")
+		h.Set("ETag", strings.TrimPrefix(tag, "W/"))
 	}
 	return true
 }
@@ -178,6 +183,32 @@ func searchHeaders(h http.Header, m *budget.Meter) {
 		return
 	}
 	h.Set("Vary", varyViewer)
+}
+
+// weakAbove is the body length above which an anonymous read's ETag is weak.
+// The captures put GitHub's boundary between 12 bytes (an empty topic
+// list's {"names":[]}, strong) and 255 (a label, weak); 20 is nginx's
+// default gzip_min_length, and nginx weakens a strong ETag when it
+// compresses, which is a guess at the mechanism (believed).
+const weakAbove = 20
+
+// weakTag says whether GitHub marks a read's ETag weak (W/). Observed over
+// every capture (docs/rate-limits.md#conditional-requests-observed):
+//
+//   - Anonymously, every 200 with a body longer than a few bytes is weak
+//     (52 of 52: organisations, repositories, users, lists, issues,
+//     comments, labels, milestones, git objects, GET / and GET /meta), and
+//     the empty ones ([] and {"names":[]}, 16) are strong. A pull request
+//     (pulls/get) is the exception: strong in every media type (6 of 6).
+//   - With a token, a non-empty list of pull requests (pulls/list) is weak
+//     (30 of 31; admin's one read is strong, declared), and everything else
+//     is strong (2,916 of 2,918; two issue reads were weak, declared). A
+//     token's 304 sends the strong form (finish).
+func weakTag(op string, anonymous bool, body []byte) bool {
+	if op == opPullsList {
+		return len(body) > len("[]")
+	}
+	return anonymous && op != opPullsGet && len(body) > weakAbove
 }
 
 // etag is a strong ETag for a representation as the viewer sees it.

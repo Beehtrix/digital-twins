@@ -10,7 +10,7 @@ import (
 const (
 	causeBudgets      = "GitHub's rate-limit counters count traffic outside the capture"
 	causeClientID     = "GitHub repeats X-OAuth-Client-Id on pull request reads, inconsistently"
-	causeWeakETag     = "GitHub's ETag is weak when it streams the body"
+	causeWeakETag     = "GitHub's ETag is weak or strong where no rule fits"
 	causeLastMod      = "GitHub's Last-Modified lags updated_at"
 	cause304Type      = "Go's net/http drops Content-Type from a 304"
 	causeAsync        = "GitHub's asynchronous writes and bumps"
@@ -46,10 +46,6 @@ func Declarations() []Declared {
 		repoLifecycleDeclarations(),
 		// card 034: declarations_034_reviews.go
 		reviewExtrasDeclarations(),
-		// card 036: declarations_036_org.go
-		orgReadsDeclarations(),
-		// card 037: declarations_037_forks.go
-		forksDeclarations(),
 		// card 042: declarations_042_media.go
 		mediaTypesDeclarations(),
 		// card 043: declarations_043_shape.go
@@ -62,8 +58,6 @@ func Declarations() []Declared {
 		milestone2Declarations(),
 		// card 051: declarations_051_milestone3.go
 		milestone3Declarations(),
-		// card 072 and the write cards after it: declarations_072_writes.go
-		writeDeclarations(),
 		// card 074: declarations_074_topics.go
 		topicDeclarations(),
 		// card 071: declarations_071_search.go
@@ -75,7 +69,7 @@ func headerDeclarations() []Declared {
 	const (
 		client  = "on pulls/get and pulls/list (and once issues/get) GitHub usually sends X-OAuth-Client-Id twice, and keeps it on a 304 when it does, but not every time for the same persona and operation (alpha's pulls/get: 158 of 186 twice); no rule fits, so the twin sends it once, and never on a 304 (docs/server.md)"
 		budgets = "the lab's personas and the capture machine's address spend GitHub's budgets outside the capture (gh, earlier captures), and GitHub keeps two sharded counters per resource with their own windows; the twin's budgets start full when the replay starts and count only its requests, so used, remaining and reset differ while the headers' presence, limits and resources match (docs/rate-limits.md)"
-		weak    = "GitHub marks an ETag weak when it streams the body without a Content-Length, which depends on its servers, not the resource; the twin's are always strong, so a weak one sent back (W/) is a 200 on the twin where GitHub's own weak tag is a 304 (docs/rate-limits.md)"
+		weak    = "a token's ETag is strong on GitHub but for a non-empty pulls/list (docs/rate-limits.md#conditional-requests-observed: 2,916 of 2,918 strong), and these two issues/get reads were weak, streamed without a Content-Length, where 317 others of the same operation, of the same size, were strong; no rule tells them apart, so the twin's is strong (nothing to fix: GitHub's servers)"
 		lastMod = "on GitHub a pull request's Last-Modified sometimes stays at an earlier updated_at for a while after a bump the body already shows; the twin's is the body's updated_at (docs/rate-limits.md)"
 		ct304   = "GitHub's cache keeps Content-Type on an anonymous 304; Go's net/http server deletes it from every 304, so the twin can't send it (docs/rate-limits.md)"
 	)
@@ -87,12 +81,7 @@ func headerDeclarations() []Declared {
 		{Cause: causeBudgets, Reason: budgets, Scenario: scLimits, Where: whereBudgets, Kind: DivValue},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scLimits, Where: "body.data.rateLimit.used|body.data.rateLimit.remaining", Kind: DivValue},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scLimits, Where: "body.data.rateLimit.resetAt", Kind: DivOrder},
-		{Cause: causeWeakETag, Reason: weak, Scenario: scReads, Steps: []int{42}, Where: etag, Kind: DivFormat},
-		{Cause: causeWeakETag, Reason: weak, Scenario: scTies, Steps: []int{17, 19, 22, 23, 24}, Where: etag, Kind: DivFormat},
-		{Cause: causeWeakETag, Reason: weak, Scenario: scLimits, Steps: []int{23}, Where: etag, Kind: DivFormat},
-		{Cause: causeWeakETag, Reason: weak, Scenario: scIssues, Steps: []int{50, 65}, Where: etag, Kind: DivFormat},
 		{Cause: causeWeakETag, Reason: weak, Scenario: scReviewDecision, Steps: []int{74}, Where: etag, Kind: DivFormat},
-		{Cause: causeWeakETag, Reason: weak, Scenario: scLimits, Steps: []int{24}, Where: "status|body|header content-type|header link|header x-github-media-type|header x-oauth-scopes|header x-accepted-oauth-scopes"},
 		{Cause: causeLastMod, Reason: lastMod, Scenario: scPRBumps, Steps: []int{22, 30, 38, 46, 86, 94, 134, 167, 184, 360, 405}, Where: "header last-modified", Kind: DivOrder},
 		{Cause: cause304Type, Reason: ct304, Scenario: scLimits, Steps: []int{33}, Where: "header content-type", Kind: DivMissing},
 	}
@@ -104,16 +93,24 @@ func headerDeclarations() []Declared {
 func repoDeclarations() []Declared {
 	const (
 		size  = "a repository's size (REST's size, GraphQL's diskUsage) and an organisation's disk_usage (the sum of its repositories') are GitHub's storage on disk in KB, packed and compressed and recomputed some time after a push (a repository with one README read 0, then 4); the twin derives them from the bytes of the repository's file versions (prproj's repo_size), so the value can't match but its type is compared (docs/rest-organisation.md)"
-		token = "a private repository's temp_clone_token is a fresh random credential on every read (admin's two reads of cap-init a second apart differ); the twin's has the same shape, derived from the viewer and the repository, so the value can't match but its type is compared (docs/rest-organisation.md)"
+		token = "a private repository's temp_clone_token is a fresh random credential on every read (admin's two reads of cap-init a second apart differ); the twin's has the same shape, derived from the viewer and the repository, so the value can't match but its type is compared. Only where GitHub sent one: a public repository's is \"\", which the twin must match (docs/rest-organisation.md)"
 	)
-	// A list item's size is a repository's only in the repository lists:
-	// elsewhere (a directory's contents) it is a file's size in bytes,
-	// which the twin must match.
-	const repoLists = "GET /orgs/*/repos*|GET /user/repos*|GET /users/*/repos*|GET /repos/*/forks*"
+	// A body's size is a repository's only on the repository itself (its
+	// read, create, fork and update) and in the repository lists:
+	// elsewhere (a file's contents, its README, a blob, a directory) it is
+	// the size in bytes, which the twin must match. A pull request's head
+	// and base repo, and an organisation's disk_usage, are never anything
+	// else.
+	const (
+		repoLists  = "GET /orgs/*/repos*|GET /user/repos*|GET /users/*/repos*|GET /repos/*/forks*"
+		repoItself = "GET /repos/*|PATCH /repos/*|POST /orgs/*/repos*|POST /user/repos*|POST /repos/*/forks*"
+		repoBelow  = "GET /repos/*/*/*|PATCH /repos/*/*/*"
+	)
 	return []Declared{
-		{Cause: causeStorageSize, Reason: size, Where: "body.size|body*repo.size|body.parent.size|body.source.size|body.disk_usage", Kind: DivValue},
+		{Cause: causeStorageSize, Reason: size, Where: "body*repo.size|body.disk_usage", Kind: DivValue},
+		{Cause: causeStorageSize, Reason: size, Request: repoItself, NotRequest: repoBelow, Where: "body.size|body.parent.size|body.source.size", Kind: DivValue},
 		{Cause: causeStorageSize, Reason: size, Request: repoLists, Where: "body[*].size", Kind: DivValue},
-		{Cause: causeGitHubRandom, Reason: token, Where: "body.temp_clone_token", Kind: DivValue},
+		{Cause: causeGitHubRandom, Reason: token, Where: "body.temp_clone_token", Kind: DivValue, GitHubSent: true},
 	}
 }
 
@@ -202,7 +199,7 @@ func lagDeclarations(async string) []Declared {
 func scopesDeclarations() []Declared {
 	const (
 		budgets = "the lab's personas spend GitHub's budgets outside the capture, so used, remaining and reset differ (docs/rate-limits.md)"
-		weak    = "GitHub marks an ETag weak when it streams the body, which depends on its servers, not the resource (docs/rate-limits.md)"
+		weak    = "a token's non-empty pull request list has a weak ETag on GitHub (30 of 31 reads, as alpha and charlie: docs/rate-limits.md#conditional-requests-observed), but admin's one read of it here was strong, with a Content-Length, the same list alpha's read a weak tag for (026); no rule tells admin's apart, so the twin's is weak (nothing to fix: GitHub's servers)"
 		flagged = "GitHub flagged ghtwin-charlie at sign-up (docs/test-org.md): its rate limits are lower than a normal account's on every resource but core and graphql, and its pending invitation, which REST's invitations list shows, is missing from GraphQL's pendingMembers for everyone; the twin has no flagged accounts, and charlie can't be replaced (no new accounts)"
 		legacy  = "GitHub gave the lab's commit dated 2020-01-02 a legacy MDY6 node ID and its 2026 commits next-generation C_ IDs, in the same repository; the cutoff date isn't known, so the twin gives every commit the new format (backlog: graphql-legacy-node-ids)"
 	)
@@ -224,7 +221,7 @@ func scopesDeclarations() []Declared {
 		// invitation too, but the twin's 1 shows as the whole organisation.
 		{Cause: causeFlagged, Reason: flagged, Scenario: scScopes, Steps: []int{163}, Where: "body.data.repositoryOwner.pendingMembers.totalCount", Kind: DivValue},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scScopes, Steps: []int{48, 94, 140}, Where: "body.rate.*|body.resources.*.used|body.resources.*.remaining|body.resources.*.reset", Kind: DivValue},
-		{Cause: causeWeakETag, Reason: weak, Scenario: scScopes, Steps: []int{26, 118, 142, 143, 145}, Where: whereETag, Kind: DivFormat},
+		{Cause: causeWeakETag, Reason: weak, Scenario: scScopes, Steps: []int{72}, Where: whereETag, Kind: DivFormat},
 		{Cause: causeLegacyNode, Reason: legacy, Scenario: scScopes, Steps: []int{31, 77, 123}, Where: "body[*].node_id", Kind: DivValue},
 	}
 }

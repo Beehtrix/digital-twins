@@ -6,12 +6,11 @@ package fidelity
 
 func rootDeclarations() []Declared {
 	const (
-		weak    = "GitHub's anonymous GET / has a weak ETag (and so does a HEAD of it), and a weak tag sent back is a 304 there; the twin's are always strong, so the If-None-Match with GitHub's own weak tag (step 6) is a 200 on the twin (docs/rate-limits.md)"
+		ct304   = "GitHub's cache keeps Content-Type on an anonymous 304; Go's net/http server deletes it from every 304, so the twin can't send it (docs/rate-limits.md)"
 		budgets = "the lab's personas spend GitHub's budgets outside the capture (docs/rate-limits.md)"
 	)
 	return []Declared{
-		{Cause: causeWeakETag, Reason: weak, Scenario: scRoot, Steps: []int{3, 5, 7}, Where: whereETag, Kind: DivFormat},
-		{Cause: causeWeakETag, Reason: weak, Scenario: scRoot, Steps: []int{6}, Where: "status|body|header etag"},
+		{Cause: cause304Type, Reason: ct304, Scenario: scRoot, Steps: []int{6}, Where: "header content-type", Kind: DivMissing},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scRoot, Where: whereBudgets, Kind: DivValue},
 	}
 }

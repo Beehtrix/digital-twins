@@ -126,7 +126,8 @@ reactions/list-for-pull-request-review-comment |                                
 rate-limit/get                                 |                                          | -
 # The repository writes (card 072): create-in-org and delete captured
 # (new-repos, forks); create-for-authenticated-user believed to be
-# create-in-org's. No 404 was captured.
+# create-in-org's. No 404 was captured. A private repository's delete
+# sends none instead (ReposDelete; believed from new-repos 078).
 repos/create-in-org                            | public_repo, repo                        | -
 repos/create-for-authenticated-user            | public_repo, repo                        | -
 repos/delete                                   | delete_repo                              | -

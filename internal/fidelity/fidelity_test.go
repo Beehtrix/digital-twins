@@ -247,18 +247,29 @@ func TestUntie(t *testing.T) {
 	rec := []string{
 		`[{"id":"{{id:1:num}}","created_at":"{{time:1:iso}}","a":1},{"id":"{{id:2:num}}","created_at":"{{time:1:iso}}","a":2}]`,
 		`[{"id":"{{id:1:num}}","created_at":"{{time:1:iso}}","a":1},{"id":"{{id:2:num}}","created_at":"{{time:2:iso}}","a":2}]`,
+		`[{"id":"{{id:1:num}}","score":1.0},{"id":"{{id:2:num}}","score":1.0}]`,
 	}
 	for _, tc := range []struct {
 		name, rec, twin, want string
+		bestMatch             bool
 	}{
 		{"tie swapped", rec[0], `[{"id":8,"created_at":"2026-01-01T00:00:01Z","a":2},{"id":7,"created_at":"2026-01-01T00:00:01Z","a":1}]`,
-			"body[0] tie-order; body[1] tie-order"},
+			"body[0] tie-order; body[1] tie-order", false},
 		{"tie swapped, a field wrong", rec[0], `[{"id":8,"created_at":"2026-01-01T00:00:01Z","a":3},{"id":7,"created_at":"2026-01-01T00:00:01Z","a":1}]`,
-			"body[0] tie-order; body[1] tie-order; body[1].a value"},
+			"body[0] tie-order; body[1] tie-order; body[1].a value", false},
 		{"not a tie", rec[1], `[{"id":8,"created_at":"2026-01-01T00:00:02Z","a":2},{"id":7,"created_at":"2026-01-01T00:00:01Z","a":1}]`,
-			"body[0].a value; body[0].id identity; body[1].a value; body[1].created_at order; body[1].id identity"},
+			"body[0].a value; body[0].id identity; body[1].a value; body[1].created_at order; body[1].id identity", false},
+		// An item GitHub hides is extra, and GitHub's are still compared
+		// item by item, its place among them counted without it.
+		{"tie swapped, an extra item", rec[0], `[{"id":9,"created_at":"2026-01-01T00:00:01Z","a":9},{"id":8,"created_at":"2026-01-01T00:00:01Z","a":2},{"id":7,"created_at":"2026-01-01T00:00:01Z","a":1}]`,
+			"body[0] tie-order; body[1] tie-order; body[2] extra", false},
+		{"not a tie, an extra item between", rec[1], `[{"id":7,"created_at":"2026-01-01T00:00:01Z","a":1},{"id":9,"created_at":"2026-01-01T00:00:01Z","a":9},{"id":8,"created_at":"2026-01-01T00:00:02Z","a":2}]`,
+			"body[2] extra", false},
+		// Equal scores tie only by best match.
+		{"equal scores by best match", rec[2], `[{"id":8,"score":1.0},{"id":7,"score":1.0}]`, "body[0] tie-order; body[1] tie-order", true},
+		{"equal scores under another sort", rec[2], `[{"id":8,"score":1.0},{"id":7,"score":1.0}]`, "body[0].id identity; body[1].id identity", false},
 	} {
-		c := &comparison{b: newBinder(), stepAt: "step 002"}
+		c := &comparison{b: newBinder(), stepAt: "step 002", bestMatch: tc.bestMatch}
 		c.b.bind(clsID, 1, "7", "step 001")
 		c.b.bind(clsID, 2, "8", "step 001")
 		recV, err := decodeBody(json.RawMessage(tc.rec))
@@ -326,5 +337,41 @@ func TestMetaConstantsKeepTheirDigits(t *testing.T) {
 	want := map[string]any{"actions": []any{"{{ip}}/28", "2a0a:a440::/29", "pipelinesghubeus2.actions.githubusercontent.com"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+// Strings under the verbatim keys keep their digits though one spells a
+// known ID (3 here): a documentation URL's API version and a clone token
+// hold none. Anything else still embeds it.
+func TestVerbatimKeysKeepTheirDigits(t *testing.T) {
+	c := &Capture{Name: "x", Files: []CaptureFile{
+		exchange(1, "GET", githubAPI+"/users/x", "Sun, 29 Nov 2026 04:01:40 GMT",
+			`{"id":3,"documentation_url":"https://docs.github.com/v3/search","temp_clone_token":"AB3CD","url":"https://api.github.com/user/3"}`),
+	}}
+	rec, err := Normalise(c, "captures/x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := json.Marshal(rec.Steps[0].Response.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"documentation_url":"https://docs.github.com/v3/search","id":"{{id:1:num}}","temp_clone_token":"AB3CD","url":"https://api.github.com/user/{{id:1}}"}`
+	if string(got) != want {
+		t.Errorf("body\n got %s\nwant %s", got, want)
+	}
+}
+
+func TestBestMatch(t *testing.T) {
+	t.Parallel()
+	for path, want := range map[string]bool{
+		"/search/users?q=x":                   true,
+		"/search/users?q=x&sort=best-match":   true,
+		"/search/users?q=x&sort=followers":    false,
+		"/search/repositories?sort=stars&q=x": false,
+	} {
+		if got := bestMatch(path); got != want {
+			t.Errorf("%s: %v, want %v", path, got, want)
+		}
 	}
 }

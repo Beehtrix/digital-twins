@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"sort"
@@ -213,6 +214,22 @@ type comparison struct {
 	stepAt   string // "step 017" for binding messages
 	compared int
 	divs     []Divergence
+	// bestMatch is a request ordered by best match (no sort, or
+	// sort=best-match), where equal search scores are a tie (shareMoment).
+	bestMatch bool
+}
+
+// bestMatch says whether a request's results are ordered by best match: it
+// sends no sort, or sort=best-match. A search with any other sort orders
+// by that key, so an equal score is no tie.
+func bestMatch(path string) bool {
+	_, query, _ := strings.Cut(path, "?")
+	v, err := url.ParseQuery(query)
+	if err != nil {
+		return false
+	}
+	by := v.Get("sort")
+	return by == "" || by == "best-match"
 }
 
 func (c *comparison) diverge(where, kind, github, twin string, values int) {
@@ -464,14 +481,17 @@ func submatches(s string, idx []int) []string {
 	return out
 }
 
-// untie puts the twin's list in GitHub's order when it holds the same items
-// (by IDs already bound) and differs only among items with an equal
-// timestamp: GitHub's item at i and the one at the twin item's place share a
-// created or updated moment. Then only the moves count (DivTieOrder), and
-// every field is still compared item by item. perm[i] is where the twin had
-// GitHub's item i.
+// untie puts the twin's list in GitHub's order when it holds every item
+// GitHub's does (by IDs already bound) and differs only among items with an
+// equal timestamp: GitHub's item at i and the one at the twin item's place
+// share a created or updated moment. Then only the moves count
+// (DivTieOrder), and every field is still compared item by item. Items the
+// twin has beyond GitHub's (an account GitHub hides) go after GitHub's, in
+// the twin's order, where they are compared as extra; a twin item's place
+// among GitHub's is counted without them, so an extra item moves nothing.
+// The []int is where the twin had GitHub's item i among GitHub's items.
 func (c *comparison) untie(rec, twin []any) ([]any, []int, bool) {
-	if len(rec) != len(twin) || len(rec) < 2 {
+	if len(rec) > len(twin) || len(rec) < 2 {
 		return nil, nil, false
 	}
 	at := map[string]int{}
@@ -483,7 +503,7 @@ func (c *comparison) untie(rec, twin []any) ([]any, []int, bool) {
 		at[id] = j
 	}
 	perm := make([]int, len(rec))
-	moved := false
+	used := make([]bool, len(twin))
 	for i, v := range rec {
 		key, ok := recItemID(v)
 		if !ok {
@@ -494,23 +514,41 @@ func (c *comparison) untie(rec, twin []any) ([]any, []int, bool) {
 			return nil, nil, false
 		}
 		j, ok := at[bound]
-		if !ok {
+		if !ok || used[j] {
 			return nil, nil, false
 		}
-		perm[i] = j
-		moved = moved || i != j
+		perm[i], used[j] = j, true
+	}
+	// place is where each of GitHub's items is among GitHub's items in the
+	// twin's list: its rank by twin index.
+	place := make([]int, len(rec))
+	for i, j := range perm {
+		for _, k := range perm {
+			if k < j {
+				place[i]++
+			}
+		}
+	}
+	moved := len(twin) > len(rec)
+	out := make([]any, 0, len(twin))
+	for i, j := range perm {
+		if p := place[i]; i != p {
+			if !shareMoment(rec[i], rec[p], c.bestMatch) {
+				return nil, nil, false
+			}
+			moved = true
+		}
+		out = append(out, twin[j])
 	}
 	if !moved {
 		return nil, nil, false
 	}
-	out := make([]any, len(rec))
-	for i, j := range perm {
-		if i != j && !shareMoment(rec[i], rec[j]) {
-			return nil, nil, false
+	for j, v := range twin {
+		if !used[j] {
+			out = append(out, v)
 		}
-		out[i] = twin[j]
 	}
-	return out, perm, true
+	return out, place, true
 }
 
 // item is a list element's own object: itself, or its node in an edge.
@@ -545,17 +583,19 @@ func twinItemID(v any) (string, bool) {
 }
 
 // shareMoment says whether two recorded items have the same created or
-// updated moment (the same rank), so a sort on it can't tell them apart, or
-// the same search score: best match ranks by score, and GitHub's order
-// among equal scores follows no rule the captures show (card 071).
-func shareMoment(a, b any) bool {
+// updated moment (the same rank), so a sort on it can't tell them apart, or,
+// when the results are by best match, the same search score: best match
+// ranks by score, and GitHub's order among equal scores follows no rule the
+// captures show (card 071). A search sorted by another key orders by it, so
+// equal scores tie nothing there.
+func shareMoment(a, b any, bestMatch bool) bool {
 	ma, mb := item(a), item(b)
 	for _, k := range []string{"created_at", "updated_at", "createdAt", "updatedAt"} {
 		if x, ok := ma[k].(string); ok && x == mb[k] && strings.HasPrefix(x, "{{"+clsTime+":") {
 			return true
 		}
 	}
-	if x, ok := ma["score"].(json.Number); ok {
+	if x, ok := ma["score"].(json.Number); ok && bestMatch {
 		if y, ok := mb["score"].(json.Number); ok && x == y {
 			return true
 		}

@@ -137,6 +137,48 @@ func TestAnonymousNotModifiedCosts(t *testing.T) {
 	}
 }
 
+// TestWeakETags: GitHub's tag is weak on an anonymous read of more than a
+// few bytes but a pull request, and on a token's non-empty pull request
+// list; a weak tag sent back is a 304, and the strong form of it isn't.
+func TestWeakETags(t *testing.T) {
+	f := newBase(t)
+	for _, tc := range []struct {
+		name, login, path string
+		weak              bool
+	}{
+		{"an anonymous repository", "", "/repos/acme/api", true},
+		{"an anonymous organisation", "", "/orgs/acme", true},
+		{"an anonymous empty list", "", "/repos/acme/api/pulls?state=all&head=acme:nothing", false},
+		{"an anonymous pull request", "", "/repos/acme/api/pulls/1", false},
+		{"a token's repository", world.Alice, "/repos/acme/api", false},
+		{"a token's pull request", world.Alice, "/repos/acme/api/pulls/1", false},
+		{"a token's pull request list", world.Alice, "/repos/acme/api/pulls?state=all", true},
+		{"a token's empty pull request list", world.Alice, "/repos/acme/api/pulls?state=all&head=acme:nothing", false},
+	} {
+		r := f.get(tc.login, tc.path)
+		tag := r.Header.Get("ETag")
+		if r.Status != http.StatusOK || strings.HasPrefix(tag, "W/") != tc.weak || !strings.HasSuffix(tag, `"`) {
+			t.Errorf("%s: %d, ETag %q, want weak %v", tc.name, r.Status, tag, tc.weak)
+			continue
+		}
+		if !tc.weak {
+			continue
+		}
+		// A token's 304 sends the strong form; an anonymous one, from the
+		// cache, the weak tag.
+		want := tag
+		if tc.login != "" {
+			want = strings.TrimPrefix(tag, "W/")
+		}
+		if nm := f.get(tc.login, tc.path, ifNoneMatch, tag); nm.Status != http.StatusNotModified || nm.Header.Get("ETag") != want {
+			t.Errorf("%s: the weak tag sent back: %d, %v", tc.name, nm.Status, nm.Header)
+		}
+		if got := f.get(tc.login, tc.path, ifNoneMatch, strings.TrimPrefix(tag, "W/")); got.Status != http.StatusOK {
+			t.Errorf("%s: the strong form of a weak tag: %d", tc.name, got.Status)
+		}
+	}
+}
+
 func TestNotModifiedPageHasNoLink(t *testing.T) {
 	f := newBase(t)
 	r := f.get(world.Alice, "/repos/acme/api/pulls?state=all&per_page=1")

@@ -193,14 +193,26 @@ func (n *normaliser) str(key, v string) (string, error) {
 		return placeholder{class: clsSHA, key: number(n.shas, v)}.String(), nil
 	case isNodeKey(key) && nodeRE.MatchString(v):
 		return placeholder{class: clsNode, key: n.nodes[v], tag: nodeRE.FindStringSubmatch(v)[1]}.String(), nil
-	case key == "color" || key == "client_id":
-		// A label's hex colour holds no ID, though its digits may spell one
-		// ("a2eeef" beside an issue status whose id is 2), and nor does an
-		// App's client ID (Iv23liUPkZscxJs1XdUs's 1 is not mojombo's; card
-		// 081).
+	case verbatimKey(key):
 		return v, nil
 	}
 	return n.embed(v)
+}
+
+// verbatimKey says whether a string under this key is kept as GitHub wrote
+// it, because it holds no ID though its digits may spell one: a label's hex
+// colour ("a2eeef" beside an issue status whose id is 2), an App's client ID
+// (Iv23liUPkZscxJs1XdUs's 1 is not mojombo's; card 081), a private
+// repository's temp_clone_token (a random credential: "...M55L..." is not
+// account 55's), and a documentation URL (the 3 of
+// https://docs.github.com/v3/search is the API's version, not GitHub's
+// account 3). Recording version 8 added the last two.
+func verbatimKey(key string) bool {
+	switch key {
+	case "color", "client_id", "temp_clone_token", "documentation_url":
+		return true
+	}
+	return false
 }
 
 func (n *normaliser) moment(v string) (string, error) {

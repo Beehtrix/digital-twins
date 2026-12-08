@@ -27,6 +27,15 @@ type Declared struct {
 	// Request is a glob on the step's request, "METHOD path?query" as the
 	// recording has it, for a cause that belongs to some operations only.
 	Request string
+	// NotRequest is a glob on the requests it doesn't apply to, for a
+	// Request glob that would reach too far (a repository's sub-resources
+	// under its own path).
+	NotRequest string
+	// GitHubSent, when set, matches only where GitHub's value was not an
+	// empty string: for a cause that belongs to the values GitHub filled in
+	// (a private repository's temp_clone_token), not the "" it sends
+	// elsewhere, which the twin must match.
+	GitHubSent bool
 }
 
 // Where globs more than one declaration uses.
@@ -61,7 +70,13 @@ func (d Declared) matches(v Divergence) bool {
 	if d.Request != "" && !glob(d.Request, v.Request) {
 		return false
 	}
+	if d.NotRequest != "" && glob(d.NotRequest, v.Request) {
+		return false
+	}
 	if d.NotImplemented != "" && (v.NotImplemented == "" || !glob(d.NotImplemented, v.NotImplemented)) {
+		return false
+	}
+	if d.GitHubSent && (v.GitHub == "" || v.GitHub == `""`) {
 		return false
 	}
 	return true
@@ -70,7 +85,7 @@ func (d Declared) matches(v Divergence) bool {
 func (d Declared) String() string {
 	var parts []string
 	for _, kv := range [][2]string{
-		{"scenario", d.Scenario}, {"request", d.Request}, {"where", d.Where}, {"kind", d.Kind}, {"not implemented", d.NotImplemented},
+		{"scenario", d.Scenario}, {"request", d.Request}, {"not request", d.NotRequest}, {"where", d.Where}, {"kind", d.Kind}, {"not implemented", d.NotImplemented},
 	} {
 		if kv[1] != "" {
 			parts = append(parts, kv[0]+"="+kv[1])
@@ -81,6 +96,9 @@ func (d Declared) String() string {
 	}
 	if d.FromStep > 0 {
 		parts = append(parts, fmt.Sprintf("from step %d", d.FromStep))
+	}
+	if d.GitHubSent {
+		parts = append(parts, "GitHub sent a value")
 	}
 	return d.Cause + " (" + strings.Join(parts, " ") + ")"
 }

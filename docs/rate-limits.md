@@ -57,7 +57,7 @@ Every successful REST `GET` (`internal/github/rest/conditional.go`):
 
 | Header | Value |
 | --- | --- |
-| `ETag` | Strong: a hash of the body, the viewer, the API version and `Accept`. It changes exactly when the body does and differs between viewers, as GitHub's does |
+| `ETag` | A hash of the body, the viewer, the API version and `Accept`. It changes exactly when the body does and differs between viewers, as GitHub's does. Weak (`W/`) where GitHub's is (below), strong otherwise |
 | `Last-Modified` | The resource's `updated_at`: a pull request (also on its `/files` and `/commits`), a repository (not `pushed_at`), a user (`/user`, `/users/{user}`) and an organisation (captured 2026-12-01). Other lists have none |
 | `Cache-Control` | `private, max-age=60, s-maxage=60`; `public, ...` anonymous; `no-cache` on `/rate_limit`, which has no ETag |
 | `Vary` | `Accept, Authorization, Cookie, X-GitHub-OTP, Accept-Encoding, Accept, X-Requested-With`; anonymous `Accept, Accept-Encoding, Accept, X-Requested-With` |
@@ -67,7 +67,13 @@ Every successful REST `GET` (`internal/github/rest/conditional.go`):
 - Otherwise `If-Modified-Since`: a 304 if `Last-Modified` isn't after it (the same second and a future date are 304s). Which wins when both are sent is RFC 9110's rule (believed).
 - A 304 has no body and keeps `ETag`, `Last-Modified`, `Cache-Control` and `Vary`. It drops `Link`, and for a token also `Content-Type` and `X-GitHub-Media-Type`. An anonymous 304 keeps both on GitHub, but Go's server deletes `Content-Type` from every 304 (declared).
 
-**Declared, not modelled:** GitHub marks an ETag weak (`W/`) when it streams the body without a `Content-Length`, which depends on its servers, not the resource. A weak tag sent back as `W/"x"` then gets a 304. The twin's tags are always strong. GitHub's `Last-Modified` on a pull request sometimes stays at an earlier `updated_at` after a bump the body already shows. The anonymous `GET /rate_limit` comes from GitHub's edge (`Server: fasthttp`) with other headers.
+**Weak ETags** (`conditional.go`'s `weakTag`), from every capture's 3,036 tagged answers (2026-12-08):
+
+- Anonymously, a 200 with a body longer than a few bytes has a weak tag: 52 of 52 (organisations, repositories, users, every list with items, issues, comments, labels, milestones, git objects, `GET /` and its `HEAD`, `GET /meta`), with a `Content-Length`, so it comes from GitHub's shared cache, not from streaming. The empty ones (`[]`, `{"names":[]}`: 16) are strong. GitHub's boundary is somewhere between 12 bytes and 255 (a label); the twin's is 20 bytes, nginx's default `gzip_min_length` (nginx weakens a strong tag when it compresses), which is a guess at the mechanism (believed). A pull request (`pulls/get`) is the exception: strong in every media type (6 of 6).
+- With a token, a non-empty list of pull requests (`pulls/list`) is weak, streamed with no `Content-Length` (30 of 31, as alpha and charlie in seven captures); everything else is strong (2,916 of 2,918). Admin's one `pulls/list` read was strong and two of 319 `issues/get` reads were weak: no rule tells them apart, declared (nothing to fix).
+- A weak tag sent back as `W/"x"` is a 304 (captured: limits 024, root 006). A token's 304 sends the strong form `"x"` (limits 024: no body, so nothing streamed); an anonymous one, from the cache, keeps `W/"x"` (root 006), as it keeps `Content-Type`. The strong form of a weak tag sent back is a 200, as `W/` in front of a strong one is (believed: GitHub compares tags exactly).
+
+**Declared, not modelled:** GitHub's `Last-Modified` on a pull request sometimes stays at an earlier `updated_at` after a bump the body already shows. The anonymous `GET /rate_limit` comes from GitHub's edge (`Server: fasthttp`) with other headers.
 
 ## Organisation invitations
 

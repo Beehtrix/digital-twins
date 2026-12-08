@@ -16,7 +16,6 @@ func mediaTypesDeclarations() []Declared {
 		malformed = "GET /pulls/abc is a 500 from ogen's parameter decoding where GitHub answers 404 (backlog: rest-malformed-path-params)"
 		version   = "with a diff Accept, GitHub's 400 for an unsupported X-GitHub-Api-Version is {\"message\": <the text>} with no Bad Request, errors, documentation_url or status, and the text lists \"2026-03-10\" (most recent), and \"2022-11-28\" with a comma; without it (the reads capture) the body is the twin's. Only this one answer was captured (backlog: rest-media-type-extras)"
 		clientID  = "GitHub keeps X-OAuth-Client-Id (twice) on a 304 of a diff; the twin never sends it on a 304 (docs/server.md)"
-		weak      = "GitHub marks the ETag of a pull request list weak when it streams the body, which depends on its servers (docs/rate-limits.md)"
 		budgets   = "the lab's personas spend GitHub's budgets outside the capture (docs/rate-limits.md)"
 	)
 	return []Declared{
@@ -24,7 +23,6 @@ func mediaTypesDeclarations() []Declared {
 		{Cause: causeMalformed, Reason: malformed, Scenario: scMediaTypes, Steps: []int{41}},
 		{Cause: causeVersionMedia, Reason: version, Scenario: scMediaTypes, Steps: []int{44}},
 		{Cause: causeClientID, Reason: clientID, Scenario: scMediaTypes, Steps: []int{33, 34}, Where: whereClientID, Kind: DivMissing},
-		{Cause: causeWeakETag, Reason: weak, Scenario: scMediaTypes, Steps: []int{62}, Where: whereETag, Kind: DivFormat},
 		{Cause: causeBudgets, Reason: budgets, Scenario: scMediaTypes, Steps: []int{63}, Where: whereBudgets, Kind: DivValue},
 	}
 }

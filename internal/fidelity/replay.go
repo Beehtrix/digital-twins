@@ -252,7 +252,7 @@ func (r *replayer) step(ctx context.Context, b *binder, s Step) (StepResult, err
 			return res, err
 		}
 	}
-	c := &comparison{b: b, stepAt: fmt.Sprintf("step %03d", s.N)}
+	c := &comparison{b: b, stepAt: fmt.Sprintf("step %03d", s.N), bestMatch: bestMatch(s.Request.Path)}
 	compareResponse(c, s.Response, got, raw, first)
 	res.Compared, res.Divergences, res.Twin = c.compared, c.divs, raw
 	return res, nil
