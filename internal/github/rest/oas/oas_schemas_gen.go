@@ -11344,6 +11344,34 @@ func NewIntIssueFieldValueValue(v int) IssueFieldValueValue {
 	return s
 }
 
+// IssueHeaders wraps Issue with response headers.
+type IssueHeaders struct {
+	Location OptString
+	Response Issue
+}
+
+// GetLocation returns the value of Location.
+func (s *IssueHeaders) GetLocation() OptString {
+	return s.Location
+}
+
+// GetResponse returns the value of Response.
+func (s *IssueHeaders) GetResponse() Issue {
+	return s.Response
+}
+
+// SetLocation sets the value of Location.
+func (s *IssueHeaders) SetLocation(val OptString) {
+	s.Location = val
+}
+
+// SetResponse sets the value of Response.
+func (s *IssueHeaders) SetResponse(val Issue) {
+	s.Response = val
+}
+
+func (*IssueHeaders) issuesCreateRes() {}
+
 type IssueLabelsItem struct {
 	ID          OptInt64     `json:"id"`
 	NodeID      OptString    `json:"node_id"`
@@ -11926,6 +11954,525 @@ func (s *IssueTypeRequestColor) UnmarshalText(data []byte) error {
 	}
 }
 
+type IssuesCreateApplicationJSONBadRequest BasicError
+
+func (*IssuesCreateApplicationJSONBadRequest) issuesCreateRes() {}
+
+type IssuesCreateForbidden BasicError
+
+func (*IssuesCreateForbidden) issuesCreateRes() {}
+
+type IssuesCreateGone BasicError
+
+func (*IssuesCreateGone) issuesCreateRes() {}
+
+type IssuesCreateNotFound BasicError
+
+func (*IssuesCreateNotFound) issuesCreateRes() {}
+
+type IssuesCreateReq struct {
+	// The title of the issue.
+	Title IssuesCreateReqTitle `json:"title"`
+	// The contents of the issue.
+	Body OptString `json:"body"`
+	// The initial status of the issue. Can be `Backlog`, `Todo`, `In progress`, or `In review`. If
+	// omitted, the issue starts in `Backlog`. If you do not have permission to set the status, the
+	// supplied value is ignored and the issue starts in `Backlog`. Cannot be `null` or an empty string.
+	// Ignored when issue statuses aren't available in the repository. Issue statuses are in public preview
+	// and subject to change.
+	Status OptString `json:"status"`
+	// Login for the user that this issue should be assigned to. NOTE: Only users with push access can set
+	// the assignee for new issues. The assignee is silently dropped otherwise. This field is closing down.
+	Assignee  OptNilString                   `json:"assignee"`
+	Milestone OptNilIssuesCreateReqMilestone `json:"milestone"`
+	// Labels to associate with this issue. NOTE: Only users with push access can set labels for new
+	// issues. Labels are silently dropped otherwise.
+	Labels []IssuesCreateReqLabelsItem `json:"labels"`
+	// Logins for Users to assign to this issue. NOTE: Only users with push access can set assignees for
+	// new issues. Assignees are silently dropped otherwise.
+	Assignees []string `json:"assignees"`
+	// An array of issue field values to set on this issue. Each field value must include the field ID and
+	// the value to set. Issue fields must be enabled for the repository owner. Field values are silently
+	// dropped otherwise.
+	IssueFieldValues []IssuesCreateReqIssueFieldValuesItem `json:"issue_field_values"`
+	// The name of the issue type to associate with this issue. NOTE: Only users with push access can set
+	// the type for new issues. The type is silently dropped otherwise.
+	Type OptNilString `json:"type"`
+	// The id of the parent issue to add this issue to as a sub-issue. NOTE: Only users with triage access
+	// to both the parent issue's repository and this repository can set the parent issue.
+	ParentIssueID OptInt `json:"parent_issue_id"`
+}
+
+// GetTitle returns the value of Title.
+func (s *IssuesCreateReq) GetTitle() IssuesCreateReqTitle {
+	return s.Title
+}
+
+// GetBody returns the value of Body.
+func (s *IssuesCreateReq) GetBody() OptString {
+	return s.Body
+}
+
+// GetStatus returns the value of Status.
+func (s *IssuesCreateReq) GetStatus() OptString {
+	return s.Status
+}
+
+// GetAssignee returns the value of Assignee.
+func (s *IssuesCreateReq) GetAssignee() OptNilString {
+	return s.Assignee
+}
+
+// GetMilestone returns the value of Milestone.
+func (s *IssuesCreateReq) GetMilestone() OptNilIssuesCreateReqMilestone {
+	return s.Milestone
+}
+
+// GetLabels returns the value of Labels.
+func (s *IssuesCreateReq) GetLabels() []IssuesCreateReqLabelsItem {
+	return s.Labels
+}
+
+// GetAssignees returns the value of Assignees.
+func (s *IssuesCreateReq) GetAssignees() []string {
+	return s.Assignees
+}
+
+// GetIssueFieldValues returns the value of IssueFieldValues.
+func (s *IssuesCreateReq) GetIssueFieldValues() []IssuesCreateReqIssueFieldValuesItem {
+	return s.IssueFieldValues
+}
+
+// GetType returns the value of Type.
+func (s *IssuesCreateReq) GetType() OptNilString {
+	return s.Type
+}
+
+// GetParentIssueID returns the value of ParentIssueID.
+func (s *IssuesCreateReq) GetParentIssueID() OptInt {
+	return s.ParentIssueID
+}
+
+// SetTitle sets the value of Title.
+func (s *IssuesCreateReq) SetTitle(val IssuesCreateReqTitle) {
+	s.Title = val
+}
+
+// SetBody sets the value of Body.
+func (s *IssuesCreateReq) SetBody(val OptString) {
+	s.Body = val
+}
+
+// SetStatus sets the value of Status.
+func (s *IssuesCreateReq) SetStatus(val OptString) {
+	s.Status = val
+}
+
+// SetAssignee sets the value of Assignee.
+func (s *IssuesCreateReq) SetAssignee(val OptNilString) {
+	s.Assignee = val
+}
+
+// SetMilestone sets the value of Milestone.
+func (s *IssuesCreateReq) SetMilestone(val OptNilIssuesCreateReqMilestone) {
+	s.Milestone = val
+}
+
+// SetLabels sets the value of Labels.
+func (s *IssuesCreateReq) SetLabels(val []IssuesCreateReqLabelsItem) {
+	s.Labels = val
+}
+
+// SetAssignees sets the value of Assignees.
+func (s *IssuesCreateReq) SetAssignees(val []string) {
+	s.Assignees = val
+}
+
+// SetIssueFieldValues sets the value of IssueFieldValues.
+func (s *IssuesCreateReq) SetIssueFieldValues(val []IssuesCreateReqIssueFieldValuesItem) {
+	s.IssueFieldValues = val
+}
+
+// SetType sets the value of Type.
+func (s *IssuesCreateReq) SetType(val OptNilString) {
+	s.Type = val
+}
+
+// SetParentIssueID sets the value of ParentIssueID.
+func (s *IssuesCreateReq) SetParentIssueID(val OptInt) {
+	s.ParentIssueID = val
+}
+
+type IssuesCreateReqIssueFieldValuesItem struct {
+	// The ID of the issue field to set.
+	FieldID int `json:"field_id"`
+	// The value to set for the field. For multi-select fields, provide an array of option names.
+	Value IssuesCreateReqIssueFieldValuesItemValue `json:"value"`
+}
+
+// GetFieldID returns the value of FieldID.
+func (s *IssuesCreateReqIssueFieldValuesItem) GetFieldID() int {
+	return s.FieldID
+}
+
+// GetValue returns the value of Value.
+func (s *IssuesCreateReqIssueFieldValuesItem) GetValue() IssuesCreateReqIssueFieldValuesItemValue {
+	return s.Value
+}
+
+// SetFieldID sets the value of FieldID.
+func (s *IssuesCreateReqIssueFieldValuesItem) SetFieldID(val int) {
+	s.FieldID = val
+}
+
+// SetValue sets the value of Value.
+func (s *IssuesCreateReqIssueFieldValuesItem) SetValue(val IssuesCreateReqIssueFieldValuesItemValue) {
+	s.Value = val
+}
+
+// The value to set for the field. For multi-select fields, provide an array of option names.
+// IssuesCreateReqIssueFieldValuesItemValue represents sum type.
+type IssuesCreateReqIssueFieldValuesItemValue struct {
+	// Type selects the active sum variant, switch on this field.
+	Type        IssuesCreateReqIssueFieldValuesItemValueType
+	String      string
+	Float64     float64
+	StringArray []string
+}
+
+// IssuesCreateReqIssueFieldValuesItemValueType is oneOf type of IssuesCreateReqIssueFieldValuesItemValue.
+type IssuesCreateReqIssueFieldValuesItemValueType string
+
+// Possible values for IssuesCreateReqIssueFieldValuesItemValueType.
+const (
+	StringIssuesCreateReqIssueFieldValuesItemValue      IssuesCreateReqIssueFieldValuesItemValueType = "string"
+	Float64IssuesCreateReqIssueFieldValuesItemValue     IssuesCreateReqIssueFieldValuesItemValueType = "float64"
+	StringArrayIssuesCreateReqIssueFieldValuesItemValue IssuesCreateReqIssueFieldValuesItemValueType = "[]string"
+)
+
+// IsString reports whether IssuesCreateReqIssueFieldValuesItemValue is string.
+func (s IssuesCreateReqIssueFieldValuesItemValue) IsString() bool {
+	return s.Type == StringIssuesCreateReqIssueFieldValuesItemValue
+}
+
+// IsFloat64 reports whether IssuesCreateReqIssueFieldValuesItemValue is float64.
+func (s IssuesCreateReqIssueFieldValuesItemValue) IsFloat64() bool {
+	return s.Type == Float64IssuesCreateReqIssueFieldValuesItemValue
+}
+
+// IsStringArray reports whether IssuesCreateReqIssueFieldValuesItemValue is []string.
+func (s IssuesCreateReqIssueFieldValuesItemValue) IsStringArray() bool {
+	return s.Type == StringArrayIssuesCreateReqIssueFieldValuesItemValue
+}
+
+// SetString sets IssuesCreateReqIssueFieldValuesItemValue to string.
+func (s *IssuesCreateReqIssueFieldValuesItemValue) SetString(v string) {
+	s.Type = StringIssuesCreateReqIssueFieldValuesItemValue
+	s.String = v
+}
+
+// GetString returns string and true boolean if IssuesCreateReqIssueFieldValuesItemValue is string.
+func (s IssuesCreateReqIssueFieldValuesItemValue) GetString() (v string, ok bool) {
+	if !s.IsString() {
+		return v, false
+	}
+	return s.String, true
+}
+
+// NewStringIssuesCreateReqIssueFieldValuesItemValue returns new IssuesCreateReqIssueFieldValuesItemValue from string.
+func NewStringIssuesCreateReqIssueFieldValuesItemValue(v string) IssuesCreateReqIssueFieldValuesItemValue {
+	var s IssuesCreateReqIssueFieldValuesItemValue
+	s.SetString(v)
+	return s
+}
+
+// SetFloat64 sets IssuesCreateReqIssueFieldValuesItemValue to float64.
+func (s *IssuesCreateReqIssueFieldValuesItemValue) SetFloat64(v float64) {
+	s.Type = Float64IssuesCreateReqIssueFieldValuesItemValue
+	s.Float64 = v
+}
+
+// GetFloat64 returns float64 and true boolean if IssuesCreateReqIssueFieldValuesItemValue is float64.
+func (s IssuesCreateReqIssueFieldValuesItemValue) GetFloat64() (v float64, ok bool) {
+	if !s.IsFloat64() {
+		return v, false
+	}
+	return s.Float64, true
+}
+
+// NewFloat64IssuesCreateReqIssueFieldValuesItemValue returns new IssuesCreateReqIssueFieldValuesItemValue from float64.
+func NewFloat64IssuesCreateReqIssueFieldValuesItemValue(v float64) IssuesCreateReqIssueFieldValuesItemValue {
+	var s IssuesCreateReqIssueFieldValuesItemValue
+	s.SetFloat64(v)
+	return s
+}
+
+// SetStringArray sets IssuesCreateReqIssueFieldValuesItemValue to []string.
+func (s *IssuesCreateReqIssueFieldValuesItemValue) SetStringArray(v []string) {
+	s.Type = StringArrayIssuesCreateReqIssueFieldValuesItemValue
+	s.StringArray = v
+}
+
+// GetStringArray returns []string and true boolean if IssuesCreateReqIssueFieldValuesItemValue is []string.
+func (s IssuesCreateReqIssueFieldValuesItemValue) GetStringArray() (v []string, ok bool) {
+	if !s.IsStringArray() {
+		return v, false
+	}
+	return s.StringArray, true
+}
+
+// NewStringArrayIssuesCreateReqIssueFieldValuesItemValue returns new IssuesCreateReqIssueFieldValuesItemValue from []string.
+func NewStringArrayIssuesCreateReqIssueFieldValuesItemValue(v []string) IssuesCreateReqIssueFieldValuesItemValue {
+	var s IssuesCreateReqIssueFieldValuesItemValue
+	s.SetStringArray(v)
+	return s
+}
+
+// IssuesCreateReqLabelsItem represents sum type.
+type IssuesCreateReqLabelsItem struct {
+	// Type selects the active sum variant, switch on this field.
+	Type                       IssuesCreateReqLabelsItemType
+	String                     string
+	IssuesCreateReqLabelsItem1 IssuesCreateReqLabelsItem1
+}
+
+// IssuesCreateReqLabelsItemType is oneOf type of IssuesCreateReqLabelsItem.
+type IssuesCreateReqLabelsItemType string
+
+// Possible values for IssuesCreateReqLabelsItemType.
+const (
+	StringIssuesCreateReqLabelsItem                     IssuesCreateReqLabelsItemType = "string"
+	IssuesCreateReqLabelsItem1IssuesCreateReqLabelsItem IssuesCreateReqLabelsItemType = "IssuesCreateReqLabelsItem1"
+)
+
+// IsString reports whether IssuesCreateReqLabelsItem is string.
+func (s IssuesCreateReqLabelsItem) IsString() bool { return s.Type == StringIssuesCreateReqLabelsItem }
+
+// IsIssuesCreateReqLabelsItem1 reports whether IssuesCreateReqLabelsItem is IssuesCreateReqLabelsItem1.
+func (s IssuesCreateReqLabelsItem) IsIssuesCreateReqLabelsItem1() bool {
+	return s.Type == IssuesCreateReqLabelsItem1IssuesCreateReqLabelsItem
+}
+
+// SetString sets IssuesCreateReqLabelsItem to string.
+func (s *IssuesCreateReqLabelsItem) SetString(v string) {
+	s.Type = StringIssuesCreateReqLabelsItem
+	s.String = v
+}
+
+// GetString returns string and true boolean if IssuesCreateReqLabelsItem is string.
+func (s IssuesCreateReqLabelsItem) GetString() (v string, ok bool) {
+	if !s.IsString() {
+		return v, false
+	}
+	return s.String, true
+}
+
+// NewStringIssuesCreateReqLabelsItem returns new IssuesCreateReqLabelsItem from string.
+func NewStringIssuesCreateReqLabelsItem(v string) IssuesCreateReqLabelsItem {
+	var s IssuesCreateReqLabelsItem
+	s.SetString(v)
+	return s
+}
+
+// SetIssuesCreateReqLabelsItem1 sets IssuesCreateReqLabelsItem to IssuesCreateReqLabelsItem1.
+func (s *IssuesCreateReqLabelsItem) SetIssuesCreateReqLabelsItem1(v IssuesCreateReqLabelsItem1) {
+	s.Type = IssuesCreateReqLabelsItem1IssuesCreateReqLabelsItem
+	s.IssuesCreateReqLabelsItem1 = v
+}
+
+// GetIssuesCreateReqLabelsItem1 returns IssuesCreateReqLabelsItem1 and true boolean if IssuesCreateReqLabelsItem is IssuesCreateReqLabelsItem1.
+func (s IssuesCreateReqLabelsItem) GetIssuesCreateReqLabelsItem1() (v IssuesCreateReqLabelsItem1, ok bool) {
+	if !s.IsIssuesCreateReqLabelsItem1() {
+		return v, false
+	}
+	return s.IssuesCreateReqLabelsItem1, true
+}
+
+// NewIssuesCreateReqLabelsItem1IssuesCreateReqLabelsItem returns new IssuesCreateReqLabelsItem from IssuesCreateReqLabelsItem1.
+func NewIssuesCreateReqLabelsItem1IssuesCreateReqLabelsItem(v IssuesCreateReqLabelsItem1) IssuesCreateReqLabelsItem {
+	var s IssuesCreateReqLabelsItem
+	s.SetIssuesCreateReqLabelsItem1(v)
+	return s
+}
+
+type IssuesCreateReqLabelsItem1 struct {
+	ID          OptInt       `json:"id"`
+	Name        OptString    `json:"name"`
+	Description OptNilString `json:"description"`
+	Color       OptNilString `json:"color"`
+}
+
+// GetID returns the value of ID.
+func (s *IssuesCreateReqLabelsItem1) GetID() OptInt {
+	return s.ID
+}
+
+// GetName returns the value of Name.
+func (s *IssuesCreateReqLabelsItem1) GetName() OptString {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *IssuesCreateReqLabelsItem1) GetDescription() OptNilString {
+	return s.Description
+}
+
+// GetColor returns the value of Color.
+func (s *IssuesCreateReqLabelsItem1) GetColor() OptNilString {
+	return s.Color
+}
+
+// SetID sets the value of ID.
+func (s *IssuesCreateReqLabelsItem1) SetID(val OptInt) {
+	s.ID = val
+}
+
+// SetName sets the value of Name.
+func (s *IssuesCreateReqLabelsItem1) SetName(val OptString) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *IssuesCreateReqLabelsItem1) SetDescription(val OptNilString) {
+	s.Description = val
+}
+
+// SetColor sets the value of Color.
+func (s *IssuesCreateReqLabelsItem1) SetColor(val OptNilString) {
+	s.Color = val
+}
+
+// IssuesCreateReqMilestone represents sum type.
+type IssuesCreateReqMilestone struct {
+	// Type selects the active sum variant, switch on this field.
+	Type   IssuesCreateReqMilestoneType
+	String string
+	Int    int
+}
+
+// IssuesCreateReqMilestoneType is oneOf type of IssuesCreateReqMilestone.
+type IssuesCreateReqMilestoneType string
+
+// Possible values for IssuesCreateReqMilestoneType.
+const (
+	StringIssuesCreateReqMilestone IssuesCreateReqMilestoneType = "string"
+	IntIssuesCreateReqMilestone    IssuesCreateReqMilestoneType = "int"
+)
+
+// IsString reports whether IssuesCreateReqMilestone is string.
+func (s IssuesCreateReqMilestone) IsString() bool { return s.Type == StringIssuesCreateReqMilestone }
+
+// IsInt reports whether IssuesCreateReqMilestone is int.
+func (s IssuesCreateReqMilestone) IsInt() bool { return s.Type == IntIssuesCreateReqMilestone }
+
+// SetString sets IssuesCreateReqMilestone to string.
+func (s *IssuesCreateReqMilestone) SetString(v string) {
+	s.Type = StringIssuesCreateReqMilestone
+	s.String = v
+}
+
+// GetString returns string and true boolean if IssuesCreateReqMilestone is string.
+func (s IssuesCreateReqMilestone) GetString() (v string, ok bool) {
+	if !s.IsString() {
+		return v, false
+	}
+	return s.String, true
+}
+
+// NewStringIssuesCreateReqMilestone returns new IssuesCreateReqMilestone from string.
+func NewStringIssuesCreateReqMilestone(v string) IssuesCreateReqMilestone {
+	var s IssuesCreateReqMilestone
+	s.SetString(v)
+	return s
+}
+
+// SetInt sets IssuesCreateReqMilestone to int.
+func (s *IssuesCreateReqMilestone) SetInt(v int) {
+	s.Type = IntIssuesCreateReqMilestone
+	s.Int = v
+}
+
+// GetInt returns int and true boolean if IssuesCreateReqMilestone is int.
+func (s IssuesCreateReqMilestone) GetInt() (v int, ok bool) {
+	if !s.IsInt() {
+		return v, false
+	}
+	return s.Int, true
+}
+
+// NewIntIssuesCreateReqMilestone returns new IssuesCreateReqMilestone from int.
+func NewIntIssuesCreateReqMilestone(v int) IssuesCreateReqMilestone {
+	var s IssuesCreateReqMilestone
+	s.SetInt(v)
+	return s
+}
+
+// The title of the issue.
+// IssuesCreateReqTitle represents sum type.
+type IssuesCreateReqTitle struct {
+	// Type selects the active sum variant, switch on this field.
+	Type   IssuesCreateReqTitleType
+	String string
+	Int    int
+}
+
+// IssuesCreateReqTitleType is oneOf type of IssuesCreateReqTitle.
+type IssuesCreateReqTitleType string
+
+// Possible values for IssuesCreateReqTitleType.
+const (
+	StringIssuesCreateReqTitle IssuesCreateReqTitleType = "string"
+	IntIssuesCreateReqTitle    IssuesCreateReqTitleType = "int"
+)
+
+// IsString reports whether IssuesCreateReqTitle is string.
+func (s IssuesCreateReqTitle) IsString() bool { return s.Type == StringIssuesCreateReqTitle }
+
+// IsInt reports whether IssuesCreateReqTitle is int.
+func (s IssuesCreateReqTitle) IsInt() bool { return s.Type == IntIssuesCreateReqTitle }
+
+// SetString sets IssuesCreateReqTitle to string.
+func (s *IssuesCreateReqTitle) SetString(v string) {
+	s.Type = StringIssuesCreateReqTitle
+	s.String = v
+}
+
+// GetString returns string and true boolean if IssuesCreateReqTitle is string.
+func (s IssuesCreateReqTitle) GetString() (v string, ok bool) {
+	if !s.IsString() {
+		return v, false
+	}
+	return s.String, true
+}
+
+// NewStringIssuesCreateReqTitle returns new IssuesCreateReqTitle from string.
+func NewStringIssuesCreateReqTitle(v string) IssuesCreateReqTitle {
+	var s IssuesCreateReqTitle
+	s.SetString(v)
+	return s
+}
+
+// SetInt sets IssuesCreateReqTitle to int.
+func (s *IssuesCreateReqTitle) SetInt(v int) {
+	s.Type = IntIssuesCreateReqTitle
+	s.Int = v
+}
+
+// GetInt returns int and true boolean if IssuesCreateReqTitle is int.
+func (s IssuesCreateReqTitle) GetInt() (v int, ok bool) {
+	if !s.IsInt() {
+		return v, false
+	}
+	return s.Int, true
+}
+
+// NewIntIssuesCreateReqTitle returns new IssuesCreateReqTitle from int.
+func NewIntIssuesCreateReqTitle(v int) IssuesCreateReqTitle {
+	var s IssuesCreateReqTitle
+	s.SetInt(v)
+	return s
+}
+
 type IssuesGetGone BasicError
 
 func (*IssuesGetGone) issuesGetRes() {}
@@ -12065,6 +12612,2959 @@ func (s *IssuesListLabelsForRepoOKHeaders) SetResponse(val []Label) {
 }
 
 func (*IssuesListLabelsForRepoOKHeaders) issuesListLabelsForRepoRes() {}
+
+type IssuesLockForbidden BasicError
+
+func (*IssuesLockForbidden) issuesLockRes() {}
+
+type IssuesLockGone BasicError
+
+func (*IssuesLockGone) issuesLockRes() {}
+
+// IssuesLockNoContent is response for IssuesLock operation.
+type IssuesLockNoContent struct{}
+
+func (*IssuesLockNoContent) issuesLockRes() {}
+
+type IssuesLockNotFound BasicError
+
+func (*IssuesLockNotFound) issuesLockRes() {}
+
+type IssuesLockReq struct {
+	// The reason for locking the issue or pull request conversation. Lock will fail if you don't use one
+	// of these reasons:
+	//
+	//  - `off-topic`
+	//  - `too heated`
+	//  - `resolved`
+	//  - `spam`
+	LockReason OptIssuesLockReqLockReason `json:"lock_reason"`
+}
+
+// GetLockReason returns the value of LockReason.
+func (s *IssuesLockReq) GetLockReason() OptIssuesLockReqLockReason {
+	return s.LockReason
+}
+
+// SetLockReason sets the value of LockReason.
+func (s *IssuesLockReq) SetLockReason(val OptIssuesLockReqLockReason) {
+	s.LockReason = val
+}
+
+// The reason for locking the issue or pull request conversation. Lock will fail if you don't use one
+// of these reasons:
+//
+//   - `off-topic`
+//   - `too heated`
+//   - `resolved`
+//   - `spam`
+type IssuesLockReqLockReason string
+
+const (
+	IssuesLockReqLockReasonOffTopic  IssuesLockReqLockReason = "off-topic"
+	IssuesLockReqLockReasonTooHeated IssuesLockReqLockReason = "too heated"
+	IssuesLockReqLockReasonResolved  IssuesLockReqLockReason = "resolved"
+	IssuesLockReqLockReasonSpam      IssuesLockReqLockReason = "spam"
+)
+
+// AllValues returns all IssuesLockReqLockReason values.
+func (IssuesLockReqLockReason) AllValues() []IssuesLockReqLockReason {
+	return []IssuesLockReqLockReason{
+		IssuesLockReqLockReasonOffTopic,
+		IssuesLockReqLockReasonTooHeated,
+		IssuesLockReqLockReasonResolved,
+		IssuesLockReqLockReasonSpam,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesLockReqLockReason) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesLockReqLockReasonOffTopic:
+		return []byte(s), nil
+	case IssuesLockReqLockReasonTooHeated:
+		return []byte(s), nil
+	case IssuesLockReqLockReasonResolved:
+		return []byte(s), nil
+	case IssuesLockReqLockReasonSpam:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesLockReqLockReason) UnmarshalText(data []byte) error {
+	switch IssuesLockReqLockReason(data) {
+	case IssuesLockReqLockReasonOffTopic:
+		*s = IssuesLockReqLockReasonOffTopic
+		return nil
+	case IssuesLockReqLockReasonTooHeated:
+		*s = IssuesLockReqLockReasonTooHeated
+		return nil
+	case IssuesLockReqLockReasonResolved:
+		*s = IssuesLockReqLockReasonResolved
+		return nil
+	case IssuesLockReqLockReasonSpam:
+		*s = IssuesLockReqLockReasonSpam
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type IssuesUnlockForbidden BasicError
+
+func (*IssuesUnlockForbidden) issuesUnlockRes() {}
+
+// IssuesUnlockNoContent is response for IssuesUnlock operation.
+type IssuesUnlockNoContent struct{}
+
+func (*IssuesUnlockNoContent) issuesUnlockRes() {}
+
+type IssuesUnlockNotFound BasicError
+
+func (*IssuesUnlockNotFound) issuesUnlockRes() {}
+
+type IssuesUpdateForbidden BasicError
+
+func (*IssuesUpdateForbidden) issuesUpdateRes() {}
+
+type IssuesUpdateGone BasicError
+
+func (*IssuesUpdateGone) issuesUpdateRes() {}
+
+type IssuesUpdateMovedPermanently BasicError
+
+func (*IssuesUpdateMovedPermanently) issuesUpdateRes() {}
+
+type IssuesUpdateNotFound BasicError
+
+func (*IssuesUpdateNotFound) issuesUpdateRes() {}
+
+// Merged schema.
+type IssuesUpdateOK struct {
+	ID     int64  `json:"id"`
+	NodeID string `json:"node_id"`
+	// URL for the issue.
+	URL           string `json:"url"`
+	RepositoryURL string `json:"repository_url"`
+	LabelsURL     string `json:"labels_url"`
+	CommentsURL   string `json:"comments_url"`
+	EventsURL     string `json:"events_url"`
+	HTMLURL       string `json:"html_url"`
+	// Number uniquely identifying the issue within its repository.
+	Number int `json:"number"`
+	// State of the issue; either 'open' or 'closed'.
+	State string `json:"state"`
+	// The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject
+	// to change.
+	Status OptNilIssuesUpdateOKStatus `json:"status"`
+	// The reason for the current state.
+	StateReason OptNilIssuesUpdateOKStateReason `json:"state_reason"`
+	// Title of the issue.
+	Title string `json:"title"`
+	// Contents of the issue.
+	Body OptNilString          `json:"body"`
+	User NilNullableSimpleUser `json:"user"`
+	// Labels to associate with this issue; pass one or more label names to replace the set of labels on
+	// this issue; send an empty array to clear all labels from the issue; note that the labels are
+	// silently dropped for users without push access to the repository.
+	Labels                   []IssuesUpdateOKLabelsItem   `json:"labels"`
+	Assignee                 OptNilNullableSimpleUser     `json:"assignee"`
+	Assignees                []SimpleUser                 `json:"assignees"`
+	Milestone                NilNullableMilestone         `json:"milestone"`
+	Locked                   bool                         `json:"locked"`
+	ActiveLockReason         OptNilString                 `json:"active_lock_reason"`
+	Comments                 int                          `json:"comments"`
+	PullRequest              OptIssuesUpdateOKPullRequest `json:"pull_request"`
+	ClosedAt                 NilDateTime                  `json:"closed_at"`
+	CreatedAt                time.Time                    `json:"created_at"`
+	UpdatedAt                time.Time                    `json:"updated_at"`
+	Draft                    OptBool                      `json:"draft"`
+	ClosedBy                 OptNilNullableSimpleUser     `json:"closed_by"`
+	TimelineURL              OptString                    `json:"timeline_url"`
+	Type                     OptNilIssueType              `json:"type"`
+	PerformedViaGithubApp    OptNilNullableIntegration    `json:"performed_via_github_app"`
+	AuthorAssociation        OptAuthorAssociation         `json:"author_association"`
+	Reactions                OptReactionRollup            `json:"reactions"`
+	SubIssuesSummary         OptSubIssuesSummary          `json:"sub_issues_summary"`
+	PinnedComment            OptNilNullableIssueComment   `json:"pinned_comment"`
+	IssueDependenciesSummary OptIssueDependenciesSummary  `json:"issue_dependencies_summary"`
+	IssueFieldValues         []IssueFieldValue            `json:"issue_field_values"`
+	// Pending suggestions for each suggestible field (`type`, `issue_field_values`, `labels`, `assignees`,
+	// `state`) the request touched. Omitted for fields not in the request or with no pending or ignored
+	// suggestions. Items tagged `ignored` are echoes of the current request's inputs that were not
+	// persisted as pending suggestions.
+	Suggestions OptIssuesUpdateOKSuggestions `json:"suggestions"`
+}
+
+// GetID returns the value of ID.
+func (s *IssuesUpdateOK) GetID() int64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *IssuesUpdateOK) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetURL returns the value of URL.
+func (s *IssuesUpdateOK) GetURL() string {
+	return s.URL
+}
+
+// GetRepositoryURL returns the value of RepositoryURL.
+func (s *IssuesUpdateOK) GetRepositoryURL() string {
+	return s.RepositoryURL
+}
+
+// GetLabelsURL returns the value of LabelsURL.
+func (s *IssuesUpdateOK) GetLabelsURL() string {
+	return s.LabelsURL
+}
+
+// GetCommentsURL returns the value of CommentsURL.
+func (s *IssuesUpdateOK) GetCommentsURL() string {
+	return s.CommentsURL
+}
+
+// GetEventsURL returns the value of EventsURL.
+func (s *IssuesUpdateOK) GetEventsURL() string {
+	return s.EventsURL
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *IssuesUpdateOK) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetNumber returns the value of Number.
+func (s *IssuesUpdateOK) GetNumber() int {
+	return s.Number
+}
+
+// GetState returns the value of State.
+func (s *IssuesUpdateOK) GetState() string {
+	return s.State
+}
+
+// GetStatus returns the value of Status.
+func (s *IssuesUpdateOK) GetStatus() OptNilIssuesUpdateOKStatus {
+	return s.Status
+}
+
+// GetStateReason returns the value of StateReason.
+func (s *IssuesUpdateOK) GetStateReason() OptNilIssuesUpdateOKStateReason {
+	return s.StateReason
+}
+
+// GetTitle returns the value of Title.
+func (s *IssuesUpdateOK) GetTitle() string {
+	return s.Title
+}
+
+// GetBody returns the value of Body.
+func (s *IssuesUpdateOK) GetBody() OptNilString {
+	return s.Body
+}
+
+// GetUser returns the value of User.
+func (s *IssuesUpdateOK) GetUser() NilNullableSimpleUser {
+	return s.User
+}
+
+// GetLabels returns the value of Labels.
+func (s *IssuesUpdateOK) GetLabels() []IssuesUpdateOKLabelsItem {
+	return s.Labels
+}
+
+// GetAssignee returns the value of Assignee.
+func (s *IssuesUpdateOK) GetAssignee() OptNilNullableSimpleUser {
+	return s.Assignee
+}
+
+// GetAssignees returns the value of Assignees.
+func (s *IssuesUpdateOK) GetAssignees() []SimpleUser {
+	return s.Assignees
+}
+
+// GetMilestone returns the value of Milestone.
+func (s *IssuesUpdateOK) GetMilestone() NilNullableMilestone {
+	return s.Milestone
+}
+
+// GetLocked returns the value of Locked.
+func (s *IssuesUpdateOK) GetLocked() bool {
+	return s.Locked
+}
+
+// GetActiveLockReason returns the value of ActiveLockReason.
+func (s *IssuesUpdateOK) GetActiveLockReason() OptNilString {
+	return s.ActiveLockReason
+}
+
+// GetComments returns the value of Comments.
+func (s *IssuesUpdateOK) GetComments() int {
+	return s.Comments
+}
+
+// GetPullRequest returns the value of PullRequest.
+func (s *IssuesUpdateOK) GetPullRequest() OptIssuesUpdateOKPullRequest {
+	return s.PullRequest
+}
+
+// GetClosedAt returns the value of ClosedAt.
+func (s *IssuesUpdateOK) GetClosedAt() NilDateTime {
+	return s.ClosedAt
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *IssuesUpdateOK) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *IssuesUpdateOK) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// GetDraft returns the value of Draft.
+func (s *IssuesUpdateOK) GetDraft() OptBool {
+	return s.Draft
+}
+
+// GetClosedBy returns the value of ClosedBy.
+func (s *IssuesUpdateOK) GetClosedBy() OptNilNullableSimpleUser {
+	return s.ClosedBy
+}
+
+// GetTimelineURL returns the value of TimelineURL.
+func (s *IssuesUpdateOK) GetTimelineURL() OptString {
+	return s.TimelineURL
+}
+
+// GetType returns the value of Type.
+func (s *IssuesUpdateOK) GetType() OptNilIssueType {
+	return s.Type
+}
+
+// GetPerformedViaGithubApp returns the value of PerformedViaGithubApp.
+func (s *IssuesUpdateOK) GetPerformedViaGithubApp() OptNilNullableIntegration {
+	return s.PerformedViaGithubApp
+}
+
+// GetAuthorAssociation returns the value of AuthorAssociation.
+func (s *IssuesUpdateOK) GetAuthorAssociation() OptAuthorAssociation {
+	return s.AuthorAssociation
+}
+
+// GetReactions returns the value of Reactions.
+func (s *IssuesUpdateOK) GetReactions() OptReactionRollup {
+	return s.Reactions
+}
+
+// GetSubIssuesSummary returns the value of SubIssuesSummary.
+func (s *IssuesUpdateOK) GetSubIssuesSummary() OptSubIssuesSummary {
+	return s.SubIssuesSummary
+}
+
+// GetPinnedComment returns the value of PinnedComment.
+func (s *IssuesUpdateOK) GetPinnedComment() OptNilNullableIssueComment {
+	return s.PinnedComment
+}
+
+// GetIssueDependenciesSummary returns the value of IssueDependenciesSummary.
+func (s *IssuesUpdateOK) GetIssueDependenciesSummary() OptIssueDependenciesSummary {
+	return s.IssueDependenciesSummary
+}
+
+// GetIssueFieldValues returns the value of IssueFieldValues.
+func (s *IssuesUpdateOK) GetIssueFieldValues() []IssueFieldValue {
+	return s.IssueFieldValues
+}
+
+// GetSuggestions returns the value of Suggestions.
+func (s *IssuesUpdateOK) GetSuggestions() OptIssuesUpdateOKSuggestions {
+	return s.Suggestions
+}
+
+// SetID sets the value of ID.
+func (s *IssuesUpdateOK) SetID(val int64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *IssuesUpdateOK) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetURL sets the value of URL.
+func (s *IssuesUpdateOK) SetURL(val string) {
+	s.URL = val
+}
+
+// SetRepositoryURL sets the value of RepositoryURL.
+func (s *IssuesUpdateOK) SetRepositoryURL(val string) {
+	s.RepositoryURL = val
+}
+
+// SetLabelsURL sets the value of LabelsURL.
+func (s *IssuesUpdateOK) SetLabelsURL(val string) {
+	s.LabelsURL = val
+}
+
+// SetCommentsURL sets the value of CommentsURL.
+func (s *IssuesUpdateOK) SetCommentsURL(val string) {
+	s.CommentsURL = val
+}
+
+// SetEventsURL sets the value of EventsURL.
+func (s *IssuesUpdateOK) SetEventsURL(val string) {
+	s.EventsURL = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *IssuesUpdateOK) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetNumber sets the value of Number.
+func (s *IssuesUpdateOK) SetNumber(val int) {
+	s.Number = val
+}
+
+// SetState sets the value of State.
+func (s *IssuesUpdateOK) SetState(val string) {
+	s.State = val
+}
+
+// SetStatus sets the value of Status.
+func (s *IssuesUpdateOK) SetStatus(val OptNilIssuesUpdateOKStatus) {
+	s.Status = val
+}
+
+// SetStateReason sets the value of StateReason.
+func (s *IssuesUpdateOK) SetStateReason(val OptNilIssuesUpdateOKStateReason) {
+	s.StateReason = val
+}
+
+// SetTitle sets the value of Title.
+func (s *IssuesUpdateOK) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetBody sets the value of Body.
+func (s *IssuesUpdateOK) SetBody(val OptNilString) {
+	s.Body = val
+}
+
+// SetUser sets the value of User.
+func (s *IssuesUpdateOK) SetUser(val NilNullableSimpleUser) {
+	s.User = val
+}
+
+// SetLabels sets the value of Labels.
+func (s *IssuesUpdateOK) SetLabels(val []IssuesUpdateOKLabelsItem) {
+	s.Labels = val
+}
+
+// SetAssignee sets the value of Assignee.
+func (s *IssuesUpdateOK) SetAssignee(val OptNilNullableSimpleUser) {
+	s.Assignee = val
+}
+
+// SetAssignees sets the value of Assignees.
+func (s *IssuesUpdateOK) SetAssignees(val []SimpleUser) {
+	s.Assignees = val
+}
+
+// SetMilestone sets the value of Milestone.
+func (s *IssuesUpdateOK) SetMilestone(val NilNullableMilestone) {
+	s.Milestone = val
+}
+
+// SetLocked sets the value of Locked.
+func (s *IssuesUpdateOK) SetLocked(val bool) {
+	s.Locked = val
+}
+
+// SetActiveLockReason sets the value of ActiveLockReason.
+func (s *IssuesUpdateOK) SetActiveLockReason(val OptNilString) {
+	s.ActiveLockReason = val
+}
+
+// SetComments sets the value of Comments.
+func (s *IssuesUpdateOK) SetComments(val int) {
+	s.Comments = val
+}
+
+// SetPullRequest sets the value of PullRequest.
+func (s *IssuesUpdateOK) SetPullRequest(val OptIssuesUpdateOKPullRequest) {
+	s.PullRequest = val
+}
+
+// SetClosedAt sets the value of ClosedAt.
+func (s *IssuesUpdateOK) SetClosedAt(val NilDateTime) {
+	s.ClosedAt = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *IssuesUpdateOK) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *IssuesUpdateOK) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// SetDraft sets the value of Draft.
+func (s *IssuesUpdateOK) SetDraft(val OptBool) {
+	s.Draft = val
+}
+
+// SetClosedBy sets the value of ClosedBy.
+func (s *IssuesUpdateOK) SetClosedBy(val OptNilNullableSimpleUser) {
+	s.ClosedBy = val
+}
+
+// SetTimelineURL sets the value of TimelineURL.
+func (s *IssuesUpdateOK) SetTimelineURL(val OptString) {
+	s.TimelineURL = val
+}
+
+// SetType sets the value of Type.
+func (s *IssuesUpdateOK) SetType(val OptNilIssueType) {
+	s.Type = val
+}
+
+// SetPerformedViaGithubApp sets the value of PerformedViaGithubApp.
+func (s *IssuesUpdateOK) SetPerformedViaGithubApp(val OptNilNullableIntegration) {
+	s.PerformedViaGithubApp = val
+}
+
+// SetAuthorAssociation sets the value of AuthorAssociation.
+func (s *IssuesUpdateOK) SetAuthorAssociation(val OptAuthorAssociation) {
+	s.AuthorAssociation = val
+}
+
+// SetReactions sets the value of Reactions.
+func (s *IssuesUpdateOK) SetReactions(val OptReactionRollup) {
+	s.Reactions = val
+}
+
+// SetSubIssuesSummary sets the value of SubIssuesSummary.
+func (s *IssuesUpdateOK) SetSubIssuesSummary(val OptSubIssuesSummary) {
+	s.SubIssuesSummary = val
+}
+
+// SetPinnedComment sets the value of PinnedComment.
+func (s *IssuesUpdateOK) SetPinnedComment(val OptNilNullableIssueComment) {
+	s.PinnedComment = val
+}
+
+// SetIssueDependenciesSummary sets the value of IssueDependenciesSummary.
+func (s *IssuesUpdateOK) SetIssueDependenciesSummary(val OptIssueDependenciesSummary) {
+	s.IssueDependenciesSummary = val
+}
+
+// SetIssueFieldValues sets the value of IssueFieldValues.
+func (s *IssuesUpdateOK) SetIssueFieldValues(val []IssueFieldValue) {
+	s.IssueFieldValues = val
+}
+
+// SetSuggestions sets the value of Suggestions.
+func (s *IssuesUpdateOK) SetSuggestions(val OptIssuesUpdateOKSuggestions) {
+	s.Suggestions = val
+}
+
+func (*IssuesUpdateOK) issuesUpdateRes() {}
+
+type IssuesUpdateOKLabelsItem struct {
+	ID          OptInt64     `json:"id"`
+	NodeID      OptString    `json:"node_id"`
+	URL         OptString    `json:"url"`
+	Name        OptString    `json:"name"`
+	Description OptNilString `json:"description"`
+	Color       OptNilString `json:"color"`
+	Default     OptBool      `json:"default"`
+	// When the label was archived, or null (overlay: not in GitHub's description).
+	ArchivedAt OptNilDateTime `json:"archived_at"`
+	// The user who archived the label, or `null` if it has not been archived.
+	ArchivedBy OptNilSimpleUser `json:"archived_by"`
+}
+
+// GetID returns the value of ID.
+func (s *IssuesUpdateOKLabelsItem) GetID() OptInt64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *IssuesUpdateOKLabelsItem) GetNodeID() OptString {
+	return s.NodeID
+}
+
+// GetURL returns the value of URL.
+func (s *IssuesUpdateOKLabelsItem) GetURL() OptString {
+	return s.URL
+}
+
+// GetName returns the value of Name.
+func (s *IssuesUpdateOKLabelsItem) GetName() OptString {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *IssuesUpdateOKLabelsItem) GetDescription() OptNilString {
+	return s.Description
+}
+
+// GetColor returns the value of Color.
+func (s *IssuesUpdateOKLabelsItem) GetColor() OptNilString {
+	return s.Color
+}
+
+// GetDefault returns the value of Default.
+func (s *IssuesUpdateOKLabelsItem) GetDefault() OptBool {
+	return s.Default
+}
+
+// GetArchivedAt returns the value of ArchivedAt.
+func (s *IssuesUpdateOKLabelsItem) GetArchivedAt() OptNilDateTime {
+	return s.ArchivedAt
+}
+
+// GetArchivedBy returns the value of ArchivedBy.
+func (s *IssuesUpdateOKLabelsItem) GetArchivedBy() OptNilSimpleUser {
+	return s.ArchivedBy
+}
+
+// SetID sets the value of ID.
+func (s *IssuesUpdateOKLabelsItem) SetID(val OptInt64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *IssuesUpdateOKLabelsItem) SetNodeID(val OptString) {
+	s.NodeID = val
+}
+
+// SetURL sets the value of URL.
+func (s *IssuesUpdateOKLabelsItem) SetURL(val OptString) {
+	s.URL = val
+}
+
+// SetName sets the value of Name.
+func (s *IssuesUpdateOKLabelsItem) SetName(val OptString) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *IssuesUpdateOKLabelsItem) SetDescription(val OptNilString) {
+	s.Description = val
+}
+
+// SetColor sets the value of Color.
+func (s *IssuesUpdateOKLabelsItem) SetColor(val OptNilString) {
+	s.Color = val
+}
+
+// SetDefault sets the value of Default.
+func (s *IssuesUpdateOKLabelsItem) SetDefault(val OptBool) {
+	s.Default = val
+}
+
+// SetArchivedAt sets the value of ArchivedAt.
+func (s *IssuesUpdateOKLabelsItem) SetArchivedAt(val OptNilDateTime) {
+	s.ArchivedAt = val
+}
+
+// SetArchivedBy sets the value of ArchivedBy.
+func (s *IssuesUpdateOKLabelsItem) SetArchivedBy(val OptNilSimpleUser) {
+	s.ArchivedBy = val
+}
+
+type IssuesUpdateOKPullRequest struct {
+	MergedAt OptNilDateTime `json:"merged_at"`
+	DiffURL  NilString      `json:"diff_url"`
+	HTMLURL  NilString      `json:"html_url"`
+	PatchURL NilString      `json:"patch_url"`
+	URL      NilString      `json:"url"`
+}
+
+// GetMergedAt returns the value of MergedAt.
+func (s *IssuesUpdateOKPullRequest) GetMergedAt() OptNilDateTime {
+	return s.MergedAt
+}
+
+// GetDiffURL returns the value of DiffURL.
+func (s *IssuesUpdateOKPullRequest) GetDiffURL() NilString {
+	return s.DiffURL
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *IssuesUpdateOKPullRequest) GetHTMLURL() NilString {
+	return s.HTMLURL
+}
+
+// GetPatchURL returns the value of PatchURL.
+func (s *IssuesUpdateOKPullRequest) GetPatchURL() NilString {
+	return s.PatchURL
+}
+
+// GetURL returns the value of URL.
+func (s *IssuesUpdateOKPullRequest) GetURL() NilString {
+	return s.URL
+}
+
+// SetMergedAt sets the value of MergedAt.
+func (s *IssuesUpdateOKPullRequest) SetMergedAt(val OptNilDateTime) {
+	s.MergedAt = val
+}
+
+// SetDiffURL sets the value of DiffURL.
+func (s *IssuesUpdateOKPullRequest) SetDiffURL(val NilString) {
+	s.DiffURL = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *IssuesUpdateOKPullRequest) SetHTMLURL(val NilString) {
+	s.HTMLURL = val
+}
+
+// SetPatchURL sets the value of PatchURL.
+func (s *IssuesUpdateOKPullRequest) SetPatchURL(val NilString) {
+	s.PatchURL = val
+}
+
+// SetURL sets the value of URL.
+func (s *IssuesUpdateOKPullRequest) SetURL(val NilString) {
+	s.URL = val
+}
+
+// The reason for the current state.
+type IssuesUpdateOKStateReason string
+
+const (
+	IssuesUpdateOKStateReasonCompleted  IssuesUpdateOKStateReason = "completed"
+	IssuesUpdateOKStateReasonReopened   IssuesUpdateOKStateReason = "reopened"
+	IssuesUpdateOKStateReasonNotPlanned IssuesUpdateOKStateReason = "not_planned"
+	IssuesUpdateOKStateReasonDuplicate  IssuesUpdateOKStateReason = "duplicate"
+)
+
+// AllValues returns all IssuesUpdateOKStateReason values.
+func (IssuesUpdateOKStateReason) AllValues() []IssuesUpdateOKStateReason {
+	return []IssuesUpdateOKStateReason{
+		IssuesUpdateOKStateReasonCompleted,
+		IssuesUpdateOKStateReasonReopened,
+		IssuesUpdateOKStateReasonNotPlanned,
+		IssuesUpdateOKStateReasonDuplicate,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateOKStateReason) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateOKStateReasonCompleted:
+		return []byte(s), nil
+	case IssuesUpdateOKStateReasonReopened:
+		return []byte(s), nil
+	case IssuesUpdateOKStateReasonNotPlanned:
+		return []byte(s), nil
+	case IssuesUpdateOKStateReasonDuplicate:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateOKStateReason) UnmarshalText(data []byte) error {
+	switch IssuesUpdateOKStateReason(data) {
+	case IssuesUpdateOKStateReasonCompleted:
+		*s = IssuesUpdateOKStateReasonCompleted
+		return nil
+	case IssuesUpdateOKStateReasonReopened:
+		*s = IssuesUpdateOKStateReasonReopened
+		return nil
+	case IssuesUpdateOKStateReasonNotPlanned:
+		*s = IssuesUpdateOKStateReasonNotPlanned
+		return nil
+	case IssuesUpdateOKStateReasonDuplicate:
+		*s = IssuesUpdateOKStateReasonDuplicate
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject
+// to change.
+type IssuesUpdateOKStatus struct {
+	// The stable identifier of the planning status.
+	ID int64 `json:"id"`
+	// The display name of the planning status, which may change in the future.
+	Name string `json:"name"`
+	// A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`,
+	// `not_planned` or `duplicate`. Clients should expect new keys to be added.
+	Category string `json:"category"`
+}
+
+// GetID returns the value of ID.
+func (s *IssuesUpdateOKStatus) GetID() int64 {
+	return s.ID
+}
+
+// GetName returns the value of Name.
+func (s *IssuesUpdateOKStatus) GetName() string {
+	return s.Name
+}
+
+// GetCategory returns the value of Category.
+func (s *IssuesUpdateOKStatus) GetCategory() string {
+	return s.Category
+}
+
+// SetID sets the value of ID.
+func (s *IssuesUpdateOKStatus) SetID(val int64) {
+	s.ID = val
+}
+
+// SetName sets the value of Name.
+func (s *IssuesUpdateOKStatus) SetName(val string) {
+	s.Name = val
+}
+
+// SetCategory sets the value of Category.
+func (s *IssuesUpdateOKStatus) SetCategory(val string) {
+	s.Category = val
+}
+
+// Pending suggestions for each suggestible field (`type`, `issue_field_values`, `labels`, `assignees`,
+// `state`) the request touched. Omitted for fields not in the request or with no pending or ignored
+// suggestions. Items tagged `ignored` are echoes of the current request's inputs that were not
+// persisted as pending suggestions.
+type IssuesUpdateOKSuggestions struct {
+	Type             []IssuesUpdateOKSuggestionsTypeItem             `json:"type"`
+	IssueFieldValues []IssuesUpdateOKSuggestionsIssueFieldValuesItem `json:"issue_field_values"`
+	Labels           []IssuesUpdateOKSuggestionsLabelsItem           `json:"labels"`
+	Assignees        []IssuesUpdateOKSuggestionsAssigneesItem        `json:"assignees"`
+	State            []IssuesUpdateOKSuggestionsStateItem            `json:"state"`
+}
+
+// GetType returns the value of Type.
+func (s *IssuesUpdateOKSuggestions) GetType() []IssuesUpdateOKSuggestionsTypeItem {
+	return s.Type
+}
+
+// GetIssueFieldValues returns the value of IssueFieldValues.
+func (s *IssuesUpdateOKSuggestions) GetIssueFieldValues() []IssuesUpdateOKSuggestionsIssueFieldValuesItem {
+	return s.IssueFieldValues
+}
+
+// GetLabels returns the value of Labels.
+func (s *IssuesUpdateOKSuggestions) GetLabels() []IssuesUpdateOKSuggestionsLabelsItem {
+	return s.Labels
+}
+
+// GetAssignees returns the value of Assignees.
+func (s *IssuesUpdateOKSuggestions) GetAssignees() []IssuesUpdateOKSuggestionsAssigneesItem {
+	return s.Assignees
+}
+
+// GetState returns the value of State.
+func (s *IssuesUpdateOKSuggestions) GetState() []IssuesUpdateOKSuggestionsStateItem {
+	return s.State
+}
+
+// SetType sets the value of Type.
+func (s *IssuesUpdateOKSuggestions) SetType(val []IssuesUpdateOKSuggestionsTypeItem) {
+	s.Type = val
+}
+
+// SetIssueFieldValues sets the value of IssueFieldValues.
+func (s *IssuesUpdateOKSuggestions) SetIssueFieldValues(val []IssuesUpdateOKSuggestionsIssueFieldValuesItem) {
+	s.IssueFieldValues = val
+}
+
+// SetLabels sets the value of Labels.
+func (s *IssuesUpdateOKSuggestions) SetLabels(val []IssuesUpdateOKSuggestionsLabelsItem) {
+	s.Labels = val
+}
+
+// SetAssignees sets the value of Assignees.
+func (s *IssuesUpdateOKSuggestions) SetAssignees(val []IssuesUpdateOKSuggestionsAssigneesItem) {
+	s.Assignees = val
+}
+
+// SetState sets the value of State.
+func (s *IssuesUpdateOKSuggestions) SetState(val []IssuesUpdateOKSuggestionsStateItem) {
+	s.State = val
+}
+
+type IssuesUpdateOKSuggestionsAssigneesItem struct {
+	Login         OptString                                              `json:"login"`
+	Rationale     OptString                                              `json:"rationale"`
+	Suggest       OptBool                                                `json:"suggest"`
+	Confidence    OptIssuesUpdateOKSuggestionsAssigneesItemConfidence    `json:"confidence"`
+	Ignored       OptBool                                                `json:"ignored"`
+	IgnoredReason OptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason `json:"ignored_reason"`
+}
+
+// GetLogin returns the value of Login.
+func (s *IssuesUpdateOKSuggestionsAssigneesItem) GetLogin() OptString {
+	return s.Login
+}
+
+// GetRationale returns the value of Rationale.
+func (s *IssuesUpdateOKSuggestionsAssigneesItem) GetRationale() OptString {
+	return s.Rationale
+}
+
+// GetSuggest returns the value of Suggest.
+func (s *IssuesUpdateOKSuggestionsAssigneesItem) GetSuggest() OptBool {
+	return s.Suggest
+}
+
+// GetConfidence returns the value of Confidence.
+func (s *IssuesUpdateOKSuggestionsAssigneesItem) GetConfidence() OptIssuesUpdateOKSuggestionsAssigneesItemConfidence {
+	return s.Confidence
+}
+
+// GetIgnored returns the value of Ignored.
+func (s *IssuesUpdateOKSuggestionsAssigneesItem) GetIgnored() OptBool {
+	return s.Ignored
+}
+
+// GetIgnoredReason returns the value of IgnoredReason.
+func (s *IssuesUpdateOKSuggestionsAssigneesItem) GetIgnoredReason() OptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason {
+	return s.IgnoredReason
+}
+
+// SetLogin sets the value of Login.
+func (s *IssuesUpdateOKSuggestionsAssigneesItem) SetLogin(val OptString) {
+	s.Login = val
+}
+
+// SetRationale sets the value of Rationale.
+func (s *IssuesUpdateOKSuggestionsAssigneesItem) SetRationale(val OptString) {
+	s.Rationale = val
+}
+
+// SetSuggest sets the value of Suggest.
+func (s *IssuesUpdateOKSuggestionsAssigneesItem) SetSuggest(val OptBool) {
+	s.Suggest = val
+}
+
+// SetConfidence sets the value of Confidence.
+func (s *IssuesUpdateOKSuggestionsAssigneesItem) SetConfidence(val OptIssuesUpdateOKSuggestionsAssigneesItemConfidence) {
+	s.Confidence = val
+}
+
+// SetIgnored sets the value of Ignored.
+func (s *IssuesUpdateOKSuggestionsAssigneesItem) SetIgnored(val OptBool) {
+	s.Ignored = val
+}
+
+// SetIgnoredReason sets the value of IgnoredReason.
+func (s *IssuesUpdateOKSuggestionsAssigneesItem) SetIgnoredReason(val OptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason) {
+	s.IgnoredReason = val
+}
+
+type IssuesUpdateOKSuggestionsAssigneesItemConfidence string
+
+const (
+	IssuesUpdateOKSuggestionsAssigneesItemConfidenceLow    IssuesUpdateOKSuggestionsAssigneesItemConfidence = "low"
+	IssuesUpdateOKSuggestionsAssigneesItemConfidenceMedium IssuesUpdateOKSuggestionsAssigneesItemConfidence = "medium"
+	IssuesUpdateOKSuggestionsAssigneesItemConfidenceHigh   IssuesUpdateOKSuggestionsAssigneesItemConfidence = "high"
+)
+
+// AllValues returns all IssuesUpdateOKSuggestionsAssigneesItemConfidence values.
+func (IssuesUpdateOKSuggestionsAssigneesItemConfidence) AllValues() []IssuesUpdateOKSuggestionsAssigneesItemConfidence {
+	return []IssuesUpdateOKSuggestionsAssigneesItemConfidence{
+		IssuesUpdateOKSuggestionsAssigneesItemConfidenceLow,
+		IssuesUpdateOKSuggestionsAssigneesItemConfidenceMedium,
+		IssuesUpdateOKSuggestionsAssigneesItemConfidenceHigh,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateOKSuggestionsAssigneesItemConfidence) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateOKSuggestionsAssigneesItemConfidenceLow:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsAssigneesItemConfidenceMedium:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsAssigneesItemConfidenceHigh:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateOKSuggestionsAssigneesItemConfidence) UnmarshalText(data []byte) error {
+	switch IssuesUpdateOKSuggestionsAssigneesItemConfidence(data) {
+	case IssuesUpdateOKSuggestionsAssigneesItemConfidenceLow:
+		*s = IssuesUpdateOKSuggestionsAssigneesItemConfidenceLow
+		return nil
+	case IssuesUpdateOKSuggestionsAssigneesItemConfidenceMedium:
+		*s = IssuesUpdateOKSuggestionsAssigneesItemConfidenceMedium
+		return nil
+	case IssuesUpdateOKSuggestionsAssigneesItemConfidenceHigh:
+		*s = IssuesUpdateOKSuggestionsAssigneesItemConfidenceHigh
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason string
+
+const (
+	IssuesUpdateOKSuggestionsAssigneesItemIgnoredReasonAlreadyApplied     IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason = "already_applied"
+	IssuesUpdateOKSuggestionsAssigneesItemIgnoredReasonIssueAlreadyClosed IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason = "issue_already_closed"
+)
+
+// AllValues returns all IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason values.
+func (IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason) AllValues() []IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason {
+	return []IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason{
+		IssuesUpdateOKSuggestionsAssigneesItemIgnoredReasonAlreadyApplied,
+		IssuesUpdateOKSuggestionsAssigneesItemIgnoredReasonIssueAlreadyClosed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateOKSuggestionsAssigneesItemIgnoredReasonAlreadyApplied:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsAssigneesItemIgnoredReasonIssueAlreadyClosed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason) UnmarshalText(data []byte) error {
+	switch IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason(data) {
+	case IssuesUpdateOKSuggestionsAssigneesItemIgnoredReasonAlreadyApplied:
+		*s = IssuesUpdateOKSuggestionsAssigneesItemIgnoredReasonAlreadyApplied
+		return nil
+	case IssuesUpdateOKSuggestionsAssigneesItemIgnoredReasonIssueAlreadyClosed:
+		*s = IssuesUpdateOKSuggestionsAssigneesItemIgnoredReasonIssueAlreadyClosed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type IssuesUpdateOKSuggestionsIssueFieldValuesItem struct {
+	FieldID       OptInt                                                        `json:"field_id"`
+	Value         OptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue         `json:"value"`
+	Rationale     OptString                                                     `json:"rationale"`
+	Suggest       OptBool                                                       `json:"suggest"`
+	Confidence    OptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence    `json:"confidence"`
+	Ignored       OptBool                                                       `json:"ignored"`
+	IgnoredReason OptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason `json:"ignored_reason"`
+}
+
+// GetFieldID returns the value of FieldID.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItem) GetFieldID() OptInt {
+	return s.FieldID
+}
+
+// GetValue returns the value of Value.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItem) GetValue() OptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue {
+	return s.Value
+}
+
+// GetRationale returns the value of Rationale.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItem) GetRationale() OptString {
+	return s.Rationale
+}
+
+// GetSuggest returns the value of Suggest.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItem) GetSuggest() OptBool {
+	return s.Suggest
+}
+
+// GetConfidence returns the value of Confidence.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItem) GetConfidence() OptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence {
+	return s.Confidence
+}
+
+// GetIgnored returns the value of Ignored.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItem) GetIgnored() OptBool {
+	return s.Ignored
+}
+
+// GetIgnoredReason returns the value of IgnoredReason.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItem) GetIgnoredReason() OptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason {
+	return s.IgnoredReason
+}
+
+// SetFieldID sets the value of FieldID.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItem) SetFieldID(val OptInt) {
+	s.FieldID = val
+}
+
+// SetValue sets the value of Value.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItem) SetValue(val OptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue) {
+	s.Value = val
+}
+
+// SetRationale sets the value of Rationale.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItem) SetRationale(val OptString) {
+	s.Rationale = val
+}
+
+// SetSuggest sets the value of Suggest.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItem) SetSuggest(val OptBool) {
+	s.Suggest = val
+}
+
+// SetConfidence sets the value of Confidence.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItem) SetConfidence(val OptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence) {
+	s.Confidence = val
+}
+
+// SetIgnored sets the value of Ignored.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItem) SetIgnored(val OptBool) {
+	s.Ignored = val
+}
+
+// SetIgnoredReason sets the value of IgnoredReason.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItem) SetIgnoredReason(val OptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason) {
+	s.IgnoredReason = val
+}
+
+type IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence string
+
+const (
+	IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceLow    IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence = "low"
+	IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceMedium IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence = "medium"
+	IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceHigh   IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence = "high"
+)
+
+// AllValues returns all IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence values.
+func (IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence) AllValues() []IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence {
+	return []IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence{
+		IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceLow,
+		IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceMedium,
+		IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceHigh,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceLow:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceMedium:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceHigh:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence) UnmarshalText(data []byte) error {
+	switch IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence(data) {
+	case IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceLow:
+		*s = IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceLow
+		return nil
+	case IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceMedium:
+		*s = IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceMedium
+		return nil
+	case IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceHigh:
+		*s = IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidenceHigh
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason string
+
+const (
+	IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReasonAlreadyApplied     IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason = "already_applied"
+	IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReasonIssueAlreadyClosed IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason = "issue_already_closed"
+)
+
+// AllValues returns all IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason values.
+func (IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason) AllValues() []IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason {
+	return []IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason{
+		IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReasonAlreadyApplied,
+		IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReasonIssueAlreadyClosed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReasonAlreadyApplied:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReasonIssueAlreadyClosed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason) UnmarshalText(data []byte) error {
+	switch IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason(data) {
+	case IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReasonAlreadyApplied:
+		*s = IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReasonAlreadyApplied
+		return nil
+	case IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReasonIssueAlreadyClosed:
+		*s = IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReasonIssueAlreadyClosed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// IssuesUpdateOKSuggestionsIssueFieldValuesItemValue represents sum type.
+type IssuesUpdateOKSuggestionsIssueFieldValuesItemValue struct {
+	// Type selects the active sum variant, switch on this field.
+	Type        IssuesUpdateOKSuggestionsIssueFieldValuesItemValueType
+	String      string
+	Float64     float64
+	StringArray []string
+}
+
+// IssuesUpdateOKSuggestionsIssueFieldValuesItemValueType is oneOf type of IssuesUpdateOKSuggestionsIssueFieldValuesItemValue.
+type IssuesUpdateOKSuggestionsIssueFieldValuesItemValueType string
+
+// Possible values for IssuesUpdateOKSuggestionsIssueFieldValuesItemValueType.
+const (
+	StringIssuesUpdateOKSuggestionsIssueFieldValuesItemValue      IssuesUpdateOKSuggestionsIssueFieldValuesItemValueType = "string"
+	Float64IssuesUpdateOKSuggestionsIssueFieldValuesItemValue     IssuesUpdateOKSuggestionsIssueFieldValuesItemValueType = "float64"
+	StringArrayIssuesUpdateOKSuggestionsIssueFieldValuesItemValue IssuesUpdateOKSuggestionsIssueFieldValuesItemValueType = "[]string"
+)
+
+// IsString reports whether IssuesUpdateOKSuggestionsIssueFieldValuesItemValue is string.
+func (s IssuesUpdateOKSuggestionsIssueFieldValuesItemValue) IsString() bool {
+	return s.Type == StringIssuesUpdateOKSuggestionsIssueFieldValuesItemValue
+}
+
+// IsFloat64 reports whether IssuesUpdateOKSuggestionsIssueFieldValuesItemValue is float64.
+func (s IssuesUpdateOKSuggestionsIssueFieldValuesItemValue) IsFloat64() bool {
+	return s.Type == Float64IssuesUpdateOKSuggestionsIssueFieldValuesItemValue
+}
+
+// IsStringArray reports whether IssuesUpdateOKSuggestionsIssueFieldValuesItemValue is []string.
+func (s IssuesUpdateOKSuggestionsIssueFieldValuesItemValue) IsStringArray() bool {
+	return s.Type == StringArrayIssuesUpdateOKSuggestionsIssueFieldValuesItemValue
+}
+
+// SetString sets IssuesUpdateOKSuggestionsIssueFieldValuesItemValue to string.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItemValue) SetString(v string) {
+	s.Type = StringIssuesUpdateOKSuggestionsIssueFieldValuesItemValue
+	s.String = v
+}
+
+// GetString returns string and true boolean if IssuesUpdateOKSuggestionsIssueFieldValuesItemValue is string.
+func (s IssuesUpdateOKSuggestionsIssueFieldValuesItemValue) GetString() (v string, ok bool) {
+	if !s.IsString() {
+		return v, false
+	}
+	return s.String, true
+}
+
+// NewStringIssuesUpdateOKSuggestionsIssueFieldValuesItemValue returns new IssuesUpdateOKSuggestionsIssueFieldValuesItemValue from string.
+func NewStringIssuesUpdateOKSuggestionsIssueFieldValuesItemValue(v string) IssuesUpdateOKSuggestionsIssueFieldValuesItemValue {
+	var s IssuesUpdateOKSuggestionsIssueFieldValuesItemValue
+	s.SetString(v)
+	return s
+}
+
+// SetFloat64 sets IssuesUpdateOKSuggestionsIssueFieldValuesItemValue to float64.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItemValue) SetFloat64(v float64) {
+	s.Type = Float64IssuesUpdateOKSuggestionsIssueFieldValuesItemValue
+	s.Float64 = v
+}
+
+// GetFloat64 returns float64 and true boolean if IssuesUpdateOKSuggestionsIssueFieldValuesItemValue is float64.
+func (s IssuesUpdateOKSuggestionsIssueFieldValuesItemValue) GetFloat64() (v float64, ok bool) {
+	if !s.IsFloat64() {
+		return v, false
+	}
+	return s.Float64, true
+}
+
+// NewFloat64IssuesUpdateOKSuggestionsIssueFieldValuesItemValue returns new IssuesUpdateOKSuggestionsIssueFieldValuesItemValue from float64.
+func NewFloat64IssuesUpdateOKSuggestionsIssueFieldValuesItemValue(v float64) IssuesUpdateOKSuggestionsIssueFieldValuesItemValue {
+	var s IssuesUpdateOKSuggestionsIssueFieldValuesItemValue
+	s.SetFloat64(v)
+	return s
+}
+
+// SetStringArray sets IssuesUpdateOKSuggestionsIssueFieldValuesItemValue to []string.
+func (s *IssuesUpdateOKSuggestionsIssueFieldValuesItemValue) SetStringArray(v []string) {
+	s.Type = StringArrayIssuesUpdateOKSuggestionsIssueFieldValuesItemValue
+	s.StringArray = v
+}
+
+// GetStringArray returns []string and true boolean if IssuesUpdateOKSuggestionsIssueFieldValuesItemValue is []string.
+func (s IssuesUpdateOKSuggestionsIssueFieldValuesItemValue) GetStringArray() (v []string, ok bool) {
+	if !s.IsStringArray() {
+		return v, false
+	}
+	return s.StringArray, true
+}
+
+// NewStringArrayIssuesUpdateOKSuggestionsIssueFieldValuesItemValue returns new IssuesUpdateOKSuggestionsIssueFieldValuesItemValue from []string.
+func NewStringArrayIssuesUpdateOKSuggestionsIssueFieldValuesItemValue(v []string) IssuesUpdateOKSuggestionsIssueFieldValuesItemValue {
+	var s IssuesUpdateOKSuggestionsIssueFieldValuesItemValue
+	s.SetStringArray(v)
+	return s
+}
+
+type IssuesUpdateOKSuggestionsLabelsItem struct {
+	Name          OptString                                           `json:"name"`
+	Rationale     OptString                                           `json:"rationale"`
+	Suggest       OptBool                                             `json:"suggest"`
+	Confidence    OptIssuesUpdateOKSuggestionsLabelsItemConfidence    `json:"confidence"`
+	Ignored       OptBool                                             `json:"ignored"`
+	IgnoredReason OptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason `json:"ignored_reason"`
+}
+
+// GetName returns the value of Name.
+func (s *IssuesUpdateOKSuggestionsLabelsItem) GetName() OptString {
+	return s.Name
+}
+
+// GetRationale returns the value of Rationale.
+func (s *IssuesUpdateOKSuggestionsLabelsItem) GetRationale() OptString {
+	return s.Rationale
+}
+
+// GetSuggest returns the value of Suggest.
+func (s *IssuesUpdateOKSuggestionsLabelsItem) GetSuggest() OptBool {
+	return s.Suggest
+}
+
+// GetConfidence returns the value of Confidence.
+func (s *IssuesUpdateOKSuggestionsLabelsItem) GetConfidence() OptIssuesUpdateOKSuggestionsLabelsItemConfidence {
+	return s.Confidence
+}
+
+// GetIgnored returns the value of Ignored.
+func (s *IssuesUpdateOKSuggestionsLabelsItem) GetIgnored() OptBool {
+	return s.Ignored
+}
+
+// GetIgnoredReason returns the value of IgnoredReason.
+func (s *IssuesUpdateOKSuggestionsLabelsItem) GetIgnoredReason() OptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason {
+	return s.IgnoredReason
+}
+
+// SetName sets the value of Name.
+func (s *IssuesUpdateOKSuggestionsLabelsItem) SetName(val OptString) {
+	s.Name = val
+}
+
+// SetRationale sets the value of Rationale.
+func (s *IssuesUpdateOKSuggestionsLabelsItem) SetRationale(val OptString) {
+	s.Rationale = val
+}
+
+// SetSuggest sets the value of Suggest.
+func (s *IssuesUpdateOKSuggestionsLabelsItem) SetSuggest(val OptBool) {
+	s.Suggest = val
+}
+
+// SetConfidence sets the value of Confidence.
+func (s *IssuesUpdateOKSuggestionsLabelsItem) SetConfidence(val OptIssuesUpdateOKSuggestionsLabelsItemConfidence) {
+	s.Confidence = val
+}
+
+// SetIgnored sets the value of Ignored.
+func (s *IssuesUpdateOKSuggestionsLabelsItem) SetIgnored(val OptBool) {
+	s.Ignored = val
+}
+
+// SetIgnoredReason sets the value of IgnoredReason.
+func (s *IssuesUpdateOKSuggestionsLabelsItem) SetIgnoredReason(val OptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason) {
+	s.IgnoredReason = val
+}
+
+type IssuesUpdateOKSuggestionsLabelsItemConfidence string
+
+const (
+	IssuesUpdateOKSuggestionsLabelsItemConfidenceLow    IssuesUpdateOKSuggestionsLabelsItemConfidence = "low"
+	IssuesUpdateOKSuggestionsLabelsItemConfidenceMedium IssuesUpdateOKSuggestionsLabelsItemConfidence = "medium"
+	IssuesUpdateOKSuggestionsLabelsItemConfidenceHigh   IssuesUpdateOKSuggestionsLabelsItemConfidence = "high"
+)
+
+// AllValues returns all IssuesUpdateOKSuggestionsLabelsItemConfidence values.
+func (IssuesUpdateOKSuggestionsLabelsItemConfidence) AllValues() []IssuesUpdateOKSuggestionsLabelsItemConfidence {
+	return []IssuesUpdateOKSuggestionsLabelsItemConfidence{
+		IssuesUpdateOKSuggestionsLabelsItemConfidenceLow,
+		IssuesUpdateOKSuggestionsLabelsItemConfidenceMedium,
+		IssuesUpdateOKSuggestionsLabelsItemConfidenceHigh,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateOKSuggestionsLabelsItemConfidence) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateOKSuggestionsLabelsItemConfidenceLow:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsLabelsItemConfidenceMedium:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsLabelsItemConfidenceHigh:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateOKSuggestionsLabelsItemConfidence) UnmarshalText(data []byte) error {
+	switch IssuesUpdateOKSuggestionsLabelsItemConfidence(data) {
+	case IssuesUpdateOKSuggestionsLabelsItemConfidenceLow:
+		*s = IssuesUpdateOKSuggestionsLabelsItemConfidenceLow
+		return nil
+	case IssuesUpdateOKSuggestionsLabelsItemConfidenceMedium:
+		*s = IssuesUpdateOKSuggestionsLabelsItemConfidenceMedium
+		return nil
+	case IssuesUpdateOKSuggestionsLabelsItemConfidenceHigh:
+		*s = IssuesUpdateOKSuggestionsLabelsItemConfidenceHigh
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type IssuesUpdateOKSuggestionsLabelsItemIgnoredReason string
+
+const (
+	IssuesUpdateOKSuggestionsLabelsItemIgnoredReasonAlreadyApplied     IssuesUpdateOKSuggestionsLabelsItemIgnoredReason = "already_applied"
+	IssuesUpdateOKSuggestionsLabelsItemIgnoredReasonIssueAlreadyClosed IssuesUpdateOKSuggestionsLabelsItemIgnoredReason = "issue_already_closed"
+)
+
+// AllValues returns all IssuesUpdateOKSuggestionsLabelsItemIgnoredReason values.
+func (IssuesUpdateOKSuggestionsLabelsItemIgnoredReason) AllValues() []IssuesUpdateOKSuggestionsLabelsItemIgnoredReason {
+	return []IssuesUpdateOKSuggestionsLabelsItemIgnoredReason{
+		IssuesUpdateOKSuggestionsLabelsItemIgnoredReasonAlreadyApplied,
+		IssuesUpdateOKSuggestionsLabelsItemIgnoredReasonIssueAlreadyClosed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateOKSuggestionsLabelsItemIgnoredReason) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateOKSuggestionsLabelsItemIgnoredReasonAlreadyApplied:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsLabelsItemIgnoredReasonIssueAlreadyClosed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateOKSuggestionsLabelsItemIgnoredReason) UnmarshalText(data []byte) error {
+	switch IssuesUpdateOKSuggestionsLabelsItemIgnoredReason(data) {
+	case IssuesUpdateOKSuggestionsLabelsItemIgnoredReasonAlreadyApplied:
+		*s = IssuesUpdateOKSuggestionsLabelsItemIgnoredReasonAlreadyApplied
+		return nil
+	case IssuesUpdateOKSuggestionsLabelsItemIgnoredReasonIssueAlreadyClosed:
+		*s = IssuesUpdateOKSuggestionsLabelsItemIgnoredReasonIssueAlreadyClosed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type IssuesUpdateOKSuggestionsStateItem struct {
+	Value            OptString                                          `json:"value"`
+	StateReason      OptString                                          `json:"state_reason"`
+	DuplicateIssueID OptInt                                             `json:"duplicate_issue_id"`
+	Rationale        OptString                                          `json:"rationale"`
+	Suggest          OptBool                                            `json:"suggest"`
+	Confidence       OptIssuesUpdateOKSuggestionsStateItemConfidence    `json:"confidence"`
+	Ignored          OptBool                                            `json:"ignored"`
+	IgnoredReason    OptIssuesUpdateOKSuggestionsStateItemIgnoredReason `json:"ignored_reason"`
+}
+
+// GetValue returns the value of Value.
+func (s *IssuesUpdateOKSuggestionsStateItem) GetValue() OptString {
+	return s.Value
+}
+
+// GetStateReason returns the value of StateReason.
+func (s *IssuesUpdateOKSuggestionsStateItem) GetStateReason() OptString {
+	return s.StateReason
+}
+
+// GetDuplicateIssueID returns the value of DuplicateIssueID.
+func (s *IssuesUpdateOKSuggestionsStateItem) GetDuplicateIssueID() OptInt {
+	return s.DuplicateIssueID
+}
+
+// GetRationale returns the value of Rationale.
+func (s *IssuesUpdateOKSuggestionsStateItem) GetRationale() OptString {
+	return s.Rationale
+}
+
+// GetSuggest returns the value of Suggest.
+func (s *IssuesUpdateOKSuggestionsStateItem) GetSuggest() OptBool {
+	return s.Suggest
+}
+
+// GetConfidence returns the value of Confidence.
+func (s *IssuesUpdateOKSuggestionsStateItem) GetConfidence() OptIssuesUpdateOKSuggestionsStateItemConfidence {
+	return s.Confidence
+}
+
+// GetIgnored returns the value of Ignored.
+func (s *IssuesUpdateOKSuggestionsStateItem) GetIgnored() OptBool {
+	return s.Ignored
+}
+
+// GetIgnoredReason returns the value of IgnoredReason.
+func (s *IssuesUpdateOKSuggestionsStateItem) GetIgnoredReason() OptIssuesUpdateOKSuggestionsStateItemIgnoredReason {
+	return s.IgnoredReason
+}
+
+// SetValue sets the value of Value.
+func (s *IssuesUpdateOKSuggestionsStateItem) SetValue(val OptString) {
+	s.Value = val
+}
+
+// SetStateReason sets the value of StateReason.
+func (s *IssuesUpdateOKSuggestionsStateItem) SetStateReason(val OptString) {
+	s.StateReason = val
+}
+
+// SetDuplicateIssueID sets the value of DuplicateIssueID.
+func (s *IssuesUpdateOKSuggestionsStateItem) SetDuplicateIssueID(val OptInt) {
+	s.DuplicateIssueID = val
+}
+
+// SetRationale sets the value of Rationale.
+func (s *IssuesUpdateOKSuggestionsStateItem) SetRationale(val OptString) {
+	s.Rationale = val
+}
+
+// SetSuggest sets the value of Suggest.
+func (s *IssuesUpdateOKSuggestionsStateItem) SetSuggest(val OptBool) {
+	s.Suggest = val
+}
+
+// SetConfidence sets the value of Confidence.
+func (s *IssuesUpdateOKSuggestionsStateItem) SetConfidence(val OptIssuesUpdateOKSuggestionsStateItemConfidence) {
+	s.Confidence = val
+}
+
+// SetIgnored sets the value of Ignored.
+func (s *IssuesUpdateOKSuggestionsStateItem) SetIgnored(val OptBool) {
+	s.Ignored = val
+}
+
+// SetIgnoredReason sets the value of IgnoredReason.
+func (s *IssuesUpdateOKSuggestionsStateItem) SetIgnoredReason(val OptIssuesUpdateOKSuggestionsStateItemIgnoredReason) {
+	s.IgnoredReason = val
+}
+
+type IssuesUpdateOKSuggestionsStateItemConfidence string
+
+const (
+	IssuesUpdateOKSuggestionsStateItemConfidenceLow    IssuesUpdateOKSuggestionsStateItemConfidence = "low"
+	IssuesUpdateOKSuggestionsStateItemConfidenceMedium IssuesUpdateOKSuggestionsStateItemConfidence = "medium"
+	IssuesUpdateOKSuggestionsStateItemConfidenceHigh   IssuesUpdateOKSuggestionsStateItemConfidence = "high"
+)
+
+// AllValues returns all IssuesUpdateOKSuggestionsStateItemConfidence values.
+func (IssuesUpdateOKSuggestionsStateItemConfidence) AllValues() []IssuesUpdateOKSuggestionsStateItemConfidence {
+	return []IssuesUpdateOKSuggestionsStateItemConfidence{
+		IssuesUpdateOKSuggestionsStateItemConfidenceLow,
+		IssuesUpdateOKSuggestionsStateItemConfidenceMedium,
+		IssuesUpdateOKSuggestionsStateItemConfidenceHigh,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateOKSuggestionsStateItemConfidence) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateOKSuggestionsStateItemConfidenceLow:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsStateItemConfidenceMedium:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsStateItemConfidenceHigh:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateOKSuggestionsStateItemConfidence) UnmarshalText(data []byte) error {
+	switch IssuesUpdateOKSuggestionsStateItemConfidence(data) {
+	case IssuesUpdateOKSuggestionsStateItemConfidenceLow:
+		*s = IssuesUpdateOKSuggestionsStateItemConfidenceLow
+		return nil
+	case IssuesUpdateOKSuggestionsStateItemConfidenceMedium:
+		*s = IssuesUpdateOKSuggestionsStateItemConfidenceMedium
+		return nil
+	case IssuesUpdateOKSuggestionsStateItemConfidenceHigh:
+		*s = IssuesUpdateOKSuggestionsStateItemConfidenceHigh
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type IssuesUpdateOKSuggestionsStateItemIgnoredReason string
+
+const (
+	IssuesUpdateOKSuggestionsStateItemIgnoredReasonAlreadyApplied     IssuesUpdateOKSuggestionsStateItemIgnoredReason = "already_applied"
+	IssuesUpdateOKSuggestionsStateItemIgnoredReasonIssueAlreadyClosed IssuesUpdateOKSuggestionsStateItemIgnoredReason = "issue_already_closed"
+)
+
+// AllValues returns all IssuesUpdateOKSuggestionsStateItemIgnoredReason values.
+func (IssuesUpdateOKSuggestionsStateItemIgnoredReason) AllValues() []IssuesUpdateOKSuggestionsStateItemIgnoredReason {
+	return []IssuesUpdateOKSuggestionsStateItemIgnoredReason{
+		IssuesUpdateOKSuggestionsStateItemIgnoredReasonAlreadyApplied,
+		IssuesUpdateOKSuggestionsStateItemIgnoredReasonIssueAlreadyClosed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateOKSuggestionsStateItemIgnoredReason) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateOKSuggestionsStateItemIgnoredReasonAlreadyApplied:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsStateItemIgnoredReasonIssueAlreadyClosed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateOKSuggestionsStateItemIgnoredReason) UnmarshalText(data []byte) error {
+	switch IssuesUpdateOKSuggestionsStateItemIgnoredReason(data) {
+	case IssuesUpdateOKSuggestionsStateItemIgnoredReasonAlreadyApplied:
+		*s = IssuesUpdateOKSuggestionsStateItemIgnoredReasonAlreadyApplied
+		return nil
+	case IssuesUpdateOKSuggestionsStateItemIgnoredReasonIssueAlreadyClosed:
+		*s = IssuesUpdateOKSuggestionsStateItemIgnoredReasonIssueAlreadyClosed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type IssuesUpdateOKSuggestionsTypeItem struct {
+	Value         OptString                                         `json:"value"`
+	Rationale     OptString                                         `json:"rationale"`
+	Suggest       OptBool                                           `json:"suggest"`
+	Confidence    OptIssuesUpdateOKSuggestionsTypeItemConfidence    `json:"confidence"`
+	Ignored       OptBool                                           `json:"ignored"`
+	IgnoredReason OptIssuesUpdateOKSuggestionsTypeItemIgnoredReason `json:"ignored_reason"`
+}
+
+// GetValue returns the value of Value.
+func (s *IssuesUpdateOKSuggestionsTypeItem) GetValue() OptString {
+	return s.Value
+}
+
+// GetRationale returns the value of Rationale.
+func (s *IssuesUpdateOKSuggestionsTypeItem) GetRationale() OptString {
+	return s.Rationale
+}
+
+// GetSuggest returns the value of Suggest.
+func (s *IssuesUpdateOKSuggestionsTypeItem) GetSuggest() OptBool {
+	return s.Suggest
+}
+
+// GetConfidence returns the value of Confidence.
+func (s *IssuesUpdateOKSuggestionsTypeItem) GetConfidence() OptIssuesUpdateOKSuggestionsTypeItemConfidence {
+	return s.Confidence
+}
+
+// GetIgnored returns the value of Ignored.
+func (s *IssuesUpdateOKSuggestionsTypeItem) GetIgnored() OptBool {
+	return s.Ignored
+}
+
+// GetIgnoredReason returns the value of IgnoredReason.
+func (s *IssuesUpdateOKSuggestionsTypeItem) GetIgnoredReason() OptIssuesUpdateOKSuggestionsTypeItemIgnoredReason {
+	return s.IgnoredReason
+}
+
+// SetValue sets the value of Value.
+func (s *IssuesUpdateOKSuggestionsTypeItem) SetValue(val OptString) {
+	s.Value = val
+}
+
+// SetRationale sets the value of Rationale.
+func (s *IssuesUpdateOKSuggestionsTypeItem) SetRationale(val OptString) {
+	s.Rationale = val
+}
+
+// SetSuggest sets the value of Suggest.
+func (s *IssuesUpdateOKSuggestionsTypeItem) SetSuggest(val OptBool) {
+	s.Suggest = val
+}
+
+// SetConfidence sets the value of Confidence.
+func (s *IssuesUpdateOKSuggestionsTypeItem) SetConfidence(val OptIssuesUpdateOKSuggestionsTypeItemConfidence) {
+	s.Confidence = val
+}
+
+// SetIgnored sets the value of Ignored.
+func (s *IssuesUpdateOKSuggestionsTypeItem) SetIgnored(val OptBool) {
+	s.Ignored = val
+}
+
+// SetIgnoredReason sets the value of IgnoredReason.
+func (s *IssuesUpdateOKSuggestionsTypeItem) SetIgnoredReason(val OptIssuesUpdateOKSuggestionsTypeItemIgnoredReason) {
+	s.IgnoredReason = val
+}
+
+type IssuesUpdateOKSuggestionsTypeItemConfidence string
+
+const (
+	IssuesUpdateOKSuggestionsTypeItemConfidenceLow    IssuesUpdateOKSuggestionsTypeItemConfidence = "low"
+	IssuesUpdateOKSuggestionsTypeItemConfidenceMedium IssuesUpdateOKSuggestionsTypeItemConfidence = "medium"
+	IssuesUpdateOKSuggestionsTypeItemConfidenceHigh   IssuesUpdateOKSuggestionsTypeItemConfidence = "high"
+)
+
+// AllValues returns all IssuesUpdateOKSuggestionsTypeItemConfidence values.
+func (IssuesUpdateOKSuggestionsTypeItemConfidence) AllValues() []IssuesUpdateOKSuggestionsTypeItemConfidence {
+	return []IssuesUpdateOKSuggestionsTypeItemConfidence{
+		IssuesUpdateOKSuggestionsTypeItemConfidenceLow,
+		IssuesUpdateOKSuggestionsTypeItemConfidenceMedium,
+		IssuesUpdateOKSuggestionsTypeItemConfidenceHigh,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateOKSuggestionsTypeItemConfidence) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateOKSuggestionsTypeItemConfidenceLow:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsTypeItemConfidenceMedium:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsTypeItemConfidenceHigh:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateOKSuggestionsTypeItemConfidence) UnmarshalText(data []byte) error {
+	switch IssuesUpdateOKSuggestionsTypeItemConfidence(data) {
+	case IssuesUpdateOKSuggestionsTypeItemConfidenceLow:
+		*s = IssuesUpdateOKSuggestionsTypeItemConfidenceLow
+		return nil
+	case IssuesUpdateOKSuggestionsTypeItemConfidenceMedium:
+		*s = IssuesUpdateOKSuggestionsTypeItemConfidenceMedium
+		return nil
+	case IssuesUpdateOKSuggestionsTypeItemConfidenceHigh:
+		*s = IssuesUpdateOKSuggestionsTypeItemConfidenceHigh
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type IssuesUpdateOKSuggestionsTypeItemIgnoredReason string
+
+const (
+	IssuesUpdateOKSuggestionsTypeItemIgnoredReasonAlreadyApplied     IssuesUpdateOKSuggestionsTypeItemIgnoredReason = "already_applied"
+	IssuesUpdateOKSuggestionsTypeItemIgnoredReasonIssueAlreadyClosed IssuesUpdateOKSuggestionsTypeItemIgnoredReason = "issue_already_closed"
+)
+
+// AllValues returns all IssuesUpdateOKSuggestionsTypeItemIgnoredReason values.
+func (IssuesUpdateOKSuggestionsTypeItemIgnoredReason) AllValues() []IssuesUpdateOKSuggestionsTypeItemIgnoredReason {
+	return []IssuesUpdateOKSuggestionsTypeItemIgnoredReason{
+		IssuesUpdateOKSuggestionsTypeItemIgnoredReasonAlreadyApplied,
+		IssuesUpdateOKSuggestionsTypeItemIgnoredReasonIssueAlreadyClosed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateOKSuggestionsTypeItemIgnoredReason) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateOKSuggestionsTypeItemIgnoredReasonAlreadyApplied:
+		return []byte(s), nil
+	case IssuesUpdateOKSuggestionsTypeItemIgnoredReasonIssueAlreadyClosed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateOKSuggestionsTypeItemIgnoredReason) UnmarshalText(data []byte) error {
+	switch IssuesUpdateOKSuggestionsTypeItemIgnoredReason(data) {
+	case IssuesUpdateOKSuggestionsTypeItemIgnoredReasonAlreadyApplied:
+		*s = IssuesUpdateOKSuggestionsTypeItemIgnoredReasonAlreadyApplied
+		return nil
+	case IssuesUpdateOKSuggestionsTypeItemIgnoredReasonIssueAlreadyClosed:
+		*s = IssuesUpdateOKSuggestionsTypeItemIgnoredReasonIssueAlreadyClosed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type IssuesUpdateReq struct {
+	// The title of the issue.
+	Title OptNilIssuesUpdateReqTitle `json:"title"`
+	// The contents of the issue.
+	Body OptNilString `json:"body"`
+	// Username to assign to this issue. This field is closing down.
+	Assignee OptNilString `json:"assignee"`
+	// The open or closed state of the issue.
+	State OptIssuesUpdateReqState `json:"state"`
+	// The status to give the issue. Can be `Backlog`, `Todo`, `In progress`, `In review`, `Done`,
+	// `Not planned`, or `Duplicate`. If omitted, the current status is preserved unless `state` or
+	// `state_reason` changes. Setting a status also updates `state` and `state_reason` as needed. If
+	// provided, `state` and `state_reason` must be consistent with the requested status. Changing the
+	// status to `Duplicate` requires `duplicate_issue_id`. Cannot be `null` or an empty string. The status
+	// and other applied field changes are saved together. If the status cannot be saved, those field
+	// changes are rolled back. Ignored when issue statuses aren't available in the repository. Issue
+	// statuses are in public preview and subject to change.
+	Status OptString `json:"status"`
+	// The reason for the state change. Ignored unless `state` is changed.
+	StateReason OptNilIssuesUpdateReqStateReason `json:"state_reason"`
+	// The ID of the issue that this issue duplicates, used when marking this issue as a duplicate with
+	// `status: Duplicate` or `state_reason: duplicate`. The issue must exist and be accessible to the
+	// authenticated user.
+	DuplicateIssueID OptInt                         `json:"duplicate_issue_id"`
+	Milestone        OptNilIssuesUpdateReqMilestone `json:"milestone"`
+	// Labels to associate with this issue. Pass one or more labels to replace the set of labels on this
+	// issue. Send an empty array (`[]`) to clear all labels from the issue. Only users with push access
+	// can set labels for issues. Without push access to the repository, label changes are silently
+	// dropped.
+	Labels []IssuesUpdateReqLabelsItem `json:"labels"`
+	// Usernames to assign to this issue. Pass one or more user logins to replace the set of assignees on
+	// this issue. Send an empty array (`[]`) to clear all assignees from the issue. Only users with push
+	// access can set assignees for new issues. Without push access to the repository, assignee changes are
+	// silently dropped.
+	Assignees []IssuesUpdateReqAssigneesItem `json:"assignees"`
+	// An array of issue field values to set on this issue. Each field value must include the field ID and
+	// the value to set. Only users with push access can set field values for issues.
+	IssueFieldValues []IssuesUpdateReqIssueFieldValuesItem `json:"issue_field_values"`
+	// The issue type to associate with this issue. Only users with push access can set the type for
+	// issues. Without push access to the repository, type changes are silently dropped.
+	Type OptNilIssuesUpdateReqType `json:"type"`
+}
+
+// GetTitle returns the value of Title.
+func (s *IssuesUpdateReq) GetTitle() OptNilIssuesUpdateReqTitle {
+	return s.Title
+}
+
+// GetBody returns the value of Body.
+func (s *IssuesUpdateReq) GetBody() OptNilString {
+	return s.Body
+}
+
+// GetAssignee returns the value of Assignee.
+func (s *IssuesUpdateReq) GetAssignee() OptNilString {
+	return s.Assignee
+}
+
+// GetState returns the value of State.
+func (s *IssuesUpdateReq) GetState() OptIssuesUpdateReqState {
+	return s.State
+}
+
+// GetStatus returns the value of Status.
+func (s *IssuesUpdateReq) GetStatus() OptString {
+	return s.Status
+}
+
+// GetStateReason returns the value of StateReason.
+func (s *IssuesUpdateReq) GetStateReason() OptNilIssuesUpdateReqStateReason {
+	return s.StateReason
+}
+
+// GetDuplicateIssueID returns the value of DuplicateIssueID.
+func (s *IssuesUpdateReq) GetDuplicateIssueID() OptInt {
+	return s.DuplicateIssueID
+}
+
+// GetMilestone returns the value of Milestone.
+func (s *IssuesUpdateReq) GetMilestone() OptNilIssuesUpdateReqMilestone {
+	return s.Milestone
+}
+
+// GetLabels returns the value of Labels.
+func (s *IssuesUpdateReq) GetLabels() []IssuesUpdateReqLabelsItem {
+	return s.Labels
+}
+
+// GetAssignees returns the value of Assignees.
+func (s *IssuesUpdateReq) GetAssignees() []IssuesUpdateReqAssigneesItem {
+	return s.Assignees
+}
+
+// GetIssueFieldValues returns the value of IssueFieldValues.
+func (s *IssuesUpdateReq) GetIssueFieldValues() []IssuesUpdateReqIssueFieldValuesItem {
+	return s.IssueFieldValues
+}
+
+// GetType returns the value of Type.
+func (s *IssuesUpdateReq) GetType() OptNilIssuesUpdateReqType {
+	return s.Type
+}
+
+// SetTitle sets the value of Title.
+func (s *IssuesUpdateReq) SetTitle(val OptNilIssuesUpdateReqTitle) {
+	s.Title = val
+}
+
+// SetBody sets the value of Body.
+func (s *IssuesUpdateReq) SetBody(val OptNilString) {
+	s.Body = val
+}
+
+// SetAssignee sets the value of Assignee.
+func (s *IssuesUpdateReq) SetAssignee(val OptNilString) {
+	s.Assignee = val
+}
+
+// SetState sets the value of State.
+func (s *IssuesUpdateReq) SetState(val OptIssuesUpdateReqState) {
+	s.State = val
+}
+
+// SetStatus sets the value of Status.
+func (s *IssuesUpdateReq) SetStatus(val OptString) {
+	s.Status = val
+}
+
+// SetStateReason sets the value of StateReason.
+func (s *IssuesUpdateReq) SetStateReason(val OptNilIssuesUpdateReqStateReason) {
+	s.StateReason = val
+}
+
+// SetDuplicateIssueID sets the value of DuplicateIssueID.
+func (s *IssuesUpdateReq) SetDuplicateIssueID(val OptInt) {
+	s.DuplicateIssueID = val
+}
+
+// SetMilestone sets the value of Milestone.
+func (s *IssuesUpdateReq) SetMilestone(val OptNilIssuesUpdateReqMilestone) {
+	s.Milestone = val
+}
+
+// SetLabels sets the value of Labels.
+func (s *IssuesUpdateReq) SetLabels(val []IssuesUpdateReqLabelsItem) {
+	s.Labels = val
+}
+
+// SetAssignees sets the value of Assignees.
+func (s *IssuesUpdateReq) SetAssignees(val []IssuesUpdateReqAssigneesItem) {
+	s.Assignees = val
+}
+
+// SetIssueFieldValues sets the value of IssueFieldValues.
+func (s *IssuesUpdateReq) SetIssueFieldValues(val []IssuesUpdateReqIssueFieldValuesItem) {
+	s.IssueFieldValues = val
+}
+
+// SetType sets the value of Type.
+func (s *IssuesUpdateReq) SetType(val OptNilIssuesUpdateReqType) {
+	s.Type = val
+}
+
+// IssuesUpdateReqAssigneesItem represents sum type.
+type IssuesUpdateReqAssigneesItem struct {
+	// Type selects the active sum variant, switch on this field.
+	Type                          IssuesUpdateReqAssigneesItemType
+	String                        string
+	IssuesUpdateReqAssigneesItem1 IssuesUpdateReqAssigneesItem1
+}
+
+// IssuesUpdateReqAssigneesItemType is oneOf type of IssuesUpdateReqAssigneesItem.
+type IssuesUpdateReqAssigneesItemType string
+
+// Possible values for IssuesUpdateReqAssigneesItemType.
+const (
+	StringIssuesUpdateReqAssigneesItem                        IssuesUpdateReqAssigneesItemType = "string"
+	IssuesUpdateReqAssigneesItem1IssuesUpdateReqAssigneesItem IssuesUpdateReqAssigneesItemType = "IssuesUpdateReqAssigneesItem1"
+)
+
+// IsString reports whether IssuesUpdateReqAssigneesItem is string.
+func (s IssuesUpdateReqAssigneesItem) IsString() bool {
+	return s.Type == StringIssuesUpdateReqAssigneesItem
+}
+
+// IsIssuesUpdateReqAssigneesItem1 reports whether IssuesUpdateReqAssigneesItem is IssuesUpdateReqAssigneesItem1.
+func (s IssuesUpdateReqAssigneesItem) IsIssuesUpdateReqAssigneesItem1() bool {
+	return s.Type == IssuesUpdateReqAssigneesItem1IssuesUpdateReqAssigneesItem
+}
+
+// SetString sets IssuesUpdateReqAssigneesItem to string.
+func (s *IssuesUpdateReqAssigneesItem) SetString(v string) {
+	s.Type = StringIssuesUpdateReqAssigneesItem
+	s.String = v
+}
+
+// GetString returns string and true boolean if IssuesUpdateReqAssigneesItem is string.
+func (s IssuesUpdateReqAssigneesItem) GetString() (v string, ok bool) {
+	if !s.IsString() {
+		return v, false
+	}
+	return s.String, true
+}
+
+// NewStringIssuesUpdateReqAssigneesItem returns new IssuesUpdateReqAssigneesItem from string.
+func NewStringIssuesUpdateReqAssigneesItem(v string) IssuesUpdateReqAssigneesItem {
+	var s IssuesUpdateReqAssigneesItem
+	s.SetString(v)
+	return s
+}
+
+// SetIssuesUpdateReqAssigneesItem1 sets IssuesUpdateReqAssigneesItem to IssuesUpdateReqAssigneesItem1.
+func (s *IssuesUpdateReqAssigneesItem) SetIssuesUpdateReqAssigneesItem1(v IssuesUpdateReqAssigneesItem1) {
+	s.Type = IssuesUpdateReqAssigneesItem1IssuesUpdateReqAssigneesItem
+	s.IssuesUpdateReqAssigneesItem1 = v
+}
+
+// GetIssuesUpdateReqAssigneesItem1 returns IssuesUpdateReqAssigneesItem1 and true boolean if IssuesUpdateReqAssigneesItem is IssuesUpdateReqAssigneesItem1.
+func (s IssuesUpdateReqAssigneesItem) GetIssuesUpdateReqAssigneesItem1() (v IssuesUpdateReqAssigneesItem1, ok bool) {
+	if !s.IsIssuesUpdateReqAssigneesItem1() {
+		return v, false
+	}
+	return s.IssuesUpdateReqAssigneesItem1, true
+}
+
+// NewIssuesUpdateReqAssigneesItem1IssuesUpdateReqAssigneesItem returns new IssuesUpdateReqAssigneesItem from IssuesUpdateReqAssigneesItem1.
+func NewIssuesUpdateReqAssigneesItem1IssuesUpdateReqAssigneesItem(v IssuesUpdateReqAssigneesItem1) IssuesUpdateReqAssigneesItem {
+	var s IssuesUpdateReqAssigneesItem
+	s.SetIssuesUpdateReqAssigneesItem1(v)
+	return s
+}
+
+type IssuesUpdateReqAssigneesItem1 struct {
+	Login OptString `json:"login"`
+	// Optional reasoning for selecting this assignee.
+	Rationale OptString `json:"rationale"`
+	// If `true`, the change is stored as a pending suggestion for human review rather than applied
+	// directly.
+	Suggest OptBool `json:"suggest"`
+	// The confidence level for this assignee choice.
+	Confidence OptIssuesUpdateReqAssigneesItem1Confidence `json:"confidence"`
+}
+
+// GetLogin returns the value of Login.
+func (s *IssuesUpdateReqAssigneesItem1) GetLogin() OptString {
+	return s.Login
+}
+
+// GetRationale returns the value of Rationale.
+func (s *IssuesUpdateReqAssigneesItem1) GetRationale() OptString {
+	return s.Rationale
+}
+
+// GetSuggest returns the value of Suggest.
+func (s *IssuesUpdateReqAssigneesItem1) GetSuggest() OptBool {
+	return s.Suggest
+}
+
+// GetConfidence returns the value of Confidence.
+func (s *IssuesUpdateReqAssigneesItem1) GetConfidence() OptIssuesUpdateReqAssigneesItem1Confidence {
+	return s.Confidence
+}
+
+// SetLogin sets the value of Login.
+func (s *IssuesUpdateReqAssigneesItem1) SetLogin(val OptString) {
+	s.Login = val
+}
+
+// SetRationale sets the value of Rationale.
+func (s *IssuesUpdateReqAssigneesItem1) SetRationale(val OptString) {
+	s.Rationale = val
+}
+
+// SetSuggest sets the value of Suggest.
+func (s *IssuesUpdateReqAssigneesItem1) SetSuggest(val OptBool) {
+	s.Suggest = val
+}
+
+// SetConfidence sets the value of Confidence.
+func (s *IssuesUpdateReqAssigneesItem1) SetConfidence(val OptIssuesUpdateReqAssigneesItem1Confidence) {
+	s.Confidence = val
+}
+
+// The confidence level for this assignee choice.
+type IssuesUpdateReqAssigneesItem1Confidence string
+
+const (
+	IssuesUpdateReqAssigneesItem1ConfidenceLow    IssuesUpdateReqAssigneesItem1Confidence = "low"
+	IssuesUpdateReqAssigneesItem1ConfidenceMedium IssuesUpdateReqAssigneesItem1Confidence = "medium"
+	IssuesUpdateReqAssigneesItem1ConfidenceHigh   IssuesUpdateReqAssigneesItem1Confidence = "high"
+)
+
+// AllValues returns all IssuesUpdateReqAssigneesItem1Confidence values.
+func (IssuesUpdateReqAssigneesItem1Confidence) AllValues() []IssuesUpdateReqAssigneesItem1Confidence {
+	return []IssuesUpdateReqAssigneesItem1Confidence{
+		IssuesUpdateReqAssigneesItem1ConfidenceLow,
+		IssuesUpdateReqAssigneesItem1ConfidenceMedium,
+		IssuesUpdateReqAssigneesItem1ConfidenceHigh,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateReqAssigneesItem1Confidence) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateReqAssigneesItem1ConfidenceLow:
+		return []byte(s), nil
+	case IssuesUpdateReqAssigneesItem1ConfidenceMedium:
+		return []byte(s), nil
+	case IssuesUpdateReqAssigneesItem1ConfidenceHigh:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateReqAssigneesItem1Confidence) UnmarshalText(data []byte) error {
+	switch IssuesUpdateReqAssigneesItem1Confidence(data) {
+	case IssuesUpdateReqAssigneesItem1ConfidenceLow:
+		*s = IssuesUpdateReqAssigneesItem1ConfidenceLow
+		return nil
+	case IssuesUpdateReqAssigneesItem1ConfidenceMedium:
+		*s = IssuesUpdateReqAssigneesItem1ConfidenceMedium
+		return nil
+	case IssuesUpdateReqAssigneesItem1ConfidenceHigh:
+		*s = IssuesUpdateReqAssigneesItem1ConfidenceHigh
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type IssuesUpdateReqIssueFieldValuesItem struct {
+	// The ID of the issue field to set.
+	FieldID int `json:"field_id"`
+	// The value to set for the field. For multi-select fields, provide an array of option names.
+	Value IssuesUpdateReqIssueFieldValuesItemValue `json:"value"`
+	// Optional reasoning for setting this field value.
+	Rationale OptString `json:"rationale"`
+	// If `true`, the change is stored as a pending suggestion for human review rather than applied
+	// directly.
+	Suggest OptBool `json:"suggest"`
+	// The confidence level for this field value choice.
+	Confidence OptIssuesUpdateReqIssueFieldValuesItemConfidence `json:"confidence"`
+}
+
+// GetFieldID returns the value of FieldID.
+func (s *IssuesUpdateReqIssueFieldValuesItem) GetFieldID() int {
+	return s.FieldID
+}
+
+// GetValue returns the value of Value.
+func (s *IssuesUpdateReqIssueFieldValuesItem) GetValue() IssuesUpdateReqIssueFieldValuesItemValue {
+	return s.Value
+}
+
+// GetRationale returns the value of Rationale.
+func (s *IssuesUpdateReqIssueFieldValuesItem) GetRationale() OptString {
+	return s.Rationale
+}
+
+// GetSuggest returns the value of Suggest.
+func (s *IssuesUpdateReqIssueFieldValuesItem) GetSuggest() OptBool {
+	return s.Suggest
+}
+
+// GetConfidence returns the value of Confidence.
+func (s *IssuesUpdateReqIssueFieldValuesItem) GetConfidence() OptIssuesUpdateReqIssueFieldValuesItemConfidence {
+	return s.Confidence
+}
+
+// SetFieldID sets the value of FieldID.
+func (s *IssuesUpdateReqIssueFieldValuesItem) SetFieldID(val int) {
+	s.FieldID = val
+}
+
+// SetValue sets the value of Value.
+func (s *IssuesUpdateReqIssueFieldValuesItem) SetValue(val IssuesUpdateReqIssueFieldValuesItemValue) {
+	s.Value = val
+}
+
+// SetRationale sets the value of Rationale.
+func (s *IssuesUpdateReqIssueFieldValuesItem) SetRationale(val OptString) {
+	s.Rationale = val
+}
+
+// SetSuggest sets the value of Suggest.
+func (s *IssuesUpdateReqIssueFieldValuesItem) SetSuggest(val OptBool) {
+	s.Suggest = val
+}
+
+// SetConfidence sets the value of Confidence.
+func (s *IssuesUpdateReqIssueFieldValuesItem) SetConfidence(val OptIssuesUpdateReqIssueFieldValuesItemConfidence) {
+	s.Confidence = val
+}
+
+// The confidence level for this field value choice.
+type IssuesUpdateReqIssueFieldValuesItemConfidence string
+
+const (
+	IssuesUpdateReqIssueFieldValuesItemConfidenceLow    IssuesUpdateReqIssueFieldValuesItemConfidence = "low"
+	IssuesUpdateReqIssueFieldValuesItemConfidenceMedium IssuesUpdateReqIssueFieldValuesItemConfidence = "medium"
+	IssuesUpdateReqIssueFieldValuesItemConfidenceHigh   IssuesUpdateReqIssueFieldValuesItemConfidence = "high"
+)
+
+// AllValues returns all IssuesUpdateReqIssueFieldValuesItemConfidence values.
+func (IssuesUpdateReqIssueFieldValuesItemConfidence) AllValues() []IssuesUpdateReqIssueFieldValuesItemConfidence {
+	return []IssuesUpdateReqIssueFieldValuesItemConfidence{
+		IssuesUpdateReqIssueFieldValuesItemConfidenceLow,
+		IssuesUpdateReqIssueFieldValuesItemConfidenceMedium,
+		IssuesUpdateReqIssueFieldValuesItemConfidenceHigh,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateReqIssueFieldValuesItemConfidence) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateReqIssueFieldValuesItemConfidenceLow:
+		return []byte(s), nil
+	case IssuesUpdateReqIssueFieldValuesItemConfidenceMedium:
+		return []byte(s), nil
+	case IssuesUpdateReqIssueFieldValuesItemConfidenceHigh:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateReqIssueFieldValuesItemConfidence) UnmarshalText(data []byte) error {
+	switch IssuesUpdateReqIssueFieldValuesItemConfidence(data) {
+	case IssuesUpdateReqIssueFieldValuesItemConfidenceLow:
+		*s = IssuesUpdateReqIssueFieldValuesItemConfidenceLow
+		return nil
+	case IssuesUpdateReqIssueFieldValuesItemConfidenceMedium:
+		*s = IssuesUpdateReqIssueFieldValuesItemConfidenceMedium
+		return nil
+	case IssuesUpdateReqIssueFieldValuesItemConfidenceHigh:
+		*s = IssuesUpdateReqIssueFieldValuesItemConfidenceHigh
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The value to set for the field. For multi-select fields, provide an array of option names.
+// IssuesUpdateReqIssueFieldValuesItemValue represents sum type.
+type IssuesUpdateReqIssueFieldValuesItemValue struct {
+	// Type selects the active sum variant, switch on this field.
+	Type        IssuesUpdateReqIssueFieldValuesItemValueType
+	String      string
+	Float64     float64
+	StringArray []string
+}
+
+// IssuesUpdateReqIssueFieldValuesItemValueType is oneOf type of IssuesUpdateReqIssueFieldValuesItemValue.
+type IssuesUpdateReqIssueFieldValuesItemValueType string
+
+// Possible values for IssuesUpdateReqIssueFieldValuesItemValueType.
+const (
+	StringIssuesUpdateReqIssueFieldValuesItemValue      IssuesUpdateReqIssueFieldValuesItemValueType = "string"
+	Float64IssuesUpdateReqIssueFieldValuesItemValue     IssuesUpdateReqIssueFieldValuesItemValueType = "float64"
+	StringArrayIssuesUpdateReqIssueFieldValuesItemValue IssuesUpdateReqIssueFieldValuesItemValueType = "[]string"
+)
+
+// IsString reports whether IssuesUpdateReqIssueFieldValuesItemValue is string.
+func (s IssuesUpdateReqIssueFieldValuesItemValue) IsString() bool {
+	return s.Type == StringIssuesUpdateReqIssueFieldValuesItemValue
+}
+
+// IsFloat64 reports whether IssuesUpdateReqIssueFieldValuesItemValue is float64.
+func (s IssuesUpdateReqIssueFieldValuesItemValue) IsFloat64() bool {
+	return s.Type == Float64IssuesUpdateReqIssueFieldValuesItemValue
+}
+
+// IsStringArray reports whether IssuesUpdateReqIssueFieldValuesItemValue is []string.
+func (s IssuesUpdateReqIssueFieldValuesItemValue) IsStringArray() bool {
+	return s.Type == StringArrayIssuesUpdateReqIssueFieldValuesItemValue
+}
+
+// SetString sets IssuesUpdateReqIssueFieldValuesItemValue to string.
+func (s *IssuesUpdateReqIssueFieldValuesItemValue) SetString(v string) {
+	s.Type = StringIssuesUpdateReqIssueFieldValuesItemValue
+	s.String = v
+}
+
+// GetString returns string and true boolean if IssuesUpdateReqIssueFieldValuesItemValue is string.
+func (s IssuesUpdateReqIssueFieldValuesItemValue) GetString() (v string, ok bool) {
+	if !s.IsString() {
+		return v, false
+	}
+	return s.String, true
+}
+
+// NewStringIssuesUpdateReqIssueFieldValuesItemValue returns new IssuesUpdateReqIssueFieldValuesItemValue from string.
+func NewStringIssuesUpdateReqIssueFieldValuesItemValue(v string) IssuesUpdateReqIssueFieldValuesItemValue {
+	var s IssuesUpdateReqIssueFieldValuesItemValue
+	s.SetString(v)
+	return s
+}
+
+// SetFloat64 sets IssuesUpdateReqIssueFieldValuesItemValue to float64.
+func (s *IssuesUpdateReqIssueFieldValuesItemValue) SetFloat64(v float64) {
+	s.Type = Float64IssuesUpdateReqIssueFieldValuesItemValue
+	s.Float64 = v
+}
+
+// GetFloat64 returns float64 and true boolean if IssuesUpdateReqIssueFieldValuesItemValue is float64.
+func (s IssuesUpdateReqIssueFieldValuesItemValue) GetFloat64() (v float64, ok bool) {
+	if !s.IsFloat64() {
+		return v, false
+	}
+	return s.Float64, true
+}
+
+// NewFloat64IssuesUpdateReqIssueFieldValuesItemValue returns new IssuesUpdateReqIssueFieldValuesItemValue from float64.
+func NewFloat64IssuesUpdateReqIssueFieldValuesItemValue(v float64) IssuesUpdateReqIssueFieldValuesItemValue {
+	var s IssuesUpdateReqIssueFieldValuesItemValue
+	s.SetFloat64(v)
+	return s
+}
+
+// SetStringArray sets IssuesUpdateReqIssueFieldValuesItemValue to []string.
+func (s *IssuesUpdateReqIssueFieldValuesItemValue) SetStringArray(v []string) {
+	s.Type = StringArrayIssuesUpdateReqIssueFieldValuesItemValue
+	s.StringArray = v
+}
+
+// GetStringArray returns []string and true boolean if IssuesUpdateReqIssueFieldValuesItemValue is []string.
+func (s IssuesUpdateReqIssueFieldValuesItemValue) GetStringArray() (v []string, ok bool) {
+	if !s.IsStringArray() {
+		return v, false
+	}
+	return s.StringArray, true
+}
+
+// NewStringArrayIssuesUpdateReqIssueFieldValuesItemValue returns new IssuesUpdateReqIssueFieldValuesItemValue from []string.
+func NewStringArrayIssuesUpdateReqIssueFieldValuesItemValue(v []string) IssuesUpdateReqIssueFieldValuesItemValue {
+	var s IssuesUpdateReqIssueFieldValuesItemValue
+	s.SetStringArray(v)
+	return s
+}
+
+// IssuesUpdateReqLabelsItem represents sum type.
+type IssuesUpdateReqLabelsItem struct {
+	// Type selects the active sum variant, switch on this field.
+	Type                       IssuesUpdateReqLabelsItemType
+	String                     string
+	IssuesUpdateReqLabelsItem1 IssuesUpdateReqLabelsItem1
+}
+
+// IssuesUpdateReqLabelsItemType is oneOf type of IssuesUpdateReqLabelsItem.
+type IssuesUpdateReqLabelsItemType string
+
+// Possible values for IssuesUpdateReqLabelsItemType.
+const (
+	StringIssuesUpdateReqLabelsItem                     IssuesUpdateReqLabelsItemType = "string"
+	IssuesUpdateReqLabelsItem1IssuesUpdateReqLabelsItem IssuesUpdateReqLabelsItemType = "IssuesUpdateReqLabelsItem1"
+)
+
+// IsString reports whether IssuesUpdateReqLabelsItem is string.
+func (s IssuesUpdateReqLabelsItem) IsString() bool { return s.Type == StringIssuesUpdateReqLabelsItem }
+
+// IsIssuesUpdateReqLabelsItem1 reports whether IssuesUpdateReqLabelsItem is IssuesUpdateReqLabelsItem1.
+func (s IssuesUpdateReqLabelsItem) IsIssuesUpdateReqLabelsItem1() bool {
+	return s.Type == IssuesUpdateReqLabelsItem1IssuesUpdateReqLabelsItem
+}
+
+// SetString sets IssuesUpdateReqLabelsItem to string.
+func (s *IssuesUpdateReqLabelsItem) SetString(v string) {
+	s.Type = StringIssuesUpdateReqLabelsItem
+	s.String = v
+}
+
+// GetString returns string and true boolean if IssuesUpdateReqLabelsItem is string.
+func (s IssuesUpdateReqLabelsItem) GetString() (v string, ok bool) {
+	if !s.IsString() {
+		return v, false
+	}
+	return s.String, true
+}
+
+// NewStringIssuesUpdateReqLabelsItem returns new IssuesUpdateReqLabelsItem from string.
+func NewStringIssuesUpdateReqLabelsItem(v string) IssuesUpdateReqLabelsItem {
+	var s IssuesUpdateReqLabelsItem
+	s.SetString(v)
+	return s
+}
+
+// SetIssuesUpdateReqLabelsItem1 sets IssuesUpdateReqLabelsItem to IssuesUpdateReqLabelsItem1.
+func (s *IssuesUpdateReqLabelsItem) SetIssuesUpdateReqLabelsItem1(v IssuesUpdateReqLabelsItem1) {
+	s.Type = IssuesUpdateReqLabelsItem1IssuesUpdateReqLabelsItem
+	s.IssuesUpdateReqLabelsItem1 = v
+}
+
+// GetIssuesUpdateReqLabelsItem1 returns IssuesUpdateReqLabelsItem1 and true boolean if IssuesUpdateReqLabelsItem is IssuesUpdateReqLabelsItem1.
+func (s IssuesUpdateReqLabelsItem) GetIssuesUpdateReqLabelsItem1() (v IssuesUpdateReqLabelsItem1, ok bool) {
+	if !s.IsIssuesUpdateReqLabelsItem1() {
+		return v, false
+	}
+	return s.IssuesUpdateReqLabelsItem1, true
+}
+
+// NewIssuesUpdateReqLabelsItem1IssuesUpdateReqLabelsItem returns new IssuesUpdateReqLabelsItem from IssuesUpdateReqLabelsItem1.
+func NewIssuesUpdateReqLabelsItem1IssuesUpdateReqLabelsItem(v IssuesUpdateReqLabelsItem1) IssuesUpdateReqLabelsItem {
+	var s IssuesUpdateReqLabelsItem
+	s.SetIssuesUpdateReqLabelsItem1(v)
+	return s
+}
+
+type IssuesUpdateReqLabelsItem1 struct {
+	ID          OptInt       `json:"id"`
+	Name        OptString    `json:"name"`
+	Description OptNilString `json:"description"`
+	Color       OptNilString `json:"color"`
+	// Optional reasoning for selecting this label.
+	Rationale OptString `json:"rationale"`
+	// If `true`, the change is stored as a pending suggestion for human review rather than applied
+	// directly.
+	Suggest OptBool `json:"suggest"`
+	// The confidence level for this label choice.
+	Confidence OptIssuesUpdateReqLabelsItem1Confidence `json:"confidence"`
+}
+
+// GetID returns the value of ID.
+func (s *IssuesUpdateReqLabelsItem1) GetID() OptInt {
+	return s.ID
+}
+
+// GetName returns the value of Name.
+func (s *IssuesUpdateReqLabelsItem1) GetName() OptString {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *IssuesUpdateReqLabelsItem1) GetDescription() OptNilString {
+	return s.Description
+}
+
+// GetColor returns the value of Color.
+func (s *IssuesUpdateReqLabelsItem1) GetColor() OptNilString {
+	return s.Color
+}
+
+// GetRationale returns the value of Rationale.
+func (s *IssuesUpdateReqLabelsItem1) GetRationale() OptString {
+	return s.Rationale
+}
+
+// GetSuggest returns the value of Suggest.
+func (s *IssuesUpdateReqLabelsItem1) GetSuggest() OptBool {
+	return s.Suggest
+}
+
+// GetConfidence returns the value of Confidence.
+func (s *IssuesUpdateReqLabelsItem1) GetConfidence() OptIssuesUpdateReqLabelsItem1Confidence {
+	return s.Confidence
+}
+
+// SetID sets the value of ID.
+func (s *IssuesUpdateReqLabelsItem1) SetID(val OptInt) {
+	s.ID = val
+}
+
+// SetName sets the value of Name.
+func (s *IssuesUpdateReqLabelsItem1) SetName(val OptString) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *IssuesUpdateReqLabelsItem1) SetDescription(val OptNilString) {
+	s.Description = val
+}
+
+// SetColor sets the value of Color.
+func (s *IssuesUpdateReqLabelsItem1) SetColor(val OptNilString) {
+	s.Color = val
+}
+
+// SetRationale sets the value of Rationale.
+func (s *IssuesUpdateReqLabelsItem1) SetRationale(val OptString) {
+	s.Rationale = val
+}
+
+// SetSuggest sets the value of Suggest.
+func (s *IssuesUpdateReqLabelsItem1) SetSuggest(val OptBool) {
+	s.Suggest = val
+}
+
+// SetConfidence sets the value of Confidence.
+func (s *IssuesUpdateReqLabelsItem1) SetConfidence(val OptIssuesUpdateReqLabelsItem1Confidence) {
+	s.Confidence = val
+}
+
+// The confidence level for this label choice.
+type IssuesUpdateReqLabelsItem1Confidence string
+
+const (
+	IssuesUpdateReqLabelsItem1ConfidenceLow    IssuesUpdateReqLabelsItem1Confidence = "low"
+	IssuesUpdateReqLabelsItem1ConfidenceMedium IssuesUpdateReqLabelsItem1Confidence = "medium"
+	IssuesUpdateReqLabelsItem1ConfidenceHigh   IssuesUpdateReqLabelsItem1Confidence = "high"
+)
+
+// AllValues returns all IssuesUpdateReqLabelsItem1Confidence values.
+func (IssuesUpdateReqLabelsItem1Confidence) AllValues() []IssuesUpdateReqLabelsItem1Confidence {
+	return []IssuesUpdateReqLabelsItem1Confidence{
+		IssuesUpdateReqLabelsItem1ConfidenceLow,
+		IssuesUpdateReqLabelsItem1ConfidenceMedium,
+		IssuesUpdateReqLabelsItem1ConfidenceHigh,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateReqLabelsItem1Confidence) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateReqLabelsItem1ConfidenceLow:
+		return []byte(s), nil
+	case IssuesUpdateReqLabelsItem1ConfidenceMedium:
+		return []byte(s), nil
+	case IssuesUpdateReqLabelsItem1ConfidenceHigh:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateReqLabelsItem1Confidence) UnmarshalText(data []byte) error {
+	switch IssuesUpdateReqLabelsItem1Confidence(data) {
+	case IssuesUpdateReqLabelsItem1ConfidenceLow:
+		*s = IssuesUpdateReqLabelsItem1ConfidenceLow
+		return nil
+	case IssuesUpdateReqLabelsItem1ConfidenceMedium:
+		*s = IssuesUpdateReqLabelsItem1ConfidenceMedium
+		return nil
+	case IssuesUpdateReqLabelsItem1ConfidenceHigh:
+		*s = IssuesUpdateReqLabelsItem1ConfidenceHigh
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// IssuesUpdateReqMilestone represents sum type.
+type IssuesUpdateReqMilestone struct {
+	// Type selects the active sum variant, switch on this field.
+	Type   IssuesUpdateReqMilestoneType
+	String string
+	Int    int
+}
+
+// IssuesUpdateReqMilestoneType is oneOf type of IssuesUpdateReqMilestone.
+type IssuesUpdateReqMilestoneType string
+
+// Possible values for IssuesUpdateReqMilestoneType.
+const (
+	StringIssuesUpdateReqMilestone IssuesUpdateReqMilestoneType = "string"
+	IntIssuesUpdateReqMilestone    IssuesUpdateReqMilestoneType = "int"
+)
+
+// IsString reports whether IssuesUpdateReqMilestone is string.
+func (s IssuesUpdateReqMilestone) IsString() bool { return s.Type == StringIssuesUpdateReqMilestone }
+
+// IsInt reports whether IssuesUpdateReqMilestone is int.
+func (s IssuesUpdateReqMilestone) IsInt() bool { return s.Type == IntIssuesUpdateReqMilestone }
+
+// SetString sets IssuesUpdateReqMilestone to string.
+func (s *IssuesUpdateReqMilestone) SetString(v string) {
+	s.Type = StringIssuesUpdateReqMilestone
+	s.String = v
+}
+
+// GetString returns string and true boolean if IssuesUpdateReqMilestone is string.
+func (s IssuesUpdateReqMilestone) GetString() (v string, ok bool) {
+	if !s.IsString() {
+		return v, false
+	}
+	return s.String, true
+}
+
+// NewStringIssuesUpdateReqMilestone returns new IssuesUpdateReqMilestone from string.
+func NewStringIssuesUpdateReqMilestone(v string) IssuesUpdateReqMilestone {
+	var s IssuesUpdateReqMilestone
+	s.SetString(v)
+	return s
+}
+
+// SetInt sets IssuesUpdateReqMilestone to int.
+func (s *IssuesUpdateReqMilestone) SetInt(v int) {
+	s.Type = IntIssuesUpdateReqMilestone
+	s.Int = v
+}
+
+// GetInt returns int and true boolean if IssuesUpdateReqMilestone is int.
+func (s IssuesUpdateReqMilestone) GetInt() (v int, ok bool) {
+	if !s.IsInt() {
+		return v, false
+	}
+	return s.Int, true
+}
+
+// NewIntIssuesUpdateReqMilestone returns new IssuesUpdateReqMilestone from int.
+func NewIntIssuesUpdateReqMilestone(v int) IssuesUpdateReqMilestone {
+	var s IssuesUpdateReqMilestone
+	s.SetInt(v)
+	return s
+}
+
+// The open or closed state of the issue.
+type IssuesUpdateReqState string
+
+const (
+	IssuesUpdateReqStateOpen   IssuesUpdateReqState = "open"
+	IssuesUpdateReqStateClosed IssuesUpdateReqState = "closed"
+)
+
+// AllValues returns all IssuesUpdateReqState values.
+func (IssuesUpdateReqState) AllValues() []IssuesUpdateReqState {
+	return []IssuesUpdateReqState{
+		IssuesUpdateReqStateOpen,
+		IssuesUpdateReqStateClosed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateReqState) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateReqStateOpen:
+		return []byte(s), nil
+	case IssuesUpdateReqStateClosed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateReqState) UnmarshalText(data []byte) error {
+	switch IssuesUpdateReqState(data) {
+	case IssuesUpdateReqStateOpen:
+		*s = IssuesUpdateReqStateOpen
+		return nil
+	case IssuesUpdateReqStateClosed:
+		*s = IssuesUpdateReqStateClosed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The reason for the state change. Ignored unless `state` is changed.
+type IssuesUpdateReqStateReason string
+
+const (
+	IssuesUpdateReqStateReasonCompleted  IssuesUpdateReqStateReason = "completed"
+	IssuesUpdateReqStateReasonNotPlanned IssuesUpdateReqStateReason = "not_planned"
+	IssuesUpdateReqStateReasonDuplicate  IssuesUpdateReqStateReason = "duplicate"
+	IssuesUpdateReqStateReasonReopened   IssuesUpdateReqStateReason = "reopened"
+)
+
+// AllValues returns all IssuesUpdateReqStateReason values.
+func (IssuesUpdateReqStateReason) AllValues() []IssuesUpdateReqStateReason {
+	return []IssuesUpdateReqStateReason{
+		IssuesUpdateReqStateReasonCompleted,
+		IssuesUpdateReqStateReasonNotPlanned,
+		IssuesUpdateReqStateReasonDuplicate,
+		IssuesUpdateReqStateReasonReopened,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateReqStateReason) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateReqStateReasonCompleted:
+		return []byte(s), nil
+	case IssuesUpdateReqStateReasonNotPlanned:
+		return []byte(s), nil
+	case IssuesUpdateReqStateReasonDuplicate:
+		return []byte(s), nil
+	case IssuesUpdateReqStateReasonReopened:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateReqStateReason) UnmarshalText(data []byte) error {
+	switch IssuesUpdateReqStateReason(data) {
+	case IssuesUpdateReqStateReasonCompleted:
+		*s = IssuesUpdateReqStateReasonCompleted
+		return nil
+	case IssuesUpdateReqStateReasonNotPlanned:
+		*s = IssuesUpdateReqStateReasonNotPlanned
+		return nil
+	case IssuesUpdateReqStateReasonDuplicate:
+		*s = IssuesUpdateReqStateReasonDuplicate
+		return nil
+	case IssuesUpdateReqStateReasonReopened:
+		*s = IssuesUpdateReqStateReasonReopened
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The title of the issue.
+// IssuesUpdateReqTitle represents sum type.
+type IssuesUpdateReqTitle struct {
+	// Type selects the active sum variant, switch on this field.
+	Type   IssuesUpdateReqTitleType
+	String string
+	Int    int
+}
+
+// IssuesUpdateReqTitleType is oneOf type of IssuesUpdateReqTitle.
+type IssuesUpdateReqTitleType string
+
+// Possible values for IssuesUpdateReqTitleType.
+const (
+	StringIssuesUpdateReqTitle IssuesUpdateReqTitleType = "string"
+	IntIssuesUpdateReqTitle    IssuesUpdateReqTitleType = "int"
+)
+
+// IsString reports whether IssuesUpdateReqTitle is string.
+func (s IssuesUpdateReqTitle) IsString() bool { return s.Type == StringIssuesUpdateReqTitle }
+
+// IsInt reports whether IssuesUpdateReqTitle is int.
+func (s IssuesUpdateReqTitle) IsInt() bool { return s.Type == IntIssuesUpdateReqTitle }
+
+// SetString sets IssuesUpdateReqTitle to string.
+func (s *IssuesUpdateReqTitle) SetString(v string) {
+	s.Type = StringIssuesUpdateReqTitle
+	s.String = v
+}
+
+// GetString returns string and true boolean if IssuesUpdateReqTitle is string.
+func (s IssuesUpdateReqTitle) GetString() (v string, ok bool) {
+	if !s.IsString() {
+		return v, false
+	}
+	return s.String, true
+}
+
+// NewStringIssuesUpdateReqTitle returns new IssuesUpdateReqTitle from string.
+func NewStringIssuesUpdateReqTitle(v string) IssuesUpdateReqTitle {
+	var s IssuesUpdateReqTitle
+	s.SetString(v)
+	return s
+}
+
+// SetInt sets IssuesUpdateReqTitle to int.
+func (s *IssuesUpdateReqTitle) SetInt(v int) {
+	s.Type = IntIssuesUpdateReqTitle
+	s.Int = v
+}
+
+// GetInt returns int and true boolean if IssuesUpdateReqTitle is int.
+func (s IssuesUpdateReqTitle) GetInt() (v int, ok bool) {
+	if !s.IsInt() {
+		return v, false
+	}
+	return s.Int, true
+}
+
+// NewIntIssuesUpdateReqTitle returns new IssuesUpdateReqTitle from int.
+func NewIntIssuesUpdateReqTitle(v int) IssuesUpdateReqTitle {
+	var s IssuesUpdateReqTitle
+	s.SetInt(v)
+	return s
+}
+
+// The issue type to associate with this issue. Only users with push access can set the type for
+// issues. Without push access to the repository, type changes are silently dropped.
+// IssuesUpdateReqType represents sum type.
+type IssuesUpdateReqType struct {
+	// Type selects the active sum variant, switch on this field.
+	Type                 IssuesUpdateReqTypeType
+	String               string
+	IssuesUpdateReqType1 IssuesUpdateReqType1
+}
+
+// IssuesUpdateReqTypeType is oneOf type of IssuesUpdateReqType.
+type IssuesUpdateReqTypeType string
+
+// Possible values for IssuesUpdateReqTypeType.
+const (
+	StringIssuesUpdateReqType               IssuesUpdateReqTypeType = "string"
+	IssuesUpdateReqType1IssuesUpdateReqType IssuesUpdateReqTypeType = "IssuesUpdateReqType1"
+)
+
+// IsString reports whether IssuesUpdateReqType is string.
+func (s IssuesUpdateReqType) IsString() bool { return s.Type == StringIssuesUpdateReqType }
+
+// IsIssuesUpdateReqType1 reports whether IssuesUpdateReqType is IssuesUpdateReqType1.
+func (s IssuesUpdateReqType) IsIssuesUpdateReqType1() bool {
+	return s.Type == IssuesUpdateReqType1IssuesUpdateReqType
+}
+
+// SetString sets IssuesUpdateReqType to string.
+func (s *IssuesUpdateReqType) SetString(v string) {
+	s.Type = StringIssuesUpdateReqType
+	s.String = v
+}
+
+// GetString returns string and true boolean if IssuesUpdateReqType is string.
+func (s IssuesUpdateReqType) GetString() (v string, ok bool) {
+	if !s.IsString() {
+		return v, false
+	}
+	return s.String, true
+}
+
+// NewStringIssuesUpdateReqType returns new IssuesUpdateReqType from string.
+func NewStringIssuesUpdateReqType(v string) IssuesUpdateReqType {
+	var s IssuesUpdateReqType
+	s.SetString(v)
+	return s
+}
+
+// SetIssuesUpdateReqType1 sets IssuesUpdateReqType to IssuesUpdateReqType1.
+func (s *IssuesUpdateReqType) SetIssuesUpdateReqType1(v IssuesUpdateReqType1) {
+	s.Type = IssuesUpdateReqType1IssuesUpdateReqType
+	s.IssuesUpdateReqType1 = v
+}
+
+// GetIssuesUpdateReqType1 returns IssuesUpdateReqType1 and true boolean if IssuesUpdateReqType is IssuesUpdateReqType1.
+func (s IssuesUpdateReqType) GetIssuesUpdateReqType1() (v IssuesUpdateReqType1, ok bool) {
+	if !s.IsIssuesUpdateReqType1() {
+		return v, false
+	}
+	return s.IssuesUpdateReqType1, true
+}
+
+// NewIssuesUpdateReqType1IssuesUpdateReqType returns new IssuesUpdateReqType from IssuesUpdateReqType1.
+func NewIssuesUpdateReqType1IssuesUpdateReqType(v IssuesUpdateReqType1) IssuesUpdateReqType {
+	var s IssuesUpdateReqType
+	s.SetIssuesUpdateReqType1(v)
+	return s
+}
+
+// The issue type with optional metadata.
+type IssuesUpdateReqType1 struct {
+	// The name of the issue type to associate with this issue, or `null` to remove the current issue type.
+	Value OptNilString `json:"value"`
+	// Optional reasoning for selecting this type.
+	Rationale OptString `json:"rationale"`
+	// If `true`, the change is stored as a pending suggestion for human review rather than applied
+	// directly.
+	Suggest OptBool `json:"suggest"`
+	// The confidence level for this type choice.
+	Confidence OptIssuesUpdateReqType1Confidence `json:"confidence"`
+}
+
+// GetValue returns the value of Value.
+func (s *IssuesUpdateReqType1) GetValue() OptNilString {
+	return s.Value
+}
+
+// GetRationale returns the value of Rationale.
+func (s *IssuesUpdateReqType1) GetRationale() OptString {
+	return s.Rationale
+}
+
+// GetSuggest returns the value of Suggest.
+func (s *IssuesUpdateReqType1) GetSuggest() OptBool {
+	return s.Suggest
+}
+
+// GetConfidence returns the value of Confidence.
+func (s *IssuesUpdateReqType1) GetConfidence() OptIssuesUpdateReqType1Confidence {
+	return s.Confidence
+}
+
+// SetValue sets the value of Value.
+func (s *IssuesUpdateReqType1) SetValue(val OptNilString) {
+	s.Value = val
+}
+
+// SetRationale sets the value of Rationale.
+func (s *IssuesUpdateReqType1) SetRationale(val OptString) {
+	s.Rationale = val
+}
+
+// SetSuggest sets the value of Suggest.
+func (s *IssuesUpdateReqType1) SetSuggest(val OptBool) {
+	s.Suggest = val
+}
+
+// SetConfidence sets the value of Confidence.
+func (s *IssuesUpdateReqType1) SetConfidence(val OptIssuesUpdateReqType1Confidence) {
+	s.Confidence = val
+}
+
+// The confidence level for this type choice.
+type IssuesUpdateReqType1Confidence string
+
+const (
+	IssuesUpdateReqType1ConfidenceLow    IssuesUpdateReqType1Confidence = "low"
+	IssuesUpdateReqType1ConfidenceMedium IssuesUpdateReqType1Confidence = "medium"
+	IssuesUpdateReqType1ConfidenceHigh   IssuesUpdateReqType1Confidence = "high"
+)
+
+// AllValues returns all IssuesUpdateReqType1Confidence values.
+func (IssuesUpdateReqType1Confidence) AllValues() []IssuesUpdateReqType1Confidence {
+	return []IssuesUpdateReqType1Confidence{
+		IssuesUpdateReqType1ConfidenceLow,
+		IssuesUpdateReqType1ConfidenceMedium,
+		IssuesUpdateReqType1ConfidenceHigh,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateReqType1Confidence) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateReqType1ConfidenceLow:
+		return []byte(s), nil
+	case IssuesUpdateReqType1ConfidenceMedium:
+		return []byte(s), nil
+	case IssuesUpdateReqType1ConfidenceHigh:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateReqType1Confidence) UnmarshalText(data []byte) error {
+	switch IssuesUpdateReqType1Confidence(data) {
+	case IssuesUpdateReqType1ConfidenceLow:
+		*s = IssuesUpdateReqType1ConfidenceLow
+		return nil
+	case IssuesUpdateReqType1ConfidenceMedium:
+		*s = IssuesUpdateReqType1ConfidenceMedium
+		return nil
+	case IssuesUpdateReqType1ConfidenceHigh:
+		*s = IssuesUpdateReqType1ConfidenceHigh
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 // Key.
 // Ref: #/components/schemas/key
@@ -21070,6 +24570,926 @@ func (o OptIssuePullRequest) Or(d IssuePullRequest) IssuePullRequest {
 	return d
 }
 
+// NewOptIssuesLockReqLockReason returns new OptIssuesLockReqLockReason with value set to v.
+func NewOptIssuesLockReqLockReason(v IssuesLockReqLockReason) OptIssuesLockReqLockReason {
+	return OptIssuesLockReqLockReason{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesLockReqLockReason is optional IssuesLockReqLockReason.
+type OptIssuesLockReqLockReason struct {
+	Value IssuesLockReqLockReason
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesLockReqLockReason was set.
+func (o OptIssuesLockReqLockReason) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesLockReqLockReason) Reset() {
+	var v IssuesLockReqLockReason
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesLockReqLockReason) SetTo(v IssuesLockReqLockReason) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesLockReqLockReason) Get() (v IssuesLockReqLockReason, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesLockReqLockReason) Or(d IssuesLockReqLockReason) IssuesLockReqLockReason {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateOKPullRequest returns new OptIssuesUpdateOKPullRequest with value set to v.
+func NewOptIssuesUpdateOKPullRequest(v IssuesUpdateOKPullRequest) OptIssuesUpdateOKPullRequest {
+	return OptIssuesUpdateOKPullRequest{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateOKPullRequest is optional IssuesUpdateOKPullRequest.
+type OptIssuesUpdateOKPullRequest struct {
+	Value IssuesUpdateOKPullRequest
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateOKPullRequest was set.
+func (o OptIssuesUpdateOKPullRequest) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateOKPullRequest) Reset() {
+	var v IssuesUpdateOKPullRequest
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateOKPullRequest) SetTo(v IssuesUpdateOKPullRequest) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateOKPullRequest) Get() (v IssuesUpdateOKPullRequest, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateOKPullRequest) Or(d IssuesUpdateOKPullRequest) IssuesUpdateOKPullRequest {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateOKSuggestions returns new OptIssuesUpdateOKSuggestions with value set to v.
+func NewOptIssuesUpdateOKSuggestions(v IssuesUpdateOKSuggestions) OptIssuesUpdateOKSuggestions {
+	return OptIssuesUpdateOKSuggestions{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateOKSuggestions is optional IssuesUpdateOKSuggestions.
+type OptIssuesUpdateOKSuggestions struct {
+	Value IssuesUpdateOKSuggestions
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateOKSuggestions was set.
+func (o OptIssuesUpdateOKSuggestions) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateOKSuggestions) Reset() {
+	var v IssuesUpdateOKSuggestions
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateOKSuggestions) SetTo(v IssuesUpdateOKSuggestions) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateOKSuggestions) Get() (v IssuesUpdateOKSuggestions, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateOKSuggestions) Or(d IssuesUpdateOKSuggestions) IssuesUpdateOKSuggestions {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateOKSuggestionsAssigneesItemConfidence returns new OptIssuesUpdateOKSuggestionsAssigneesItemConfidence with value set to v.
+func NewOptIssuesUpdateOKSuggestionsAssigneesItemConfidence(v IssuesUpdateOKSuggestionsAssigneesItemConfidence) OptIssuesUpdateOKSuggestionsAssigneesItemConfidence {
+	return OptIssuesUpdateOKSuggestionsAssigneesItemConfidence{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateOKSuggestionsAssigneesItemConfidence is optional IssuesUpdateOKSuggestionsAssigneesItemConfidence.
+type OptIssuesUpdateOKSuggestionsAssigneesItemConfidence struct {
+	Value IssuesUpdateOKSuggestionsAssigneesItemConfidence
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateOKSuggestionsAssigneesItemConfidence was set.
+func (o OptIssuesUpdateOKSuggestionsAssigneesItemConfidence) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateOKSuggestionsAssigneesItemConfidence) Reset() {
+	var v IssuesUpdateOKSuggestionsAssigneesItemConfidence
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateOKSuggestionsAssigneesItemConfidence) SetTo(v IssuesUpdateOKSuggestionsAssigneesItemConfidence) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateOKSuggestionsAssigneesItemConfidence) Get() (v IssuesUpdateOKSuggestionsAssigneesItemConfidence, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateOKSuggestionsAssigneesItemConfidence) Or(d IssuesUpdateOKSuggestionsAssigneesItemConfidence) IssuesUpdateOKSuggestionsAssigneesItemConfidence {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason returns new OptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason with value set to v.
+func NewOptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason(v IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason) OptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason {
+	return OptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason is optional IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason.
+type OptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason struct {
+	Value IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason was set.
+func (o OptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason) Reset() {
+	var v IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason) SetTo(v IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason) Get() (v IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateOKSuggestionsAssigneesItemIgnoredReason) Or(d IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason) IssuesUpdateOKSuggestionsAssigneesItemIgnoredReason {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence returns new OptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence with value set to v.
+func NewOptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence(v IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence) OptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence {
+	return OptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence is optional IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence.
+type OptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence struct {
+	Value IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence was set.
+func (o OptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence) Reset() {
+	var v IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence) SetTo(v IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence) Get() (v IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence) Or(d IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence) IssuesUpdateOKSuggestionsIssueFieldValuesItemConfidence {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason returns new OptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason with value set to v.
+func NewOptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason(v IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason) OptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason {
+	return OptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason is optional IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason.
+type OptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason struct {
+	Value IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason was set.
+func (o OptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason) Reset() {
+	var v IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason) SetTo(v IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason) Get() (v IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason) Or(d IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason) IssuesUpdateOKSuggestionsIssueFieldValuesItemIgnoredReason {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue returns new OptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue with value set to v.
+func NewOptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue(v IssuesUpdateOKSuggestionsIssueFieldValuesItemValue) OptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue {
+	return OptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue is optional IssuesUpdateOKSuggestionsIssueFieldValuesItemValue.
+type OptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue struct {
+	Value IssuesUpdateOKSuggestionsIssueFieldValuesItemValue
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue was set.
+func (o OptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue) Reset() {
+	var v IssuesUpdateOKSuggestionsIssueFieldValuesItemValue
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue) SetTo(v IssuesUpdateOKSuggestionsIssueFieldValuesItemValue) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue) Get() (v IssuesUpdateOKSuggestionsIssueFieldValuesItemValue, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateOKSuggestionsIssueFieldValuesItemValue) Or(d IssuesUpdateOKSuggestionsIssueFieldValuesItemValue) IssuesUpdateOKSuggestionsIssueFieldValuesItemValue {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateOKSuggestionsLabelsItemConfidence returns new OptIssuesUpdateOKSuggestionsLabelsItemConfidence with value set to v.
+func NewOptIssuesUpdateOKSuggestionsLabelsItemConfidence(v IssuesUpdateOKSuggestionsLabelsItemConfidence) OptIssuesUpdateOKSuggestionsLabelsItemConfidence {
+	return OptIssuesUpdateOKSuggestionsLabelsItemConfidence{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateOKSuggestionsLabelsItemConfidence is optional IssuesUpdateOKSuggestionsLabelsItemConfidence.
+type OptIssuesUpdateOKSuggestionsLabelsItemConfidence struct {
+	Value IssuesUpdateOKSuggestionsLabelsItemConfidence
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateOKSuggestionsLabelsItemConfidence was set.
+func (o OptIssuesUpdateOKSuggestionsLabelsItemConfidence) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateOKSuggestionsLabelsItemConfidence) Reset() {
+	var v IssuesUpdateOKSuggestionsLabelsItemConfidence
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateOKSuggestionsLabelsItemConfidence) SetTo(v IssuesUpdateOKSuggestionsLabelsItemConfidence) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateOKSuggestionsLabelsItemConfidence) Get() (v IssuesUpdateOKSuggestionsLabelsItemConfidence, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateOKSuggestionsLabelsItemConfidence) Or(d IssuesUpdateOKSuggestionsLabelsItemConfidence) IssuesUpdateOKSuggestionsLabelsItemConfidence {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason returns new OptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason with value set to v.
+func NewOptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason(v IssuesUpdateOKSuggestionsLabelsItemIgnoredReason) OptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason {
+	return OptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason is optional IssuesUpdateOKSuggestionsLabelsItemIgnoredReason.
+type OptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason struct {
+	Value IssuesUpdateOKSuggestionsLabelsItemIgnoredReason
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason was set.
+func (o OptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason) Reset() {
+	var v IssuesUpdateOKSuggestionsLabelsItemIgnoredReason
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason) SetTo(v IssuesUpdateOKSuggestionsLabelsItemIgnoredReason) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason) Get() (v IssuesUpdateOKSuggestionsLabelsItemIgnoredReason, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateOKSuggestionsLabelsItemIgnoredReason) Or(d IssuesUpdateOKSuggestionsLabelsItemIgnoredReason) IssuesUpdateOKSuggestionsLabelsItemIgnoredReason {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateOKSuggestionsStateItemConfidence returns new OptIssuesUpdateOKSuggestionsStateItemConfidence with value set to v.
+func NewOptIssuesUpdateOKSuggestionsStateItemConfidence(v IssuesUpdateOKSuggestionsStateItemConfidence) OptIssuesUpdateOKSuggestionsStateItemConfidence {
+	return OptIssuesUpdateOKSuggestionsStateItemConfidence{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateOKSuggestionsStateItemConfidence is optional IssuesUpdateOKSuggestionsStateItemConfidence.
+type OptIssuesUpdateOKSuggestionsStateItemConfidence struct {
+	Value IssuesUpdateOKSuggestionsStateItemConfidence
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateOKSuggestionsStateItemConfidence was set.
+func (o OptIssuesUpdateOKSuggestionsStateItemConfidence) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateOKSuggestionsStateItemConfidence) Reset() {
+	var v IssuesUpdateOKSuggestionsStateItemConfidence
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateOKSuggestionsStateItemConfidence) SetTo(v IssuesUpdateOKSuggestionsStateItemConfidence) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateOKSuggestionsStateItemConfidence) Get() (v IssuesUpdateOKSuggestionsStateItemConfidence, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateOKSuggestionsStateItemConfidence) Or(d IssuesUpdateOKSuggestionsStateItemConfidence) IssuesUpdateOKSuggestionsStateItemConfidence {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateOKSuggestionsStateItemIgnoredReason returns new OptIssuesUpdateOKSuggestionsStateItemIgnoredReason with value set to v.
+func NewOptIssuesUpdateOKSuggestionsStateItemIgnoredReason(v IssuesUpdateOKSuggestionsStateItemIgnoredReason) OptIssuesUpdateOKSuggestionsStateItemIgnoredReason {
+	return OptIssuesUpdateOKSuggestionsStateItemIgnoredReason{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateOKSuggestionsStateItemIgnoredReason is optional IssuesUpdateOKSuggestionsStateItemIgnoredReason.
+type OptIssuesUpdateOKSuggestionsStateItemIgnoredReason struct {
+	Value IssuesUpdateOKSuggestionsStateItemIgnoredReason
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateOKSuggestionsStateItemIgnoredReason was set.
+func (o OptIssuesUpdateOKSuggestionsStateItemIgnoredReason) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateOKSuggestionsStateItemIgnoredReason) Reset() {
+	var v IssuesUpdateOKSuggestionsStateItemIgnoredReason
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateOKSuggestionsStateItemIgnoredReason) SetTo(v IssuesUpdateOKSuggestionsStateItemIgnoredReason) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateOKSuggestionsStateItemIgnoredReason) Get() (v IssuesUpdateOKSuggestionsStateItemIgnoredReason, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateOKSuggestionsStateItemIgnoredReason) Or(d IssuesUpdateOKSuggestionsStateItemIgnoredReason) IssuesUpdateOKSuggestionsStateItemIgnoredReason {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateOKSuggestionsTypeItemConfidence returns new OptIssuesUpdateOKSuggestionsTypeItemConfidence with value set to v.
+func NewOptIssuesUpdateOKSuggestionsTypeItemConfidence(v IssuesUpdateOKSuggestionsTypeItemConfidence) OptIssuesUpdateOKSuggestionsTypeItemConfidence {
+	return OptIssuesUpdateOKSuggestionsTypeItemConfidence{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateOKSuggestionsTypeItemConfidence is optional IssuesUpdateOKSuggestionsTypeItemConfidence.
+type OptIssuesUpdateOKSuggestionsTypeItemConfidence struct {
+	Value IssuesUpdateOKSuggestionsTypeItemConfidence
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateOKSuggestionsTypeItemConfidence was set.
+func (o OptIssuesUpdateOKSuggestionsTypeItemConfidence) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateOKSuggestionsTypeItemConfidence) Reset() {
+	var v IssuesUpdateOKSuggestionsTypeItemConfidence
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateOKSuggestionsTypeItemConfidence) SetTo(v IssuesUpdateOKSuggestionsTypeItemConfidence) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateOKSuggestionsTypeItemConfidence) Get() (v IssuesUpdateOKSuggestionsTypeItemConfidence, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateOKSuggestionsTypeItemConfidence) Or(d IssuesUpdateOKSuggestionsTypeItemConfidence) IssuesUpdateOKSuggestionsTypeItemConfidence {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateOKSuggestionsTypeItemIgnoredReason returns new OptIssuesUpdateOKSuggestionsTypeItemIgnoredReason with value set to v.
+func NewOptIssuesUpdateOKSuggestionsTypeItemIgnoredReason(v IssuesUpdateOKSuggestionsTypeItemIgnoredReason) OptIssuesUpdateOKSuggestionsTypeItemIgnoredReason {
+	return OptIssuesUpdateOKSuggestionsTypeItemIgnoredReason{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateOKSuggestionsTypeItemIgnoredReason is optional IssuesUpdateOKSuggestionsTypeItemIgnoredReason.
+type OptIssuesUpdateOKSuggestionsTypeItemIgnoredReason struct {
+	Value IssuesUpdateOKSuggestionsTypeItemIgnoredReason
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateOKSuggestionsTypeItemIgnoredReason was set.
+func (o OptIssuesUpdateOKSuggestionsTypeItemIgnoredReason) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateOKSuggestionsTypeItemIgnoredReason) Reset() {
+	var v IssuesUpdateOKSuggestionsTypeItemIgnoredReason
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateOKSuggestionsTypeItemIgnoredReason) SetTo(v IssuesUpdateOKSuggestionsTypeItemIgnoredReason) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateOKSuggestionsTypeItemIgnoredReason) Get() (v IssuesUpdateOKSuggestionsTypeItemIgnoredReason, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateOKSuggestionsTypeItemIgnoredReason) Or(d IssuesUpdateOKSuggestionsTypeItemIgnoredReason) IssuesUpdateOKSuggestionsTypeItemIgnoredReason {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateReq returns new OptIssuesUpdateReq with value set to v.
+func NewOptIssuesUpdateReq(v IssuesUpdateReq) OptIssuesUpdateReq {
+	return OptIssuesUpdateReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateReq is optional IssuesUpdateReq.
+type OptIssuesUpdateReq struct {
+	Value IssuesUpdateReq
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateReq was set.
+func (o OptIssuesUpdateReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateReq) Reset() {
+	var v IssuesUpdateReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateReq) SetTo(v IssuesUpdateReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateReq) Get() (v IssuesUpdateReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateReq) Or(d IssuesUpdateReq) IssuesUpdateReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateReqAssigneesItem1Confidence returns new OptIssuesUpdateReqAssigneesItem1Confidence with value set to v.
+func NewOptIssuesUpdateReqAssigneesItem1Confidence(v IssuesUpdateReqAssigneesItem1Confidence) OptIssuesUpdateReqAssigneesItem1Confidence {
+	return OptIssuesUpdateReqAssigneesItem1Confidence{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateReqAssigneesItem1Confidence is optional IssuesUpdateReqAssigneesItem1Confidence.
+type OptIssuesUpdateReqAssigneesItem1Confidence struct {
+	Value IssuesUpdateReqAssigneesItem1Confidence
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateReqAssigneesItem1Confidence was set.
+func (o OptIssuesUpdateReqAssigneesItem1Confidence) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateReqAssigneesItem1Confidence) Reset() {
+	var v IssuesUpdateReqAssigneesItem1Confidence
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateReqAssigneesItem1Confidence) SetTo(v IssuesUpdateReqAssigneesItem1Confidence) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateReqAssigneesItem1Confidence) Get() (v IssuesUpdateReqAssigneesItem1Confidence, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateReqAssigneesItem1Confidence) Or(d IssuesUpdateReqAssigneesItem1Confidence) IssuesUpdateReqAssigneesItem1Confidence {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateReqIssueFieldValuesItemConfidence returns new OptIssuesUpdateReqIssueFieldValuesItemConfidence with value set to v.
+func NewOptIssuesUpdateReqIssueFieldValuesItemConfidence(v IssuesUpdateReqIssueFieldValuesItemConfidence) OptIssuesUpdateReqIssueFieldValuesItemConfidence {
+	return OptIssuesUpdateReqIssueFieldValuesItemConfidence{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateReqIssueFieldValuesItemConfidence is optional IssuesUpdateReqIssueFieldValuesItemConfidence.
+type OptIssuesUpdateReqIssueFieldValuesItemConfidence struct {
+	Value IssuesUpdateReqIssueFieldValuesItemConfidence
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateReqIssueFieldValuesItemConfidence was set.
+func (o OptIssuesUpdateReqIssueFieldValuesItemConfidence) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateReqIssueFieldValuesItemConfidence) Reset() {
+	var v IssuesUpdateReqIssueFieldValuesItemConfidence
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateReqIssueFieldValuesItemConfidence) SetTo(v IssuesUpdateReqIssueFieldValuesItemConfidence) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateReqIssueFieldValuesItemConfidence) Get() (v IssuesUpdateReqIssueFieldValuesItemConfidence, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateReqIssueFieldValuesItemConfidence) Or(d IssuesUpdateReqIssueFieldValuesItemConfidence) IssuesUpdateReqIssueFieldValuesItemConfidence {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateReqLabelsItem1Confidence returns new OptIssuesUpdateReqLabelsItem1Confidence with value set to v.
+func NewOptIssuesUpdateReqLabelsItem1Confidence(v IssuesUpdateReqLabelsItem1Confidence) OptIssuesUpdateReqLabelsItem1Confidence {
+	return OptIssuesUpdateReqLabelsItem1Confidence{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateReqLabelsItem1Confidence is optional IssuesUpdateReqLabelsItem1Confidence.
+type OptIssuesUpdateReqLabelsItem1Confidence struct {
+	Value IssuesUpdateReqLabelsItem1Confidence
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateReqLabelsItem1Confidence was set.
+func (o OptIssuesUpdateReqLabelsItem1Confidence) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateReqLabelsItem1Confidence) Reset() {
+	var v IssuesUpdateReqLabelsItem1Confidence
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateReqLabelsItem1Confidence) SetTo(v IssuesUpdateReqLabelsItem1Confidence) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateReqLabelsItem1Confidence) Get() (v IssuesUpdateReqLabelsItem1Confidence, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateReqLabelsItem1Confidence) Or(d IssuesUpdateReqLabelsItem1Confidence) IssuesUpdateReqLabelsItem1Confidence {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateReqState returns new OptIssuesUpdateReqState with value set to v.
+func NewOptIssuesUpdateReqState(v IssuesUpdateReqState) OptIssuesUpdateReqState {
+	return OptIssuesUpdateReqState{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateReqState is optional IssuesUpdateReqState.
+type OptIssuesUpdateReqState struct {
+	Value IssuesUpdateReqState
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateReqState was set.
+func (o OptIssuesUpdateReqState) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateReqState) Reset() {
+	var v IssuesUpdateReqState
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateReqState) SetTo(v IssuesUpdateReqState) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateReqState) Get() (v IssuesUpdateReqState, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateReqState) Or(d IssuesUpdateReqState) IssuesUpdateReqState {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateReqType1Confidence returns new OptIssuesUpdateReqType1Confidence with value set to v.
+func NewOptIssuesUpdateReqType1Confidence(v IssuesUpdateReqType1Confidence) OptIssuesUpdateReqType1Confidence {
+	return OptIssuesUpdateReqType1Confidence{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateReqType1Confidence is optional IssuesUpdateReqType1Confidence.
+type OptIssuesUpdateReqType1Confidence struct {
+	Value IssuesUpdateReqType1Confidence
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateReqType1Confidence was set.
+func (o OptIssuesUpdateReqType1Confidence) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateReqType1Confidence) Reset() {
+	var v IssuesUpdateReqType1Confidence
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateReqType1Confidence) SetTo(v IssuesUpdateReqType1Confidence) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateReqType1Confidence) Get() (v IssuesUpdateReqType1Confidence, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateReqType1Confidence) Or(d IssuesUpdateReqType1Confidence) IssuesUpdateReqType1Confidence {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptMinimalRepositoryCustomProperties returns new OptMinimalRepositoryCustomProperties with value set to v.
 func NewOptMinimalRepositoryCustomProperties(v MinimalRepositoryCustomProperties) OptMinimalRepositoryCustomProperties {
 	return OptMinimalRepositoryCustomProperties{
@@ -21746,6 +26166,550 @@ func (o OptNilIssueTypeRequestColor) Get() (v IssueTypeRequestColor, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilIssueTypeRequestColor) Or(d IssueTypeRequestColor) IssueTypeRequestColor {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilIssuesCreateReqMilestone returns new OptNilIssuesCreateReqMilestone with value set to v.
+func NewOptNilIssuesCreateReqMilestone(v IssuesCreateReqMilestone) OptNilIssuesCreateReqMilestone {
+	return OptNilIssuesCreateReqMilestone{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilIssuesCreateReqMilestone is optional nullable IssuesCreateReqMilestone.
+type OptNilIssuesCreateReqMilestone struct {
+	Value IssuesCreateReqMilestone
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilIssuesCreateReqMilestone was set.
+func (o OptNilIssuesCreateReqMilestone) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilIssuesCreateReqMilestone) Reset() {
+	var v IssuesCreateReqMilestone
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilIssuesCreateReqMilestone) SetTo(v IssuesCreateReqMilestone) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilIssuesCreateReqMilestone) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilIssuesCreateReqMilestone) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v IssuesCreateReqMilestone
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilIssuesCreateReqMilestone) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilIssuesCreateReqMilestone) Get() (v IssuesCreateReqMilestone, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilIssuesCreateReqMilestone) Or(d IssuesCreateReqMilestone) IssuesCreateReqMilestone {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilIssuesLockReq returns new OptNilIssuesLockReq with value set to v.
+func NewOptNilIssuesLockReq(v IssuesLockReq) OptNilIssuesLockReq {
+	return OptNilIssuesLockReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilIssuesLockReq is optional nullable IssuesLockReq.
+type OptNilIssuesLockReq struct {
+	Value IssuesLockReq
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilIssuesLockReq was set.
+func (o OptNilIssuesLockReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilIssuesLockReq) Reset() {
+	var v IssuesLockReq
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilIssuesLockReq) SetTo(v IssuesLockReq) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilIssuesLockReq) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilIssuesLockReq) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v IssuesLockReq
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilIssuesLockReq) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilIssuesLockReq) Get() (v IssuesLockReq, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilIssuesLockReq) Or(d IssuesLockReq) IssuesLockReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilIssuesUpdateOKStateReason returns new OptNilIssuesUpdateOKStateReason with value set to v.
+func NewOptNilIssuesUpdateOKStateReason(v IssuesUpdateOKStateReason) OptNilIssuesUpdateOKStateReason {
+	return OptNilIssuesUpdateOKStateReason{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilIssuesUpdateOKStateReason is optional nullable IssuesUpdateOKStateReason.
+type OptNilIssuesUpdateOKStateReason struct {
+	Value IssuesUpdateOKStateReason
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilIssuesUpdateOKStateReason was set.
+func (o OptNilIssuesUpdateOKStateReason) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilIssuesUpdateOKStateReason) Reset() {
+	var v IssuesUpdateOKStateReason
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilIssuesUpdateOKStateReason) SetTo(v IssuesUpdateOKStateReason) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilIssuesUpdateOKStateReason) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilIssuesUpdateOKStateReason) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v IssuesUpdateOKStateReason
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilIssuesUpdateOKStateReason) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilIssuesUpdateOKStateReason) Get() (v IssuesUpdateOKStateReason, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilIssuesUpdateOKStateReason) Or(d IssuesUpdateOKStateReason) IssuesUpdateOKStateReason {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilIssuesUpdateOKStatus returns new OptNilIssuesUpdateOKStatus with value set to v.
+func NewOptNilIssuesUpdateOKStatus(v IssuesUpdateOKStatus) OptNilIssuesUpdateOKStatus {
+	return OptNilIssuesUpdateOKStatus{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilIssuesUpdateOKStatus is optional nullable IssuesUpdateOKStatus.
+type OptNilIssuesUpdateOKStatus struct {
+	Value IssuesUpdateOKStatus
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilIssuesUpdateOKStatus was set.
+func (o OptNilIssuesUpdateOKStatus) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilIssuesUpdateOKStatus) Reset() {
+	var v IssuesUpdateOKStatus
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilIssuesUpdateOKStatus) SetTo(v IssuesUpdateOKStatus) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilIssuesUpdateOKStatus) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilIssuesUpdateOKStatus) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v IssuesUpdateOKStatus
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilIssuesUpdateOKStatus) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilIssuesUpdateOKStatus) Get() (v IssuesUpdateOKStatus, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilIssuesUpdateOKStatus) Or(d IssuesUpdateOKStatus) IssuesUpdateOKStatus {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilIssuesUpdateReqMilestone returns new OptNilIssuesUpdateReqMilestone with value set to v.
+func NewOptNilIssuesUpdateReqMilestone(v IssuesUpdateReqMilestone) OptNilIssuesUpdateReqMilestone {
+	return OptNilIssuesUpdateReqMilestone{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilIssuesUpdateReqMilestone is optional nullable IssuesUpdateReqMilestone.
+type OptNilIssuesUpdateReqMilestone struct {
+	Value IssuesUpdateReqMilestone
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilIssuesUpdateReqMilestone was set.
+func (o OptNilIssuesUpdateReqMilestone) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilIssuesUpdateReqMilestone) Reset() {
+	var v IssuesUpdateReqMilestone
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilIssuesUpdateReqMilestone) SetTo(v IssuesUpdateReqMilestone) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilIssuesUpdateReqMilestone) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilIssuesUpdateReqMilestone) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v IssuesUpdateReqMilestone
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilIssuesUpdateReqMilestone) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilIssuesUpdateReqMilestone) Get() (v IssuesUpdateReqMilestone, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilIssuesUpdateReqMilestone) Or(d IssuesUpdateReqMilestone) IssuesUpdateReqMilestone {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilIssuesUpdateReqStateReason returns new OptNilIssuesUpdateReqStateReason with value set to v.
+func NewOptNilIssuesUpdateReqStateReason(v IssuesUpdateReqStateReason) OptNilIssuesUpdateReqStateReason {
+	return OptNilIssuesUpdateReqStateReason{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilIssuesUpdateReqStateReason is optional nullable IssuesUpdateReqStateReason.
+type OptNilIssuesUpdateReqStateReason struct {
+	Value IssuesUpdateReqStateReason
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilIssuesUpdateReqStateReason was set.
+func (o OptNilIssuesUpdateReqStateReason) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilIssuesUpdateReqStateReason) Reset() {
+	var v IssuesUpdateReqStateReason
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilIssuesUpdateReqStateReason) SetTo(v IssuesUpdateReqStateReason) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilIssuesUpdateReqStateReason) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilIssuesUpdateReqStateReason) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v IssuesUpdateReqStateReason
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilIssuesUpdateReqStateReason) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilIssuesUpdateReqStateReason) Get() (v IssuesUpdateReqStateReason, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilIssuesUpdateReqStateReason) Or(d IssuesUpdateReqStateReason) IssuesUpdateReqStateReason {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilIssuesUpdateReqTitle returns new OptNilIssuesUpdateReqTitle with value set to v.
+func NewOptNilIssuesUpdateReqTitle(v IssuesUpdateReqTitle) OptNilIssuesUpdateReqTitle {
+	return OptNilIssuesUpdateReqTitle{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilIssuesUpdateReqTitle is optional nullable IssuesUpdateReqTitle.
+type OptNilIssuesUpdateReqTitle struct {
+	Value IssuesUpdateReqTitle
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilIssuesUpdateReqTitle was set.
+func (o OptNilIssuesUpdateReqTitle) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilIssuesUpdateReqTitle) Reset() {
+	var v IssuesUpdateReqTitle
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilIssuesUpdateReqTitle) SetTo(v IssuesUpdateReqTitle) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilIssuesUpdateReqTitle) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilIssuesUpdateReqTitle) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v IssuesUpdateReqTitle
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilIssuesUpdateReqTitle) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilIssuesUpdateReqTitle) Get() (v IssuesUpdateReqTitle, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilIssuesUpdateReqTitle) Or(d IssuesUpdateReqTitle) IssuesUpdateReqTitle {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilIssuesUpdateReqType returns new OptNilIssuesUpdateReqType with value set to v.
+func NewOptNilIssuesUpdateReqType(v IssuesUpdateReqType) OptNilIssuesUpdateReqType {
+	return OptNilIssuesUpdateReqType{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilIssuesUpdateReqType is optional nullable IssuesUpdateReqType.
+type OptNilIssuesUpdateReqType struct {
+	Value IssuesUpdateReqType
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilIssuesUpdateReqType was set.
+func (o OptNilIssuesUpdateReqType) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilIssuesUpdateReqType) Reset() {
+	var v IssuesUpdateReqType
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilIssuesUpdateReqType) SetTo(v IssuesUpdateReqType) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilIssuesUpdateReqType) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilIssuesUpdateReqType) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v IssuesUpdateReqType
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilIssuesUpdateReqType) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilIssuesUpdateReqType) Get() (v IssuesUpdateReqType, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilIssuesUpdateReqType) Or(d IssuesUpdateReqType) IssuesUpdateReqType {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -39454,6 +44418,7 @@ func (s *ScimError) SetSchemas(val []string) {
 	s.Schemas = val
 }
 
+func (*ScimError) issuesCreateRes()                    {}
 func (*ScimError) reposCreateForAuthenticatedUserRes() {}
 func (*ScimError) reposListForksRes()                  {}
 
@@ -39911,6 +44876,8 @@ func (s *ServiceUnavailable) SetDocumentationURL(val OptString) {
 	s.DocumentationURL = val
 }
 
+func (*ServiceUnavailable) issuesCreateRes()   {}
+func (*ServiceUnavailable) issuesUpdateRes()   {}
 func (*ServiceUnavailable) pullsGetRes()       {}
 func (*ServiceUnavailable) pullsListFilesRes() {}
 func (*ServiceUnavailable) searchReposRes()    {}
@@ -44037,8 +49004,11 @@ func (s *ValidationError) SetErrors(val []ValidationErrorErrorsItem) {
 func (*ValidationError) activityGetStargazerHistoryForRepoRes()                 {}
 func (*ValidationError) activityListStargazersForRepoRes()                      {}
 func (*ValidationError) appsCreateInstallationAccessTokenRes()                  {}
+func (*ValidationError) issuesCreateRes()                                       {}
 func (*ValidationError) issuesListCommentsForRepoRes()                          {}
 func (*ValidationError) issuesListForRepoRes()                                  {}
+func (*ValidationError) issuesLockRes()                                         {}
+func (*ValidationError) issuesUpdateRes()                                       {}
 func (*ValidationError) orgsBlockUserRes()                                      {}
 func (*ValidationError) orgsCancelInvitationRes()                               {}
 func (*ValidationError) orgsCreateInvitationRes()                               {}

@@ -145,9 +145,14 @@ func versionErrorText(requested string, now time.Time, retired bool) string {
 // description adds a 451); declining, whose description didn't change, is
 // believed not to. Creating a team sends them (captured: graphql-shape 002);
 // its delete doesn't (070), and the rest of the team writes are believed not
-// to, as no other capture of them exists.
+// to, as no other capture of them exists. Creating and updating an issue
+// send them (captured: issues-rest, 2022-11-28's 201, 200, 403, 404 and
+// 422); locking and unlocking don't (card 091).
 func deprecatedOps() map[string]bool {
-	return map[string]bool{opCreateInOrg: true, opCreateForUser: true, opAcceptRepoInvitation: true, opTeamsCreate: true}
+	return map[string]bool{
+		opCreateInOrg: true, opCreateForUser: true, opAcceptRepoInvitation: true, opTeamsCreate: true,
+		opIssuesCreate: true, opIssuesUpdate: true,
+	}
 }
 
 // The operations deprecatedOps names.

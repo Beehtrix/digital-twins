@@ -86,6 +86,9 @@ type problem struct {
 	invalid    []invalidField
 	fields     []fieldError
 	unresolved []unresolvedNode
+	// entries are an issue write's errors, each in GitHub's own key order
+	// (service_issue_write.go).
+	entries []*obj
 	// edge says GitHub's edge answers it, not the API (internal/github/edge).
 	edge bool
 }
@@ -206,6 +209,8 @@ func (p *problem) write(w http.ResponseWriter, x *exchange) {
 		body.Errors = p.fields
 	case len(p.unresolved) > 0:
 		body.Errors = p.unresolved
+	case len(p.entries) > 0:
+		body.Errors = p.entries
 	}
 	if p.status == http.StatusNotImplemented {
 		// The twin's own: say which operation, as the route table's does.

@@ -556,3 +556,15 @@ func (p InvitationLimitsSet) apply(d *Domain, _ eventlog.Event) {
 		d.inviteLifetime = &l
 	}
 }
+
+// IsActiveMember reports whether the user is an active member (owners
+// included) of the organisation; false for a user's login or a pending
+// invitee. The issue domain asks it for who can be assigned (card 091).
+func (d *Domain) IsActiveMember(orgLogin, login string) bool {
+	o := d.orgs[fold(orgLogin)]
+	if o == nil {
+		return false
+	}
+	m := o.members[fold(login)]
+	return m != nil && !m.pending
+}

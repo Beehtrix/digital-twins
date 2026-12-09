@@ -257,6 +257,34 @@ type Handler interface {
 	//
 	// DELETE /installation/token
 	AppsRevokeInstallationAccessToken(ctx context.Context) error
+	// IssuesCreate implements issues/create operation.
+	//
+	// Any user with pull access to a repository can create an issue. If
+	// [issues are disabled in the repository], the API returns a `410 Gone` status.
+	//
+	// This endpoint triggers [notifications]. Creating content too quickly using this endpoint may result
+	// in secondary rate limiting. For more information, see "[Rate limits for the API]" and
+	// "[Best practices for using the REST API]."
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [issues are disabled in the repository]: https://docs.github.com/articles/disabling-issues/
+	// [notifications]: https://docs.github.com/github/managing-subscriptions-and-notifications-on-github/about-notifications
+	// [Rate limits for the API]: https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api#about-secondary-rate-limits
+	// [Best practices for using the REST API]: https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// POST /repos/{owner}/{repo}/issues
+	IssuesCreate(ctx context.Context, req *IssuesCreateReq, params IssuesCreateParams) (IssuesCreateRes, error)
 	// IssuesGet implements issues/get operation.
 	//
 	// The API returns a [301 Moved Permanently status] if the issue was [transferred] to another
@@ -392,6 +420,42 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/labels
 	IssuesListLabelsForRepo(ctx context.Context, params IssuesListLabelsForRepoParams) (IssuesListLabelsForRepoRes, error)
+	// IssuesLock implements issues/lock operation.
+	//
+	// Users with push access can lock an issue or pull request's conversation.
+	//
+	// Note that, if you choose not to pass any parameters, you'll need to set `Content-Length` to zero
+	// when calling out to this endpoint. For more information, see "[HTTP method].".
+	//
+	// [HTTP method]: https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method
+	//
+	// PUT /repos/{owner}/{repo}/issues/{issue_number}/lock
+	IssuesLock(ctx context.Context, req OptNilIssuesLockReq, params IssuesLockParams) (IssuesLockRes, error)
+	// IssuesUnlock implements issues/unlock operation.
+	//
+	// Users with push access can unlock an issue's conversation.
+	//
+	// DELETE /repos/{owner}/{repo}/issues/{issue_number}/lock
+	IssuesUnlock(ctx context.Context, params IssuesUnlockParams) (IssuesUnlockRes, error)
+	// IssuesUpdate implements issues/update operation.
+	//
+	// Issue owners and users with push access or Triage role can edit an issue.
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// PATCH /repos/{owner}/{repo}/issues/{issue_number}
+	IssuesUpdate(ctx context.Context, req OptIssuesUpdateReq, params IssuesUpdateParams) (IssuesUpdateRes, error)
 	// MetaGet implements meta/get operation.
 	//
 	// Returns meta information about GitHub, including a list of GitHub's IP addresses. For more

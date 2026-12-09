@@ -30,19 +30,21 @@ Events are in `internal/eventlog/prdomain/events_issue.go`; a later card adds it
 
 | Event | Actor needs | Effect |
 | --- | --- | --- |
-| `issue_opened` (title, body; labels, assignees, milestone) | Read on the repository. Labels, assignees and a milestone need triage (captured: GitHub drops them for anyone else, so a handler leaves them out of the event) | A plain issue with the next number, `open`, created and updated at the event's time. The labels go on in the order given |
+| `issue_opened` (title, body; labels, assignees, milestone, type) | Read on the repository. Labels, assignees, a milestone and a type need triage (captured: GitHub drops them for anyone else, so a handler leaves them out of the event); each assignee must be assignable, and the type one of the owner's enabled types | A plain issue with the next number, `open`, created and updated at the event's time. The labels go on in the order given |
 | `issue_edited` (title, body) | The author, or write (captured: charlie retitled its own and was refused another's, 403 "Must have admin rights to Repository."; write believed) | The fields set. A plain issue only: a pull request's is `pr_edited` |
 | `issue_closed` (reason: `completed` by default, `not_planned`, `duplicate`; `duplicate_of`) | The author, or triage (captured for the author; triage believed) | `closed`, `state_reason`, `closed_at`, `closed_by`. A plain issue only: a pull request's is `pr_closed` |
 | `issue_reopened` | The author, or triage | `open`, `state_reason` `reopened`, `closed_at` and `closed_by` cleared (captured) |
+| `issue_reason_changed` (reason, `duplicate_of`; card 091) | As `issue_closed` | A closed plain issue's `state_reason` (and `duplicate_of`), closed again with another reason. `closed_at` and `closed_by` stay (captured: `issues-rest` 063) |
+| `issue_type_changed` (type, `""` to clear; card 091) | Triage | A plain issue's type, by the name of one of the repository owner's enabled types (captured: `issues-rest` 259 and 263). Deleting the type clears it from its issues (`prproj`'s `issue_types_cleared` system) |
 | `issue_labeled`, `issue_unlabeled` (label) | Triage | The labels. On a plain issue or a pull request |
 | `issue_milestoned`, `issue_demilestoned` (milestone) | Triage | The milestone |
-| `issue_assigned`, `issue_unassigned` (user) | Triage; the assignee must be assignable | The assignees |
+| `issue_assigned`, `issue_unassigned` (user) | Triage; the assignee must be assignable: a user who can read the repository and has triage on it or is an active member of its organisation (`checkAssignable`; captured: charlie, outside the organisation, refused on bravo's repository, and admin refused, `issues-rest` 015 and 040, the latter unexplained) | The assignees |
 | `issue_locked`, `issue_unlocked` (reason) | Write | `locked`, `active_lock_reason`. A locked issue takes comments only from write (captured: charlie's comment refused, bravo's accepted) |
 | `issue_comment_*`, `reaction_*` (subject `issue`, `issue_comment`, or a pull request's review subjects) | As before ([pull request events](pull-request-events.md#event-types)) | On a plain issue or a pull request |
 
 The facet events were `pr_labeled` and so on before card 089, and a reaction's subject `pull_request` is now `issue`. Events are fixtures, so the seeds were regenerated; payload decoding refuses unknown fields and event types, so a missed rename fails loudly.
 
-**Not modelled yet.** Changing a closed issue's reason (captured: it bumps `updated_at` but not `closed_at`, `issues-rest` 063; card 091), issue types (cards 090 to 092), transfer and delete (card 092), the issue's events and timeline (cards 099 and 100), sub-issues, dependencies, pinned comments and issue fields. `has_issues` off doesn't refuse `issue_opened` yet (open question).
+**Not modelled yet.** Transfer and delete (card 092), the issue's events and timeline (cards 099 and 100), sub-issues, dependencies, pinned comments and issue fields. `has_issues` off doesn't refuse `issue_opened` yet (open question).
 
 ## Identifiers
 
@@ -66,6 +68,8 @@ An issue is visible exactly when its repository is: every read joins `issues` to
 | `issue_edited` | Yes, at once | **Captured** (`issues-rest` 031 to 045) |
 | `issue_closed` | Yes, at once | **Captured** (`issues-rest` 054) |
 | `issue_reopened` | Yes, at once | **Captured** (`issues-rest` 065) |
+| `issue_reason_changed` | Yes, at once; `closed_at` doesn't move | **Captured** (`issues-rest` 063) |
+| `issue_type_changed` | Yes, at once, set or cleared | **Captured** (`issues-rest` 259, 263) |
 | The facet events, comments, reactions, a label renamed or deleted | As on a pull request ([updatedAt](domain-pull-requests.md#updatedat)) | Captured on pull requests, believed on plain issues |
 
 ## REST
@@ -80,12 +84,23 @@ The REST reads that served pull requests as issues serve plain issues too (card 
 | `sub_issues_summary` | `{total: 0, completed: 0, percent_completed: 0}` (`subIssuesSummary`) | Constant: no sub-issues |
 | `issue_dependencies_summary` | All four counts 0 (`issueDependenciesSummary`) | Constant: no dependencies |
 | `status` | The organisation's default planning status: closed follows the reason (Done 5, Not planned 6, Duplicate 7); open is Todo (3) with an assignee and Backlog (2) without (`issueStatus`) | Derived. Every capture fits it, but which change moves an open issue between Backlog and Todo is believed |
-| `type` | null (`issueType`) | Constant until cards 091 and 092 give issues a type |
+| `type` | The issue's type as `orgs/list-issue-types` serves it, null for none and on a pull request | Modelled (card 091) |
 | `pinned_comment` | null (`pinnedComment`) | Constant: nothing pins a comment |
 | `issue_field_values` | `[]` (`issueFieldValues`) | Constant: no issue fields |
 | `performed_via_github_app` | null; an issue an App's bot opened is not implemented, as an App's comment is | Constant |
 
 `open_issues` and `open_issues_count` count open plain issues and pull requests, and a milestone's `open_issues` and `closed_issues` count both kinds (`open_issues` observed to count pull requests on `cli/cli`; plain issues believed, from GitHub's docs).
+
+### Writes (card 091)
+
+`issues/create`, `issues/update`, `issues/lock` and `issues/unlock` are served in both versions (`service_issue_write.go`):
+
+- **One PATCH, several events.** GitHub's one `PATCH /repos/{owner}/{repo}/issues/{n}` can edit, retype, milestone, label, assign and close at once. The twin keeps those as their own causes and appends them in one atomic batch (`twin.Writer.AppendAll`, `rest.commandAll`): all at the same second, refused as a whole, in the order edit, type, milestone, labels (off, made, on), assignees (off, on), state. A field at its current value causes nothing, so restating the issue appends nothing and bumps nothing (captured: `issues-rest` 036 and 049). Labels the body names that the repository lacks are created with it, grey (`ededed`) and without a description; a create's are kept when its assignees refuse it (captured: 015, its new label in the list at 162). A pull request's issue gets `pr_edited`, `pr_closed` and `pr_reopened`; giving one a type is not implemented.
+- **Who.** Anyone who can read the repository opens an issue, its facets kept only for triage; the author or write edits; the author or triage closes and reopens; write locks. A viewer who can see the issue but may not change it gets 403 "Must have admin rights to Repository." (captured: charlie, 047 and 088); anonymous 401; one who can't see it 404.
+- **Bodies.** GitHub answers some bodies before its schema does (`issueBodyRule`): a `state` that is neither `open` nor `closed` is ignored (049); a `state_reason` outside its enum is 422 "Please specify a valid state reason." (072); a `lock_reason` outside its enum, or a title neither a string nor a number, is GitHub's schema error (079, 026). `state_reason` without `state` changes nothing. A 422's `errors` keep GitHub's key order: a create's blank title `{message, value, resource, field, code}`, an update's empty title `missing_field`, a milestone the repository lacks `{value, resource, field, code}`, an unassignable assignee a create's message naming them and an update's first login as the value.
+- **Locks.** Locking a locked issue answers 204 and keeps the first reason (captured: 080); unlocking an unlocked one 204 (084).
+- **Not implemented** (501): `status`, `issue_field_values`, `parent_issue_id`, `duplicate_issue_id`, a suggested type, label or assignee, `title: null`, `assignee` in 2026-03-10 (it is gone from that version), and every write by an App's installation token (`botWrites`: prdomain has no bot actors, and an App's issue carries `performed_via_github_app`).
+- **Believed.** `has_issues: false` answers a plain issue's write 410 "Issues are disabled for this repo" and an archived repository 403 (`issueWritable`); the X-Accepted-GitHub-Permissions lines.
 
 ## REST against GraphQL
 
@@ -93,7 +108,8 @@ GraphQL serves no plain issue yet (`Repository.issue`, `Issue` and its connectio
 
 ## Open questions
 
-- Does `has_issues: false` refuse opening an issue, and hide the existing ones from REST's reads? Believed yes; not captured.
+- Does `has_issues: false` refuse opening an issue, and hide the existing ones from REST's reads? Believed yes; not captured. REST's writes answer 410 (card 091); the domain doesn't refuse, so card 092's mutations need their own answer.
+- Why did GitHub refuse bravo (write) closing admin's issues (`issues-rest` 062 and 402, 404) and assigning admin (040, 422)? Unexplained; the twin allows both (declarations_091_issues.go).
 - What moves an open issue's `status` between Backlog and Todo: the first assignment, or any assignee at read time?
 - Does a triager closing someone else's issue, or an App's token with `issues=write`, get the same answers as a writer?
 

@@ -56,6 +56,9 @@ type IssueOpened struct {
 	Labels    []string `json:"labels,omitempty"`
 	Assignees []string `json:"assignees,omitempty"`
 	Milestone int      `json:"milestone,omitempty"`
+	// Type is the name of one of the repository owner's enabled issue types
+	// (card 091), "" for none. Like the other facets it needs triage.
+	Type string `json:"type,omitempty"`
 }
 
 // EventType implements eventlog.Payload.
@@ -69,8 +72,8 @@ func (p IssueOpened) check(d *Domain, ev eventlog.Event) error {
 	if p.Title == "" {
 		return fmt.Errorf("%w: an issue needs a title", eventlog.ErrInvalid)
 	}
-	if (len(p.Labels) > 0 || len(p.Assignees) > 0 || p.Milestone != 0) && !a.perm.AtLeast(orgdomain.Triage) {
-		return fmt.Errorf("%w: %q doesn't have triage, so can't set labels, assignees or a milestone", eventlog.ErrNotAllowed, ev.Actor)
+	if (len(p.Labels) > 0 || len(p.Assignees) > 0 || p.Milestone != 0 || p.Type != "") && !a.perm.AtLeast(orgdomain.Triage) {
+		return fmt.Errorf("%w: %q doesn't have triage, so can't set labels, assignees, a milestone or a type", eventlog.ErrNotAllowed, ev.Actor)
 	}
 	seen := map[string]bool{}
 	for _, l := range p.Labels {
@@ -84,7 +87,7 @@ func (p IssueOpened) check(d *Domain, ev eventlog.Event) error {
 	}
 	people := map[string]bool{}
 	for _, u := range p.Assignees {
-		if err := d.checkPerson(u, p.Repo); err != nil {
+		if err := d.checkAssignable(u, p.Repo); err != nil {
 			return err
 		}
 		if people[fold(u)] {
@@ -94,6 +97,11 @@ func (p IssueOpened) check(d *Domain, ev eventlog.Event) error {
 	}
 	if p.Milestone != 0 && a.rs.milestones[p.Milestone] == nil {
 		return fmt.Errorf("%w: milestone %d in %s", eventlog.ErrReference, p.Milestone, p.Repo)
+	}
+	if p.Type != "" {
+		if _, err := d.issueType(p.Repo, p.Type); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -108,6 +116,9 @@ func (p IssueOpened) apply(d *Domain, ev eventlog.Event) {
 		is.assignees[fold(u)] = true
 	}
 	is.milestone = p.Milestone
+	if t, err := d.issueType(p.Repo, p.Type); err == nil {
+		is.typeID = t.ID
+	}
 	rs.issues[rs.nextNumber] = is
 	rs.nextNumber++
 }
@@ -160,8 +171,8 @@ func (p IssueEdited) apply(d *Domain, _ eventlog.Event) {
 // IssueClosed is the author, or someone with triage, closing an open plain
 // issue, with a reason (completed when none is given, captured) and, for a
 // duplicate, the issue it duplicates (another of the repository's numbers:
-// believed). Changing the reason of a closed issue (captured: issues-rest
-// 063) is not modelled yet (card 091).
+// believed). Changing the reason of a closed issue is issue_reason_changed
+// (card 091).
 type IssueClosed struct {
 	Repo        string      `json:"repo"`
 	Number      int         `json:"number"`
@@ -198,19 +209,12 @@ func (p IssueClosed) check(d *Domain, ev eventlog.Event) error {
 	if !p.ReasonOrDefault().closes() {
 		return fmt.Errorf("%w: close reason %q (want completed, not_planned or duplicate)", eventlog.ErrInvalid, p.Reason)
 	}
-	switch {
-	case p.DuplicateOf != 0 && p.ReasonOrDefault() != Duplicate:
-		return fmt.Errorf("%w: duplicate_of is for a duplicate", eventlog.ErrInvalid)
-	case p.DuplicateOf == p.Number:
-		return fmt.Errorf("%w: #%d can't duplicate itself", eventlog.ErrInvalid, p.Number)
-	case p.DuplicateOf != 0 && a.rs.issues[p.DuplicateOf] == nil:
-		return fmt.Errorf("%w: issue #%d in %s", eventlog.ErrReference, p.DuplicateOf, p.Repo)
-	}
-	return nil
+	return checkDuplicate(a, p.Number, p.ReasonOrDefault(), p.DuplicateOf, p.Repo)
 }
 
 func (p IssueClosed) apply(d *Domain, _ eventlog.Event) {
-	d.state(p.Repo).issues[p.Number].state = Closed
+	is := d.state(p.Repo).issues[p.Number]
+	is.state, is.reason, is.duplicateOf = Closed, p.ReasonOrDefault(), p.DuplicateOf
 }
 
 // IssueReopened is the author, or someone with triage, reopening a closed
@@ -243,7 +247,8 @@ func (p IssueReopened) check(d *Domain, ev eventlog.Event) error {
 }
 
 func (p IssueReopened) apply(d *Domain, _ eventlog.Event) {
-	d.state(p.Repo).issues[p.Number].state = Open
+	is := d.state(p.Repo).issues[p.Number]
+	is.state, is.reason, is.duplicateOf = Open, Reopened, 0
 }
 
 // IssueLabeled is someone with triage adding a label to an issue or a pull
@@ -371,7 +376,7 @@ func (p IssueAssigned) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
-	if err := d.checkPerson(p.User, p.Repo); err != nil {
+	if err := d.checkAssignable(p.User, p.Repo); err != nil {
 		return err
 	}
 	if is.assignees[fold(p.User)] {

@@ -57,6 +57,10 @@ type AppsListReposAccessibleToInstallationRes interface {
 	appsListReposAccessibleToInstallationRes()
 }
 
+type IssuesCreateRes interface {
+	issuesCreateRes()
+}
+
 type IssuesGetCommentRes interface {
 	issuesGetCommentRes()
 }
@@ -83,6 +87,18 @@ type IssuesListForRepoRes interface {
 
 type IssuesListLabelsForRepoRes interface {
 	issuesListLabelsForRepoRes()
+}
+
+type IssuesLockRes interface {
+	issuesLockRes()
+}
+
+type IssuesUnlockRes interface {
+	issuesUnlockRes()
+}
+
+type IssuesUpdateRes interface {
+	issuesUpdateRes()
 }
 
 type MetaGetAllVersionsRes interface {

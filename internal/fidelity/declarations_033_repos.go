@@ -18,6 +18,8 @@ func repoLifecycleDeclarations() []Declared {
 	)
 	return []Declared{
 		{Cause: causeLabelBumpLag, Reason: labelLag, Scenario: scPRBumps, Steps: []int{67}, Where: "body.data.repository.pullRequest.updatedAt", Kind: DivOrder},
-		{Cause: causeMilestoneBump, Reason: milestone, Scenario: scPRBumps, Steps: []int{70}, Where: "body.milestone.updated_at", Kind: DivOrder},
+		// Step 69, the milestoning itself, since card 091 replays it (the
+		// reads after repeat it).
+		{Cause: causeMilestoneBump, Reason: milestone, Scenario: scPRBumps, Steps: []int{69}, Where: "body.milestone.updated_at", Kind: DivOrder},
 	}
 }

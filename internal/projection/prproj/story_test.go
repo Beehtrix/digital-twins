@@ -69,7 +69,8 @@ func tellStory(step time.Duration) *story.World {
 // plainIssues are two issues that are not pull requests, numbered after the
 // pull requests before them: alice's, labelled and assigned as it opens,
 // commented on, edited, closed and reopened; and erin's (who can only read),
-// which she closes as not planned.
+// which she closes as not planned and then as completed; alice gives hers
+// two types in turn and then none (card 091).
 func plainIssues(api *story.RepoRef) {
 	bug := api.OpenIssue("alice", "It crashes").Body("On start.").WithLabels("defect").WithAssignees("bob")
 	bug.Number()
@@ -77,9 +78,11 @@ func plainIssues(api *story.RepoRef) {
 	bug.By("bob").React(prdomain.Eyes)
 	bug.By("alice").Edit(new("It crashes on start"), nil).Label("feature").Close("")
 	bug.By("alice").Reopen()
+	bug.By("alice").Type("Bug").Type("Feature").Type("")
 	idea := api.OpenIssue("erin", "An idea")
 	idea.Number()
 	idea.By("erin").Close(prdomain.NotPlanned)
+	idea.By("erin").ChangeReason(prdomain.Completed)
 }
 
 // firstPull is PR 1: bob's feature, reviewed, replied to, resolved, outdated by

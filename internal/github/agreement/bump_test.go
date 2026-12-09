@@ -352,6 +352,13 @@ func pullCases() []bumpCase {
 		{name: "issue edited", typ: "issue_edited", event: fixed(`{"actor":"dana","type":"issue_edited","payload":{"repo":"acme/api","number":17,"body":"Why?"}}`), want: subjects("issue acme/api#17")},
 		{name: "issue closed", typ: "issue_closed", event: fixed(`{"actor":"dana","type":"issue_closed","payload":{"repo":"acme/api","number":17,"reason":"not_planned"}}`), want: subjects("issue acme/api#17")},
 		{name: "issue reopened", typ: "issue_reopened", event: fixed(`{"actor":"alice","type":"issue_reopened","payload":{"repo":"acme/api","number":17}}`), want: subjects("issue acme/api#17")},
+
+		// Card 091: a closed issue's new reason and its type, set and
+		// cleared, bump it (captured: issues-rest 063, 259 and 263).
+		{name: "issue closed again", typ: "issue_closed", event: fixed(`{"actor":"dana","type":"issue_closed","payload":{"repo":"acme/api","number":17}}`), want: subjects("issue acme/api#17")},
+		{name: "issue reason changed", typ: "issue_reason_changed", event: fixed(`{"actor":"dana","type":"issue_reason_changed","payload":{"repo":"acme/api","number":17,"reason":"not_planned"}}`), want: subjects("issue acme/api#17")},
+		{name: "issue type set", typ: "issue_type_changed", event: fixed(`{"actor":"alice","type":"issue_type_changed","payload":{"repo":"acme/api","number":17,"type":"Bug"}}`), want: subjects("issue acme/api#17")},
+		{name: "issue type cleared", typ: "issue_type_changed", event: fixed(`{"actor":"alice","type":"issue_type_changed","payload":{"repo":"acme/api","number":17}}`), want: subjects("issue acme/api#17")},
 	}
 }
 

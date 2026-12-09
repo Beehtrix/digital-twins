@@ -3,6 +3,7 @@ package rest
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -320,6 +321,20 @@ func fromIssueCursor(s string, sort prproj.PullSort) (string, error) {
 // sub_issues_summary, issue_dependencies_summary, status and pinned_comment
 // instead (captured 2026-12-03, issues-rest; GitHub sends none of the four
 // for a pull request).
+// typeOfIssue is an issue's type object, null for none (and a pull
+// request's): keyed off the issue's repository, read through the viewer's.
+func (s *service) typeOfIssue(ctx context.Context, is prproj.Issue) (any, error) {
+	if is.TypeID == 0 {
+		return json.RawMessage("null"), nil
+	}
+	t, err := s.reader.IssueTypeByID(ctx, is.Repository.Owner.ID, is.TypeID)
+	if err != nil {
+		return nil, fmt.Errorf("issue type: %w", err)
+	}
+	ot := issueTypeObj(t)
+	return &ot, nil
+}
+
 func (s *service) issueObj(ctx context.Context, x *exchange, v auth.Viewer, is prproj.Issue) (*obj, error) {
 	api, web := x.issueAPI(is.IssueRef), webOfIssue(is.IssueRef)
 	if is.Pull == nil && is.Author.Kind == orgproj.KindBot {
@@ -334,6 +349,10 @@ func (s *service) issueObj(ctx context.Context, x *exchange, v auth.Viewer, is p
 		return nil, err
 	}
 	reactions, err := s.reactions(ctx, v, is.ID, prdomain.OnIssue, 0, api)
+	if err != nil {
+		return nil, err
+	}
+	issueType, err := s.typeOfIssue(ctx, is)
 	if err != nil {
 		return nil, err
 	}
@@ -362,7 +381,7 @@ func (s *service) issueObj(ctx context.Context, x *exchange, v auth.Viewer, is p
 		set("active_lock_reason", optString(is.LockReason)).set("comments", is.Comments).
 		set("closed_at", optTimestamp(is.ClosedAt)).set("created_at", timestamp(is.CreatedAt)).
 		set("updated_at", timestamp(is.UpdatedAt)).set("closed_by", closedBy).
-		set("timeline_url", api+"/timeline").set("type", issueType(is)).
+		set("timeline_url", api+"/timeline").set("type", issueType).
 		set("performed_via_github_app", issuePerformedViaApp(is)).
 		set("author_association", string(is.AuthorAssociation)).set("reactions", reactions).
 		set("issue_field_values", issueFieldValues(is))

@@ -55,6 +55,10 @@ func issueTables() []string {
 		locked INTEGER NOT NULL DEFAULT 0,
 		lock_reason TEXT,
 		milestone_id INTEGER REFERENCES milestones (id) ON DELETE SET NULL,
+		-- the issue's type (card 091): orgproj's issue_types.id, no foreign
+		-- key across modules; the issue_types_cleared system clears it when
+		-- the type is deleted
+		type_id INTEGER,
 		created_at TEXT NOT NULL,
 		updated_at TEXT NOT NULL,
 		pending_updated_at TEXT,

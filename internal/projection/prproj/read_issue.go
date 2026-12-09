@@ -92,7 +92,11 @@ type Issue struct {
 	// LockReason is the model's lower case, nil without one.
 	LockReason *string
 	// Milestone is nil without one.
-	Milestone            *Milestone
+	Milestone *Milestone
+	// TypeID is the issue type's database ID (orgproj.Reader.IssueTypeByID,
+	// with the repository owner's ID), 0 for none: always 0 on a pull
+	// request's (card 091).
+	TypeID               int64
 	CreatedAt, UpdatedAt time.Time
 	ClosedAt             *time.Time
 	// ClosedBy is who last closed it, nil while open.
@@ -121,7 +125,7 @@ func issueOfPull(p Pull) Issue {
 // issueColumns is the issues row a read takes, in scanIssue's order, from a
 // query on issues i, repos r and the repository's owner o.
 const issueColumns = `i.id, i.repo_id, o.login || '/' || r.name, i.number, COALESCE(i.pull_id, 0), i.author_id, i.title, i.body,
-	i.state, COALESCE(i.state_reason, ''), COALESCE(i.duplicate_of, 0), i.locked, i.lock_reason, i.milestone_id,
+	i.state, COALESCE(i.state_reason, ''), COALESCE(i.duplicate_of, 0), i.locked, i.lock_reason, i.milestone_id, COALESCE(i.type_id, 0),
 	i.created_at, ` + pullUpdatedAt + `, i.closed_at, i.closed_by_id, i.last_edited_at, i.comment_count, i.total_comment_count`
 
 // issueFrom joins a viewer to the issues of the repositories they may see.
@@ -143,7 +147,7 @@ type issueRow struct {
 func scanIssue(scan func(dest ...any) error) (issueRow, error) {
 	var x issueRow
 	err := scan(&x.ID, &x.RepoID, &x.Repo, &x.Number, &x.PullID, &x.authorID, &x.Title, &x.body,
-		&x.state, &x.reason, &x.DuplicateOf, &x.locked, &x.lockReason, &x.milestoneID,
+		&x.state, &x.reason, &x.DuplicateOf, &x.locked, &x.lockReason, &x.milestoneID, &x.TypeID,
 		&x.created, &x.updated, &x.closed, &x.closedID, &x.edited, &x.Comments, &x.TotalComments)
 	return x, scanErr(err)
 }

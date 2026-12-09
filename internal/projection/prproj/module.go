@@ -86,6 +86,9 @@ func (m *Module) Apply(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error
 //     (mergeable.go).
 //  9. deleted_labels: removes a label label_deleted marked, after the
 //     updated_at system has bumped the pull requests that carried it.
+//  10. issue_types_cleared: an organisation's issue type deleted
+//     (orgdomain's issue_type_deleted) leaves the issues that had it with
+//     none (card 091).
 func (m *Module) Systems() []projection.System {
 	own := func(ev eventlog.Event) bool { _, ok := m.handlers[ev.Type()]; return ok }
 	return []projection.System{
@@ -100,6 +103,7 @@ func (m *Module) Systems() []projection.System {
 		{Name: "updated_at", Run: runBumps(m.bumps)},
 		{Name: "mergeable", Run: ifOwn(own, runMergeability)},
 		{Name: "deleted_labels", Run: ifOwn(own, runDeletedLabels)},
+		{Name: "issue_types_cleared", Run: runIssueTypesCleared},
 	}
 }
 
@@ -132,6 +136,8 @@ func handlers() map[eventlog.Type]handler {
 		prdomain.TypeIssueEdited:            handle(applyIssueEdited),
 		prdomain.TypeIssueClosed:            handle(applyIssueClosed),
 		prdomain.TypeIssueReopened:          handle(applyIssueReopened),
+		prdomain.TypeIssueReasonChanged:     handle(applyIssueReasonChanged),
+		prdomain.TypeIssueTypeChanged:       handle(applyIssueTypeChanged),
 		prdomain.TypePROpened:               handle(applyPROpened),
 		prdomain.TypePREdited:               handle(applyPREdited),
 		prdomain.TypePRClosed:               handle(applyPRClosed),

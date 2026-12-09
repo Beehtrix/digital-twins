@@ -17,7 +17,7 @@ func dec02Declarations() []Declared {
 	return []Declared{
 		{Cause: causeWeakETag, Reason: weak, Scenario: scReviewExtras, Steps: []int{74}, Where: etag, Kind: DivFormat},
 		{Cause: causeMergeable, Reason: mergeable, Scenario: scForks, Steps: []int{38}, Where: WhereMergeable, Kind: DivType},
-		{Cause: causeLabelBumpLag, Reason: labelLag, Scenario: scNewRepos, Steps: []int{73}, Where: "body.updated_at|header last-modified", Kind: DivOrder},
+		{Cause: causeLabelBumpLag, Reason: labelLag, Scenario: scNewRepos, Steps: []int{73}, Where: whereUpdated, Kind: DivOrder},
 		{Cause: causeNoIssues, Reason: issues, Scenario: scNewRepos, Steps: []int{74, 75}},
 	}
 }

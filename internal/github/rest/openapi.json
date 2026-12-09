@@ -4590,6 +4590,205 @@
           "category": "issues",
           "subcategory": "issues"
         }
+      },
+      "post": {
+        "summary": "Create an issue",
+        "description": "Any user with pull access to a repository can create an issue. If [issues are disabled in the repository](https://docs.github.com/articles/disabling-issues/), the API returns a `410 Gone` status.\n\nThis endpoint triggers [notifications](https://docs.github.com/github/managing-subscriptions-and-notifications-on-github/about-notifications). Creating content too quickly using this endpoint may result in secondary rate limiting. For more information, see \"[Rate limits for the API](https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api#about-secondary-rate-limits)\"\nand \"[Best practices for using the REST API](https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api).\"\n\nThis endpoint supports the following custom media types. For more information, see \"[Media types](https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types).\"\n\n- **`application/vnd.github.raw+json`**: Returns the raw markdown body. Response will include `body`. This is the default if you do not pass any specific media type.\n- **`application/vnd.github.text+json`**: Returns a text only representation of the markdown body. Response will include `body_text`.\n- **`application/vnd.github.html+json`**: Returns HTML rendered from the body's markdown. Response will include `body_html`.\n- **`application/vnd.github.full+json`**: Returns raw, text, and HTML representations. Response will include `body`, `body_text`, and `body_html`.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/create",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/issues#create-an-issue"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      }
+                    ],
+                    "description": "The title of the issue."
+                  },
+                  "body": {
+                    "type": "string",
+                    "description": "The contents of the issue."
+                  },
+                  "status": {
+                    "type": "string",
+                    "description": "The initial status of the issue. Can be `Backlog`, `Todo`, `In progress`, or `In review`. If omitted, the issue starts in `Backlog`. If you do not have permission to set the status, the supplied value is ignored and the issue starts in `Backlog`. Cannot be `null` or an empty string. Ignored when issue statuses aren't available in the repository. Issue statuses are in public preview and subject to change.",
+                    "example": "In progress"
+                  },
+                  "assignee": {
+                    "type": "string",
+                    "description": "Login for the user that this issue should be assigned to. _NOTE: Only users with push access can set the assignee for new issues. The assignee is silently dropped otherwise. **This field is closing down.**_",
+                    "nullable": true
+                  },
+                  "milestone": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer",
+                        "description": "The `number` of the milestone to associate this issue with. _NOTE: Only users with push access can set the milestone for new issues. The milestone is silently dropped otherwise._"
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "labels": {
+                    "type": "array",
+                    "description": "Labels to associate with this issue. _NOTE: Only users with push access can set labels for new issues. Labels are silently dropped otherwise._",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "color": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "assignees": {
+                    "type": "array",
+                    "description": "Logins for Users to assign to this issue. _NOTE: Only users with push access can set assignees for new issues. Assignees are silently dropped otherwise._",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "issue_field_values": {
+                    "type": "array",
+                    "description": "An array of issue field values to set on this issue. Each field value must include the field ID and the value to set. Issue fields must be enabled for the repository owner. Field values are silently dropped otherwise.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field_id": {
+                          "type": "integer",
+                          "description": "The ID of the issue field to set"
+                        },
+                        "value": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          ],
+                          "description": "The value to set for the field. For multi-select fields, provide an array of option names."
+                        }
+                      },
+                      "required": [
+                        "field_id",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "type": {
+                    "type": "string",
+                    "description": "The name of the issue type to associate with this issue. _NOTE: Only users with push access can set the type for new issues. The type is silently dropped otherwise._",
+                    "nullable": true,
+                    "example": "Epic"
+                  },
+                  "parent_issue_id": {
+                    "type": "integer",
+                    "description": "The id of the parent issue to add this issue to as a sub-issue. _NOTE: Only users with triage access to both the parent issue's repository and this repository can set the parent issue._"
+                  }
+                },
+                "required": [
+                  "title"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/issue"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "example": "https://api.github.com/repos/octocat/Hello-World/issues/1347",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad_request"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/service_unavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "410": {
+            "$ref": "#/components/responses/gone"
+          }
+        },
+        "x-github": {
+          "triggersNotification": true,
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "issues"
+        }
       }
     },
     "/repos/{owner}/{repo}/issues/comments": {
@@ -4833,6 +5032,527 @@
           "category": "issues",
           "subcategory": "issues"
         }
+      },
+      "patch": {
+        "summary": "Update an issue",
+        "description": "Issue owners and users with push access or Triage role can edit an issue.\n\nThis endpoint supports the following custom media types. For more information, see \"[Media types](https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types).\"\n\n- **`application/vnd.github.raw+json`**: Returns the raw markdown body. Response will include `body`. This is the default if you do not pass any specific media type.\n- **`application/vnd.github.text+json`**: Returns a text only representation of the markdown body. Response will include `body_text`.\n- **`application/vnd.github.html+json`**: Returns HTML rendered from the body's markdown. Response will include `body_html`.\n- **`application/vnd.github.full+json`**: Returns raw, text, and HTML representations. Response will include `body`, `body_text`, and `body_html`.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/update",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/issues#update-an-issue"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/issue-number"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      }
+                    ],
+                    "description": "The title of the issue.",
+                    "nullable": true
+                  },
+                  "body": {
+                    "type": "string",
+                    "description": "The contents of the issue.",
+                    "nullable": true
+                  },
+                  "assignee": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Username to assign to this issue. **This field is closing down.**"
+                  },
+                  "state": {
+                    "type": "string",
+                    "description": "The open or closed state of the issue.",
+                    "enum": [
+                      "open",
+                      "closed"
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "description": "The status to give the issue. Can be `Backlog`, `Todo`, `In progress`, `In review`, `Done`, `Not planned`, or `Duplicate`. If omitted, the current status is preserved unless `state` or `state_reason` changes. Setting a status also updates `state` and `state_reason` as needed. If provided, `state` and `state_reason` must be consistent with the requested status. Changing the status to `Duplicate` requires `duplicate_issue_id`. Cannot be `null` or an empty string. The status and other applied field changes are saved together. If the status cannot be saved, those field changes are rolled back. Ignored when issue statuses aren't available in the repository. Issue statuses are in public preview and subject to change.",
+                    "example": "In progress"
+                  },
+                  "state_reason": {
+                    "type": "string",
+                    "enum": [
+                      "completed",
+                      "not_planned",
+                      "duplicate",
+                      "reopened"
+                    ],
+                    "nullable": true,
+                    "description": "The reason for the state change. Ignored unless `state` is changed.",
+                    "example": "not_planned"
+                  },
+                  "duplicate_issue_id": {
+                    "type": "integer",
+                    "description": "The ID of the issue that this issue duplicates, used when marking this issue as a duplicate with `status: Duplicate` or `state_reason: duplicate`. The issue must exist and be accessible to the authenticated user."
+                  },
+                  "milestone": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer",
+                        "description": "The `number` of the milestone to associate this issue with or use `null` to remove the current milestone. Only users with push access can set the milestone for issues. Without push access to the repository, milestone changes are silently dropped."
+                      }
+                    ],
+                    "nullable": true
+                  },
+                  "labels": {
+                    "type": "array",
+                    "description": "Labels to associate with this issue. Pass one or more labels to _replace_ the set of labels on this issue. Send an empty array (`[]`) to clear all labels from the issue. Only users with push access can set labels for issues. Without push access to the repository, label changes are silently dropped.",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "color": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "rationale": {
+                              "type": "string",
+                              "description": "Optional reasoning for selecting this label."
+                            },
+                            "suggest": {
+                              "type": "boolean",
+                              "description": "If `true`, the change is stored as a pending suggestion for human review rather than applied directly."
+                            },
+                            "confidence": {
+                              "type": "string",
+                              "description": "The confidence level for this label choice.",
+                              "enum": [
+                                "low",
+                                "medium",
+                                "high"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "assignees": {
+                    "type": "array",
+                    "description": "Usernames to assign to this issue. Pass one or more user logins to _replace_ the set of assignees on this issue. Send an empty array (`[]`) to clear all assignees from the issue. Only users with push access can set assignees for new issues. Without push access to the repository, assignee changes are silently dropped.",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "login": {
+                              "type": "string"
+                            },
+                            "rationale": {
+                              "type": "string",
+                              "description": "Optional reasoning for selecting this assignee."
+                            },
+                            "suggest": {
+                              "type": "boolean",
+                              "description": "If `true`, the change is stored as a pending suggestion for human review rather than applied directly."
+                            },
+                            "confidence": {
+                              "type": "string",
+                              "description": "The confidence level for this assignee choice.",
+                              "enum": [
+                                "low",
+                                "medium",
+                                "high"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "issue_field_values": {
+                    "type": "array",
+                    "description": "An array of issue field values to set on this issue. Each field value must include the field ID and the value to set. Only users with push access can set field values for issues",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field_id": {
+                          "type": "integer",
+                          "description": "The ID of the issue field to set"
+                        },
+                        "value": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          ],
+                          "description": "The value to set for the field. For multi-select fields, provide an array of option names."
+                        },
+                        "rationale": {
+                          "type": "string",
+                          "description": "Optional reasoning for setting this field value."
+                        },
+                        "suggest": {
+                          "type": "boolean",
+                          "description": "If `true`, the change is stored as a pending suggestion for human review rather than applied directly."
+                        },
+                        "confidence": {
+                          "type": "string",
+                          "description": "The confidence level for this field value choice.",
+                          "enum": [
+                            "low",
+                            "medium",
+                            "high"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "field_id",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "type": {
+                    "description": "The issue type to associate with this issue. Only users with push access can set the type for issues. Without push access to the repository, type changes are silently dropped.",
+                    "nullable": true,
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "description": "The name of the issue type.",
+                        "example": "Epic"
+                      },
+                      {
+                        "type": "object",
+                        "description": "The issue type with optional metadata.",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "description": "The name of the issue type to associate with this issue, or `null` to remove the current issue type.",
+                            "nullable": true,
+                            "example": "Epic"
+                          },
+                          "rationale": {
+                            "type": "string",
+                            "description": "Optional reasoning for selecting this type."
+                          },
+                          "suggest": {
+                            "type": "boolean",
+                            "description": "If `true`, the change is stored as a pending suggestion for human review rather than applied directly."
+                          },
+                          "confidence": {
+                            "type": "string",
+                            "description": "The confidence level for this type choice.",
+                            "enum": [
+                              "low",
+                              "medium",
+                              "high"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/issue"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "suggestions": {
+                          "type": "object",
+                          "description": "Pending suggestions for each suggestible field (`type`,\n`issue_field_values`, `labels`, `assignees`, `state`) the\nrequest touched. Omitted for fields not in the request or\nwith no pending or ignored suggestions. Items tagged\n`ignored` are echoes of the current request's inputs that\nwere not persisted as pending suggestions.\n",
+                          "properties": {
+                            "type": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "string"
+                                  },
+                                  "rationale": {
+                                    "type": "string"
+                                  },
+                                  "suggest": {
+                                    "type": "boolean"
+                                  },
+                                  "confidence": {
+                                    "type": "string",
+                                    "enum": [
+                                      "low",
+                                      "medium",
+                                      "high"
+                                    ]
+                                  },
+                                  "ignored": {
+                                    "type": "boolean"
+                                  },
+                                  "ignored_reason": {
+                                    "type": "string",
+                                    "enum": [
+                                      "already_applied",
+                                      "issue_already_closed"
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            "issue_field_values": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "field_id": {
+                                    "type": "integer"
+                                  },
+                                  "value": {
+                                    "oneOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "rationale": {
+                                    "type": "string"
+                                  },
+                                  "suggest": {
+                                    "type": "boolean"
+                                  },
+                                  "confidence": {
+                                    "type": "string",
+                                    "enum": [
+                                      "low",
+                                      "medium",
+                                      "high"
+                                    ]
+                                  },
+                                  "ignored": {
+                                    "type": "boolean"
+                                  },
+                                  "ignored_reason": {
+                                    "type": "string",
+                                    "enum": [
+                                      "already_applied",
+                                      "issue_already_closed"
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            "labels": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "rationale": {
+                                    "type": "string"
+                                  },
+                                  "suggest": {
+                                    "type": "boolean"
+                                  },
+                                  "confidence": {
+                                    "type": "string",
+                                    "enum": [
+                                      "low",
+                                      "medium",
+                                      "high"
+                                    ]
+                                  },
+                                  "ignored": {
+                                    "type": "boolean"
+                                  },
+                                  "ignored_reason": {
+                                    "type": "string",
+                                    "enum": [
+                                      "already_applied",
+                                      "issue_already_closed"
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            "assignees": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "login": {
+                                    "type": "string"
+                                  },
+                                  "rationale": {
+                                    "type": "string"
+                                  },
+                                  "suggest": {
+                                    "type": "boolean"
+                                  },
+                                  "confidence": {
+                                    "type": "string",
+                                    "enum": [
+                                      "low",
+                                      "medium",
+                                      "high"
+                                    ]
+                                  },
+                                  "ignored": {
+                                    "type": "boolean"
+                                  },
+                                  "ignored_reason": {
+                                    "type": "string",
+                                    "enum": [
+                                      "already_applied",
+                                      "issue_already_closed"
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            "state": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "string"
+                                  },
+                                  "state_reason": {
+                                    "type": "string"
+                                  },
+                                  "duplicate_issue_id": {
+                                    "type": "integer"
+                                  },
+                                  "rationale": {
+                                    "type": "string"
+                                  },
+                                  "suggest": {
+                                    "type": "boolean"
+                                  },
+                                  "confidence": {
+                                    "type": "string",
+                                    "enum": [
+                                      "low",
+                                      "medium",
+                                      "high"
+                                    ]
+                                  },
+                                  "ignored": {
+                                    "type": "boolean"
+                                  },
+                                  "ignored_reason": {
+                                    "type": "string",
+                                    "enum": [
+                                      "already_applied",
+                                      "issue_already_closed"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/service_unavailable"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "301": {
+            "$ref": "#/components/responses/moved_permanently"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "410": {
+            "$ref": "#/components/responses/gone"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "issues"
+        }
       }
     },
     "/repos/{owner}/{repo}/issues/{issue_number}/comments": {
@@ -4898,6 +5618,117 @@
           "enabledForGitHubApps": true,
           "category": "issues",
           "subcategory": "comments"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/issues/{issue_number}/lock": {
+      "put": {
+        "summary": "Lock an issue",
+        "description": "Users with push access can lock an issue or pull request's conversation.\n\nNote that, if you choose not to pass any parameters, you'll need to set `Content-Length` to zero when calling out to this endpoint. For more information, see \"[HTTP method](https://docs.github.com/rest/guides/getting-started-with-the-rest-api#http-method).\"",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/lock",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/issues#lock-an-issue"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/issue-number"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "lock_reason": {
+                    "type": "string",
+                    "description": "The reason for locking the issue or pull request conversation. Lock will fail if you don't use one of these reasons:  \n * `off-topic`  \n * `too heated`  \n * `resolved`  \n * `spam`",
+                    "enum": [
+                      "off-topic",
+                      "too heated",
+                      "resolved",
+                      "spam"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "410": {
+            "$ref": "#/components/responses/gone"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "issues"
+        }
+      },
+      "delete": {
+        "summary": "Unlock an issue",
+        "description": "Users with push access can unlock an issue's conversation.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/unlock",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/issues#unlock-an-issue"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/issue-number"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "issues"
         }
       }
     },

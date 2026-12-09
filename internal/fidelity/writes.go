@@ -9,6 +9,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 )
 
 // ErrWriteEffects means the table of what the twin's write operations cause
@@ -131,6 +132,21 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	"Mutation.createIssueType": {orgdomain.TypeIssueTypeCreated},
 	"Mutation.updateIssueType": {orgdomain.TypeIssueTypeUpdated},
 	"Mutation.deleteIssueType": {orgdomain.TypeIssueTypeDeleted},
+
+	// Card 091: an issue's create, update and lock over REST. The update
+	// also labels, assigns and edits, closes and reopens a pull request, but
+	// the lab tells those through writes the twin doesn't make yet
+	// (issues/add-labels, issues/add-assignees, pulls/update), whose acts
+	// would be left out of the replay if their types were claimed here; so
+	// the update claims only the types no other write's act makes. The
+	// create's new labels are the same (label_created is labels' own).
+	"issues/create": {prdomain.TypeIssueOpened},
+	"issues/update": {
+		prdomain.TypeIssueEdited, prdomain.TypeIssueClosed, prdomain.TypeIssueReopened, prdomain.TypeIssueReasonChanged,
+		prdomain.TypeIssueTypeChanged, prdomain.TypeIssueMilestoned, prdomain.TypeIssueDemilestoned,
+	},
+	"issues/lock":   {prdomain.TypeIssueLocked},
+	"issues/unlock": {prdomain.TypeIssueUnlocked},
 }
 
 // claimed is the event types some operation in effects appends.

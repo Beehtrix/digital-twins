@@ -218,3 +218,9 @@ orgs/update-issue-type
 orgs/delete-issue-type
 repos/list-issue-types
 users/list-issue-types-for-authenticated-user
+# Issue writes (card 091): a plain issue opened, edited, closed, reopened,
+# locked and unlocked, and a pull request's issue facet updated and locked
+issues/create
+issues/update
+issues/lock
+issues/unlock

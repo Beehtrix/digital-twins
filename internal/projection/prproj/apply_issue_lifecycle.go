@@ -1,0 +1,60 @@
+package prproj
+
+import (
+	"context"
+	"database/sql"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+)
+
+// Card 091's causes: a closed issue's reason changed, and an issue's type.
+
+// applyIssueReasonChanged changes a closed issue's state_reason (and
+// duplicate_of), leaving closed_at and the closer (captured 2026-12-03,
+// issues-rest 063).
+func applyIssueReasonChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueReasonChanged) error {
+	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
+	if err != nil {
+		return err
+	}
+	var dup any
+	if p.DuplicateOf != 0 {
+		dup = p.DuplicateOf
+	}
+	return execOne(ctx, tx, `UPDATE issues SET state_reason = ?, duplicate_of = ? WHERE id = ?`, string(p.Reason), dup, id)
+}
+
+func applyIssueTypeChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueTypeChanged) error {
+	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
+	if err != nil {
+		return err
+	}
+	if p.Type == "" {
+		return execOne(ctx, tx, `UPDATE issues SET type_id = NULL WHERE id = ?`, id)
+	}
+	return setIssueType(ctx, tx, id, p.Type)
+}
+
+// setIssueType gives the issue its repository owner's type of that name, in
+// any case: orgproj's issue_types row (the domain checked it is there).
+func setIssueType(ctx context.Context, tx *sql.Tx, id int64, name string) error {
+	return execOne(ctx, tx, `UPDATE issues SET type_id = (SELECT t.id FROM issue_types t JOIN repos r ON r.owner_id = t.org_id
+		WHERE r.id = issues.repo_id AND t.name_key = ?) WHERE id = ?`, key(name), id)
+}
+
+// runIssueTypesCleared is the issue_types_cleared system: when an
+// organisation's issue type is deleted (orgdomain's issue_type_deleted,
+// applied by orgproj, which owns the row), the issues that had it have no
+// type (believed: docs/domain-issues.md; GitHub's docs say deleting a type
+// removes it from its issues). It doesn't bump them (believed: no capture
+// reads an issue after its type is deleted). The event names the type by its
+// database ID, since orgproj has already deleted the row when systems run.
+func runIssueTypesCleared(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+	p, ok := ev.Payload.(orgdomain.IssueTypeDeleted)
+	if !ok {
+		return nil
+	}
+	return exec(ctx, tx, `UPDATE issues SET type_id = NULL WHERE type_id = ?`, p.ID)
+}

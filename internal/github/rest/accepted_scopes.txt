@@ -235,3 +235,14 @@ orgs/update-issue-type                         | admin:org                      
 orgs/delete-issue-type                         | admin:org                                | =
 repos/list-issue-types                         | repo                                     | -
 users/list-issue-types-for-authenticated-user  | read:user, user                          | -
+# Issue writes (card 091), captured (issues-rest, both versions; pr-bumps):
+# the create's and update's 201, 200, 403 and 422 send "", the lock's and
+# unlock's every answer public_repo, repo. A 404 for no such repository or
+# issue sends repo; a hidden repository's (charlie's create in
+# private-sandbox, 028) and bravo's unexplained ones (062, 402) sent "",
+# which the twin doesn't follow (declarations_091_issues.go). The unlock's
+# 404 wasn't captured.
+issues/create                                  |                                          | repo
+issues/update                                  |                                          | repo
+issues/lock                                    | public_repo, repo                        | repo
+issues/unlock                                  | public_repo, repo                        | -

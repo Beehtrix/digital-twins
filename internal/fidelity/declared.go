@@ -49,6 +49,7 @@ const (
 	WhereMergeable = "body.mergeable"
 
 	whereBudgets  = "body.rate.*|body.resources.*"
+	whereUpdated  = "body.updated_at|header last-modified"
 	whereAnyHdr   = "header *"
 	whereETag     = "header etag"
 	whereClientID = "header x-oauth-client-id"

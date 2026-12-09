@@ -59,6 +59,9 @@ type Random interface {
 // the domain's refusal. write.go is how an operation uses it.
 type Writer interface {
 	Append(c orgproj.Credential, p eventlog.Payload) (eventlog.Event, error)
+	// AppendAll appends several, all or nothing, at the same second, and
+	// says which payload a refusal was of (card 091).
+	AppendAll(c orgproj.Credential, ps ...eventlog.Payload) ([]eventlog.Event, int, error)
 }
 
 // Handler is the REST API as an http.Handler.
@@ -194,10 +197,12 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 	if op.id == octocatOp {
 		b = unspent(m)
 	}
-	ratelimit.SetHeaders(c.header, b)
 	status := c.status
 	if status == 0 {
 		status = http.StatusOK
+	}
+	if !anonymousPatchOrPut401(r, m, status) {
+		ratelimit.SetHeaders(c.header, b)
 	}
 	if !plainOp(op.id) {
 		h.setScopeHeaders(c.header, op.id, status, cred)
@@ -207,6 +212,15 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 	}
 	h.setPermissionHeader(c.header, op.id, cred)
 	c.writeTo(w)
+}
+
+// anonymousPatchOrPut401 reports whether the answer is an anonymous
+// caller's 401 to a PATCH or a PUT, which carries no X-RateLimit-* where a
+// POST's and a GET's do (captured: issues-rest 048, 089, 388 and 429 against
+// 027, 029 and the reads; card 091). An anonymous DELETE's 401 wasn't
+// captured, and keeps them.
+func anonymousPatchOrPut401(r *http.Request, m *budget.Meter, status int) bool {
+	return status == http.StatusUnauthorized && m.Anonymous() && (r.Method == http.MethodPatch || r.Method == http.MethodPut)
 }
 
 // versionError answers a version header the twin can't serve: a 400, or a
@@ -276,6 +290,10 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, pat
 	}
 	req := r.WithContext(ctx)
 	jsonBody(req)
+	if issueBodyRule(x, req) {
+		x.problem.write(w, x)
+		return
+	}
 	if path != r.URL.EscapedPath() {
 		// Served as the named route the by-ID URL stands for.
 		u := *r.URL

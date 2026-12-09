@@ -61,6 +61,13 @@ type issue struct {
 	title  string
 	body   string
 
+	// reason and duplicateOf are a plain issue's state_reason and the
+	// number it duplicates (card 091), and typeID its issue type's ID (0
+	// for none).
+	reason      StateReason
+	duplicateOf int
+	typeID      int64
+
 	labels    map[string]bool // lowercase names
 	milestone int
 	assignees map[string]bool
@@ -241,7 +248,7 @@ type payload interface {
 func (*Domain) Payloads() []eventlog.Payload {
 	return []eventlog.Payload{
 		LabelCreated{}, LabelChanged{}, LabelDeleted{}, MilestoneCreated{}, MilestoneChanged{}, ReviewRuleSet{}, CommitsPushed{},
-		IssueOpened{}, IssueEdited{}, IssueClosed{}, IssueReopened{},
+		IssueOpened{}, IssueEdited{}, IssueClosed{}, IssueReopened{}, IssueReasonChanged{}, IssueTypeChanged{},
 		IssueLabeled{}, IssueUnlabeled{}, IssueMilestoned{}, IssueDemilestoned{}, IssueAssigned{}, IssueUnassigned{},
 		IssueLocked{}, IssueUnlocked{},
 		PROpened{}, PREdited{}, PRClosed{}, PRReopened{}, PRMerged{}, PRReadyForReview{}, PRConvertedToDraft{},

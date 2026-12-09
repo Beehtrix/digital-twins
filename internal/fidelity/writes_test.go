@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -19,57 +20,80 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/fidelity/lab"
 )
 
-// lockEffects is the test-only operation card 053's mechanism is shown with:
-// locking and unlocking a conversation. Nothing depends on a lock, so the lab
-// can leave it out without breaking another act.
-var lockEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // a test table, never changed
-	"issues/lock":   {prdomain.TypeIssueLocked},
-	"issues/unlock": {prdomain.TypeIssueUnlocked},
+// stubEffects is the test-only operation card 053's mechanism is shown with:
+// requesting a review and taking the request back, which the twin doesn't
+// implement (card 091 implemented the locks card 053 first used). Nothing
+// depends on a review request but the reads, so the lab can leave it out
+// without breaking another act.
+var stubEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // a test table, never changed
+	"pulls/request-reviewers":          {prdomain.TypePRReviewRequested},
+	"pulls/remove-requested-reviewers": {prdomain.TypePRReviewRequestRemoved},
 }
 
-var lockPath = regexp.MustCompile(`^/repos/([^/]+/[^/]+)/issues/(\d+)/lock$`)
+var reviewersPath = regexp.MustCompile(`^/repos/([^/]+/[^/]+)/pulls/(\d+)/requested_reviewers$`)
 
-// lockStub stands in for the twin implementing issues/lock and issues/unlock:
-// it answers the two as a handler would, appending the event the lab tells,
+// reviewStub stands in for the twin implementing the two: it answers them as
+// a handler would, appending the event the lab tells for each reviewer
 // through the control plane's append (the one append function), as the
-// caller. It answers 204 on success and the append's refusal otherwise.
-func lockStub(next http.Handler) http.Handler {
+// caller. On success it answers GitHub's status (201 for a request, 200 for
+// a removal) with the pull request as the twin serves it, and the append's
+// refusal otherwise.
+func reviewStub(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		m := lockPath.FindStringSubmatch(r.URL.Path)
-		if m == nil || (r.Method != http.MethodPut && r.Method != http.MethodDelete) {
+		m := reviewersPath.FindStringSubmatch(r.URL.Path)
+		if m == nil || (r.Method != http.MethodPost && r.Method != http.MethodDelete) {
 			next.ServeHTTP(w, r)
 			return
 		}
 		actor := strings.TrimPrefix(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), "fake-token-")
 		number, _ := strconv.Atoi(m[2])
 		var in struct {
-			Reason prdomain.LockReason `json:"lock_reason"`
+			Reviewers []string `json:"reviewers"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
-		typ, payload := prdomain.TypeIssueUnlocked, any(prdomain.IssueUnlocked{Repo: m[1], Number: number})
-		if r.Method == http.MethodPut {
-			typ, payload = prdomain.TypeIssueLocked, prdomain.IssueLocked{Repo: m[1], Number: number, Reason: in.Reason}
+		status := http.StatusOK
+		for _, login := range in.Reviewers {
+			typ, payload := prdomain.TypePRReviewRequestRemoved, any(prdomain.PRReviewRequestRemoved{Repo: m[1], Number: number, Reviewer: login})
+			if r.Method == http.MethodPost {
+				status, typ, payload = http.StatusCreated, prdomain.TypePRReviewRequested, prdomain.PRReviewRequested{Repo: m[1], Number: number, Reviewer: login}
+			}
+			body, err := json.Marshal(map[string]any{"actor": actor, "type": typ, "payload": payload})
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			req := httptest.NewRequestWithContext(r.Context(), http.MethodPost, "/_twin/events", strings.NewReader(string(body)))
+			rec := httptest.NewRecorder()
+			next.ServeHTTP(rec, req)
+			if rec.Code >= 300 {
+				w.WriteHeader(rec.Code)
+				_, _ = w.Write(rec.Body.Bytes())
+				return
+			}
 		}
-		body, err := json.Marshal(map[string]any{"actor": actor, "type": typ, "payload": payload})
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		req := httptest.NewRequestWithContext(r.Context(), http.MethodPost, "/_twin/events", strings.NewReader(string(body)))
+		get := httptest.NewRequestWithContext(r.Context(), http.MethodGet, "/repos/"+m[1]+"/pulls/"+m[2], nil)
+		get.Header = r.Header.Clone()
+		get.Host = r.Host
 		rec := httptest.NewRecorder()
-		next.ServeHTTP(rec, req)
-		if rec.Code < 300 {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-		w.WriteHeader(rec.Code)
+		next.ServeHTTP(rec, get)
+		maps.Copy(w.Header(), rec.Header())
+		w.WriteHeader(status)
 		_, _ = w.Write(rec.Body.Bytes())
 	})
 }
 
-// replayWith replays pr-bumps against a lab that leaves out what claims
-// covers, with the twin wrapped by wrap (a stub's operations).
+// withEffects is WriteEffects, what the twin implements, and extra.
+func withEffects(extra map[string][]eventlog.Type) map[string][]eventlog.Type {
+	out := maps.Clone(WriteEffects)
+	maps.Copy(out, extra)
+	return out
+}
+
+// replayWith replays pr-bumps against a lab that leaves out what the twin
+// implements and claims covers, with the twin wrapped by wrap (a stub's
+// operations).
 func replayWith(claims map[string][]eventlog.Type, wrap func(http.Handler) http.Handler) ([]StepResult, error) {
+	claims = withEffects(claims)
 	plan, err := lab.NewPlan()
 	if err != nil {
 		return nil, fmt.Errorf("plan: %w", err)
@@ -125,8 +149,8 @@ func step(results []StepResult, n int) StepResult {
 	return StepResult{}
 }
 
-// lockSteps are pr-bumps' lock (PUT) and unlock (DELETE).
-var lockSteps = []int{133, 141} //nolint:gochecknoglobals // a test table, never changed
+// stubSteps are pr-bumps' review request (POST) and its removal (DELETE).
+var stubSteps = []int{101, 109} //nolint:gochecknoglobals // a test table, never changed
 
 // TestWriteMovesToReplay shows card 053's mechanism with a test-only stub for
 // two operations: implementing one (its line in the effects table) moves its
@@ -136,10 +160,10 @@ func TestWriteMovesToReplay(t *testing.T) {
 	if testing.Short() {
 		t.Skip("replays a recording four times")
 	}
-	// Not implemented: the lab tells the locks, the twin answers 501, and the
+	// Not implemented: the lab tells the review requests, the twin answers 501, and the
 	// 501 explains the step.
 	base := mustReplay(t, nil, nil)
-	for _, n := range lockSteps {
+	for _, n := range stubSteps {
 		r := step(base, n)
 		if r.Step.Kind != KindWrite || len(r.Divergences) == 0 {
 			t.Fatalf("step %d: kind %q, %d divergences; want a write the twin diverges on", n, r.Step.Kind, len(r.Divergences))
@@ -152,10 +176,10 @@ func TestWriteMovesToReplay(t *testing.T) {
 	}
 	want := readDivergences(base)
 
-	// Implemented: the lab leaves the locks out, the replay sends them, and
+	// Implemented: the lab leaves the review requests out, the replay sends them, and
 	// the twin answers as GitHub did, so the reads see the same world.
-	moved := mustReplay(t, lockEffects, lockStub)
-	for _, n := range lockSteps {
+	moved := mustReplay(t, stubEffects, reviewStub)
+	for _, n := range stubSteps {
 		for _, d := range step(moved, n).Divergences {
 			if d.Where == "status" || d.NotImplemented != "" {
 				t.Errorf("step %d, implemented: %s", n, d)
@@ -163,22 +187,22 @@ func TestWriteMovesToReplay(t *testing.T) {
 		}
 	}
 	if got := readDivergences(moved); !slices.Equal(got, want) {
-		t.Errorf("reads after moving the locks to the replay differ:\nonly before: %v\nonly after: %v", minus(want, got), minus(got, want))
+		t.Errorf("reads after moving the review requests to the replay differ:\nonly before: %v\nonly after: %v", minus(want, got), minus(got, want))
 	}
 
-	// Both: the lab still tells the locks (the effects table says nothing),
-	// and the replay sends them: the twin refuses the second lock, so the
-	// step diverges on its status, and nothing explains that.
-	both := mustReplay(t, nil, lockStub)
-	if r := step(both, 133); !slices.ContainsFunc(r.Divergences, func(d Divergence) bool { return d.Where == "status" && d.NotImplemented == "" }) {
-		t.Errorf("a lock told and sent: step 133 has %v; want an unexplained status divergence (the twin's refusal)", r.Divergences)
+	// Both: the lab still tells the requests (the effects table says
+	// nothing), and the replay sends them: the recorded act comes a second
+	// after the step that made it, so the lab's act is the one refused
+	// (already requested), and the replay fails naming the event.
+	if _, err := replayWith(nil, reviewStub); !errors.Is(err, ErrReplay) || !strings.Contains(err.Error(), string(prdomain.TypePRReviewRequested)) {
+		t.Errorf("a review request told and sent: %v; want the replay to fail naming %s", err, prdomain.TypePRReviewRequested)
 	}
 
-	// Neither: the table says the twin makes the locks, so the lab leaves
+	// Neither: the table says the twin makes the requests, so the lab leaves
 	// them out, and the twin answers "not implemented": the replay fails
 	// naming the operation.
-	if _, err := replayWith(lockEffects, nil); !errors.Is(err, ErrReplay) || !strings.Contains(err.Error(), "issues/lock") {
-		t.Errorf("a lock told nowhere: %v; want the replay to fail naming issues/lock", err)
+	if _, err := replayWith(stubEffects, nil); !errors.Is(err, ErrReplay) || !strings.Contains(err.Error(), "pulls/request-reviewers") {
+		t.Errorf("a review request told nowhere: %v; want the replay to fail naming pulls/request-reviewers", err)
 	}
 }
 
@@ -189,8 +213,8 @@ func TestWriteEffects(t *testing.T) {
 	if err := CheckWriteEffects(root, WriteEffects); err != nil {
 		t.Error(err)
 	}
-	err := CheckWriteEffects(root, lockEffects)
-	if !errors.Is(err, ErrWriteEffects) || !strings.Contains(err.Error(), "issues/lock lists events but isn't an implemented write operation") {
+	err := CheckWriteEffects(root, stubEffects)
+	if !errors.Is(err, ErrWriteEffects) || !strings.Contains(err.Error(), "pulls/request-reviewers lists events but isn't an implemented write operation") {
 		t.Errorf("a line for an operation the twin doesn't implement: %v", err)
 	}
 }
@@ -201,9 +225,9 @@ func TestImplementedWriteAnswering501(t *testing.T) {
 	if testing.Short() {
 		t.Skip("replays recordings")
 	}
-	_, err := run(context.Background(), root, lockEffects, nil)
-	if !errors.Is(err, ErrReplay) || !strings.Contains(err.Error(), "issues/lock") {
-		t.Errorf("run = %v; want ErrReplay naming issues/lock", err)
+	_, err := run(context.Background(), root, withEffects(stubEffects), nil)
+	if !errors.Is(err, ErrReplay) || !strings.Contains(err.Error(), "pulls/request-reviewers") {
+		t.Errorf("run = %v; want ErrReplay naming pulls/request-reviewers", err)
 	}
 }
 

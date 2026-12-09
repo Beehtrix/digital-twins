@@ -204,6 +204,9 @@ func repoOfPath(template, path string) (string, string, bool) {
 //     creator's grant. Not implemented, with the permission.
 //   - A user's own (/user/... and an invitee's answer) refuse any
 //     installation token.
+//   - An issue's (card 091): prdomain has no bot actors, and an App's issue
+//     carries performed_via_github_app, which the twin doesn't serve. Not
+//     implemented, with the permission.
 var botWrites = parseBotWrites(botWritesTxt) //nolint:gochecknoglobals // a constant table, parsed once
 
 // botWritesTxt is botWrites' table: each line an operation and how it
@@ -237,6 +240,10 @@ teams/remove-repo-in-org                        unmodelled
 orgs/create-issue-type                          unmodelled
 orgs/update-issue-type                          unmodelled
 orgs/delete-issue-type                          unmodelled
+issues/create                                   unmodelled
+issues/update                                   unmodelled
+issues/lock                                     unmodelled
+issues/unlock                                   unmodelled
 repos/create-for-authenticated-user             refused
 repos/accept-invitation-for-authenticated-user  refused
 repos/decline-invitation-for-authenticated-user refused

@@ -142,6 +142,46 @@ func (s *service) commandEvent(x *exchange, v auth.Viewer, p eventlog.Payload, r
 	return eventlog.Event{}, fmt.Errorf("%w: %s: %w", errUnmapped, x.op.id, err)
 }
 
+// cause is one event of a write that appends several, with the operation's
+// answers to the domain refusing it (card 091).
+type cause struct {
+	payload  eventlog.Payload
+	refusals refusals
+}
+
+// commandAll is command for a write GitHub makes in one request and the twin
+// keeps as several causes (an issue PATCH: docs/domain-issues.md): it
+// appends them all or none (Writer.AppendAll), in order, and a refusal is
+// answered through the refused cause's refusals. No causes appends nothing.
+func (s *service) commandAll(x *exchange, v auth.Viewer, causes []cause) ([]eventlog.Event, error) {
+	if len(causes) == 0 {
+		return nil, nil
+	}
+	if !x.writeGated {
+		return nil, fmt.Errorf("%w: %s", errUngated, x.op.id)
+	}
+	c := x.cred
+	if c.Viewer != v {
+		c = auth.Credential{Viewer: v}
+	}
+	ps := make([]eventlog.Payload, len(causes))
+	for i, k := range causes {
+		ps[i] = k.payload
+	}
+	evs, failed, err := s.writer.AppendAll(c, ps...)
+	if err == nil {
+		return evs, nil
+	}
+	k := orgdomain.RefusalOf(err)
+	if k == orgdomain.NotRefused || failed < 0 || failed >= len(causes) {
+		return nil, fmt.Errorf("write: %w", err)
+	}
+	if answer := causes[failed].refusals.answer(k); answer != nil {
+		return nil, answer()
+	}
+	return nil, fmt.Errorf("%w: %s: %w", errUnmapped, x.op.id, err)
+}
+
 // requireScope is GitHub's answer when the caller's classic token lacks a
 // scope the write needs: one of scopes (a scope that includes one counts,
 // orgdomain.Grants). answer is the operation's (GitHub differs by

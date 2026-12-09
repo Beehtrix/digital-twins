@@ -87,6 +87,11 @@ func applyIssueOpened(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdo
 			return err
 		}
 	}
+	if p.Type != "" {
+		if err := setIssueType(ctx, tx, id, p.Type); err != nil {
+			return err
+		}
+	}
 	if p.Milestone != 0 {
 		return setMilestone(ctx, tx, id, p.Milestone)
 	}

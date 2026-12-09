@@ -424,7 +424,8 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 			}
 		}
 	case prdomain.PRReadyForReview, prdomain.PRConvertedToDraft,
-		prdomain.IssueEdited, prdomain.IssueClosed, prdomain.IssueReopened, prdomain.IssueMilestoned, prdomain.IssueDemilestoned,
+		prdomain.IssueEdited, prdomain.IssueClosed, prdomain.IssueReopened, prdomain.IssueReasonChanged, prdomain.IssueTypeChanged,
+		prdomain.IssueMilestoned, prdomain.IssueDemilestoned,
 		prdomain.IssueAssigned, prdomain.IssueUnassigned, prdomain.PRReviewRequested, prdomain.PRReviewRequestRemoved,
 		prdomain.IssueLocked, prdomain.IssueUnlocked, prdomain.HeadRefDeleted,
 		prdomain.IssueCommentPosted, prdomain.IssueCommentEdited, prdomain.IssueCommentDeleted,

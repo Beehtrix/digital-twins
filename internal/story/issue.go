@@ -133,6 +133,21 @@ func (i *Issue) CloseAsDuplicate(of int) *Issue {
 	})
 }
 
+// ChangeReason changes why a closed plain issue is closed (card 091).
+func (i *Issue) ChangeReason(reason prdomain.StateReason) *Issue {
+	return i.do(func() prdomain.IssueEvent {
+		return prdomain.IssueReasonChanged{Repo: i.repo, Number: i.number, Reason: reason}
+	})
+}
+
+// Type gives a plain issue one of its owner's issue types by name, or none
+// with "" (card 091).
+func (i *Issue) Type(name string) *Issue {
+	return i.do(func() prdomain.IssueEvent {
+		return prdomain.IssueTypeChanged{Repo: i.repo, Number: i.number, Type: name}
+	})
+}
+
 // Reopen reopens a closed plain issue.
 func (i *Issue) Reopen() *Issue {
 	return i.do(func() prdomain.IssueEvent { return prdomain.IssueReopened{Repo: i.repo, Number: i.number} })

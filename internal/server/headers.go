@@ -98,7 +98,14 @@ func githubHeaders(h http.Header, r *http.Request, status int, graphQL bool, n i
 	}
 	f, marked := frontOf(edge.Take(h))
 	if marked {
+		// Nor a version's deprecation (captured: no 401 has it, an issue
+		// create's included, issues-rest 027, where its 201 has).
 		h.Del("X-Github-Api-Version-Selected")
+		h.Del("Deprecation")
+		h.Del("Sunset")
+		if strings.Contains(h.Get("Link"), `rel="deprecation"`) {
+			h.Del("Link")
+		}
 		if !f.vary {
 			h.Del("Vary")
 		}

@@ -49,6 +49,41 @@ func (w Writer) Append(c orgproj.Credential, p eventlog.Payload) (eventlog.Event
 	return ev, nil
 }
 
+// AppendAll appends several events caused by the credential's viewer, all
+// or nothing (eventlog.Log.AppendBatch: rehearsed first, so a refusal
+// leaves the log and the clock as they were): GitHub's one request that the
+// twin keeps as several causes (card 091, docs/domain-issues.md: an issue
+// PATCH that edits, labels and closes). Every event is stamped with the
+// clock's now, the same second, and a step clock steps once for the request,
+// as for one event. On a refusal, failed is the index of the payload the
+// domains refused (-1 for a failure that isn't one payload's).
+func (w Writer) AppendAll(c orgproj.Credential, ps ...eventlog.Payload) (events []eventlog.Event, failed int, err error) {
+	if len(ps) == 1 {
+		ev, err := w.Append(c, ps[0])
+		if err != nil {
+			return nil, 0, err
+		}
+		return []eventlog.Event{ev}, -1, nil
+	}
+	if tr := w.t.recording(); tr != nil {
+		tr.Incomplete("the request wrote events")
+	}
+	now := w.t.clock.Now()
+	drafts := make([]eventlog.Draft, len(ps))
+	for i, p := range ps {
+		drafts[i] = eventlog.Draft{Actor: string(c.Viewer), Payload: p, At: now}
+		if c.Installation != nil {
+			drafts[i].Installation = c.Installation.Installation
+		}
+	}
+	events, failed, err = w.t.log.AppendBatch(drafts)
+	if err != nil {
+		return nil, failed, fmt.Errorf("append %d events: %w", len(ps), w.t.failure(err))
+	}
+	w.t.clock.Advance()
+	return events, -1, nil
+}
+
 // EventsAfter returns the recorded events with a sequence number above seq,
 // for a test that asks what a write appended (twintest).
 func (t *Twin) EventsAfter(seq int64) []eventlog.Event {

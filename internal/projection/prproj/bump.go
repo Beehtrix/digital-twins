@@ -177,18 +177,20 @@ func repoBumpRules() map[eventlog.Type]rule {
 // them, believed (the pull request's rule) elsewhere.
 func issueBumpRules() map[eventlog.Type]rule {
 	return map[eventlog.Type]rule{
-		prdomain.TypeIssueOpened:       none(projection.Captured, "domain-issues.md updatedAt: issue_opened sets it to createdAt, labels given included (new-repos 068)"),
-		prdomain.TypeIssueEdited:       issue("domain-issues.md updatedAt: issue_edited (issues-rest 031 to 045)"),
-		prdomain.TypeIssueClosed:       issue("domain-issues.md updatedAt: issue_closed (issues-rest 054)"),
-		prdomain.TypeIssueReopened:     issue("domain-issues.md updatedAt: issue_reopened (issues-rest 065)"),
-		prdomain.TypeIssueLabeled:      pull(false, "issue_labeled"),
-		prdomain.TypeIssueUnlabeled:    pull(false, "issue_unlabeled"),
-		prdomain.TypeIssueMilestoned:   pull(false, "issue_milestoned"),
-		prdomain.TypeIssueDemilestoned: pull(false, "issue_demilestoned"),
-		prdomain.TypeIssueAssigned:     pull(false, "issue_assigned"),
-		prdomain.TypeIssueUnassigned:   pull(false, "issue_unassigned"),
-		prdomain.TypeIssueLocked:       pull(false, "issue_locked"),
-		prdomain.TypeIssueUnlocked:     pull(false, "issue_unlocked"),
+		prdomain.TypeIssueOpened:        none(projection.Captured, "domain-issues.md updatedAt: issue_opened sets it to createdAt, labels given included (new-repos 068)"),
+		prdomain.TypeIssueEdited:        issue("domain-issues.md updatedAt: issue_edited (issues-rest 031 to 045)"),
+		prdomain.TypeIssueClosed:        issue("domain-issues.md updatedAt: issue_closed (issues-rest 054)"),
+		prdomain.TypeIssueReopened:      issue("domain-issues.md updatedAt: issue_reopened (issues-rest 065)"),
+		prdomain.TypeIssueReasonChanged: issue("domain-issues.md updatedAt: issue_reason_changed (issues-rest 063)"),
+		prdomain.TypeIssueTypeChanged:   issue("domain-issues.md updatedAt: issue_type_changed (issues-rest 259 and 263)"),
+		prdomain.TypeIssueLabeled:       pull(false, "issue_labeled"),
+		prdomain.TypeIssueUnlabeled:     pull(false, "issue_unlabeled"),
+		prdomain.TypeIssueMilestoned:    pull(false, "issue_milestoned"),
+		prdomain.TypeIssueDemilestoned:  pull(false, "issue_demilestoned"),
+		prdomain.TypeIssueAssigned:      pull(false, "issue_assigned"),
+		prdomain.TypeIssueUnassigned:    pull(false, "issue_unassigned"),
+		prdomain.TypeIssueLocked:        pull(false, "issue_locked"),
+		prdomain.TypeIssueUnlocked:      pull(false, "issue_unlocked"),
 	}
 }
 
