@@ -206,7 +206,10 @@ func repoOfPath(template, path string) (string, string, bool) {
 //     installation token.
 //   - An issue's (card 091): prdomain has no bot actors, and an App's issue
 //     carries performed_via_github_app, which the twin doesn't serve. Not
-//     implemented, with the permission.
+//     implemented, with the permission. When they are allowed: update, lock
+//     and unlock accept pull_requests=write, and already answer a plain
+//     issue's write with that alone 403 (plainIssueWriteHidden, review
+//     fixes for 091).
 var botWrites = parseBotWrites(botWritesTxt) //nolint:gochecknoglobals // a constant table, parsed once
 
 // botWritesTxt is botWrites' table: each line an operation and how it

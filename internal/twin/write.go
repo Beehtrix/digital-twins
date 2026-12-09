@@ -57,6 +57,11 @@ func (w Writer) Append(c orgproj.Credential, p eventlog.Payload) (eventlog.Event
 // clock's now, the same second, and a step clock steps once for the request,
 // as for one event. On a refusal, failed is the index of the payload the
 // domains refused (-1 for a failure that isn't one payload's).
+//
+// A batch that passed its rehearsal can still fail part way (an observer
+// failing, which breaks the twin; or a wall clock ticking over): then the
+// events appended before the failure are returned with the error, and the
+// clock steps for them, since the log keeps them.
 func (w Writer) AppendAll(c orgproj.Credential, ps ...eventlog.Payload) (events []eventlog.Event, failed int, err error) {
 	if len(ps) == 1 {
 		ev, err := w.Append(c, ps[0])
@@ -77,10 +82,13 @@ func (w Writer) AppendAll(c orgproj.Credential, ps ...eventlog.Payload) (events 
 		}
 	}
 	events, failed, err = w.t.log.AppendBatch(drafts)
-	if err != nil {
-		return nil, failed, fmt.Errorf("append %d events: %w", len(ps), w.t.failure(err))
+	if len(events) > 0 {
+		// Stamped from now and recorded, even if a later one failed.
+		w.t.clock.Advance()
 	}
-	w.t.clock.Advance()
+	if err != nil {
+		return events, failed, fmt.Errorf("append %d events: %w", len(ps), w.t.failure(err))
+	}
 	return events, -1, nil
 }
 

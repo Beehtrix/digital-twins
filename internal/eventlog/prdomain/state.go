@@ -64,7 +64,8 @@ type issue struct {
 
 	// reason and duplicateOf are a plain issue's state_reason and the
 	// number it duplicates (card 091), and typeID its issue type's ID (0
-	// for none).
+	// for none). Read typeID through Domain.typeOf: it keeps a deleted
+	// type's ID.
 	reason      StateReason
 	duplicateOf int
 	typeID      int64

@@ -71,6 +71,16 @@ func TestIssueMutationsGraphQL(t *testing.T) {
 	issueLifecycle(t, f, id, number)
 	issueLockAndType(t, f, id, number)
 	issueMove(t, f, id, number)
+
+	// Once acme blocks erin, erin can't open an issue in its repositories
+	// (review fixes for 091; believed, GitHub's answer not recorded).
+	f.append(`{"actor":"` + world.Owner + `","type":"user_blocked","payload":{"blocker":"acme","user":"erin"}}`)
+	twintest.WantNothingAppended(t, f.tw, func() {
+		r = f.ask(world.Erin, fmt.Sprintf(`mutation { createIssue(input: {repositoryId: %q, title: "Again"}) { issue { number } } }`, apiID))
+	})
+	if len(r.Errors) != 1 || r.Errors[0]["type"] != "NOT_IMPLEMENTED" {
+		t.Errorf("a blocked user's createIssue: %v", r.Errors)
+	}
 }
 
 // issueLifecycle is TestIssueMutationsGraphQL's edit, closes and reopen.

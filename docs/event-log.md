@@ -55,7 +55,7 @@ flowchart LR
 
 `Log.DecodeDraft(line)` parses one JSONL line into a `Draft` with the same strictness as `Load`, for sources that aren't a seed file: the control plane's `POST /_twin/events`. `at` is optional (left out, the clock stamps the event) and `seq` must be absent, because the log assigns sequence numbers. `Event` marshals as its JSONL line, so an event can be served as it is saved.
 
-`Log.AppendBatch(drafts)` appends several drafts all or nothing: it rehearses them on a scratch log (recorded events and schedule replayed, a copy of the clock via `Cloner`, fresh domains) and only then appends for real. The control plane uses it. `Load` skips blank lines (the "seq" position check counts events, so it is unaffected; errors still name the file's line).
+`Log.AppendBatch(drafts)` appends several drafts all or nothing: it rehearses them on a rehearsal log (domains of its own, built by the same factory and kept caught up with the recorded events between batches, a copy of the schedule, a copy of the clock via `Cloner`) and only then appends for real. A batch costs its own drafts and the events since the last batch, not a replay of the whole log; a refused rehearsal (or one that disagrees with the real run) is thrown away and rebuilt by the next batch (review fixes for 091). If a draft fails for real after the rehearsal passed (an observer failing, or a wall clock ticking over), the events appended before it stay appended and are returned with the error: `twin.Writer.AppendAll` steps the clock for them and `rest.commandAll` answers it as a fault, not a refusal. The control plane uses it. `Load` skips blank lines (the "seq" position check counts events, so it is unaffected; errors still name the file's line).
 
 ## Clock and randomness
 

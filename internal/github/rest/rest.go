@@ -201,7 +201,7 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 	if status == 0 {
 		status = http.StatusOK
 	}
-	if !anonymousPatchOrPut401(r, m, status) {
+	if !anonymousPatchOrPut401(r, op.id, m, status) {
 		ratelimit.SetHeaders(c.header, b)
 	}
 	if !plainOp(op.id) {
@@ -215,12 +215,16 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 }
 
 // anonymousPatchOrPut401 reports whether the answer is an anonymous
-// caller's 401 to a PATCH or a PUT, which carries no X-RateLimit-* where a
-// POST's and a GET's do (captured: issues-rest 048, 089, 388 and 429 against
-// 027, 029 and the reads; card 091). An anonymous DELETE's 401 wasn't
-// captured, and keeps them.
-func anonymousPatchOrPut401(r *http.Request, m *budget.Meter, status int) bool {
-	return status == http.StatusUnauthorized && m.Anonymous() && (r.Method == http.MethodPatch || r.Method == http.MethodPut)
+// caller's 401 to issues/update (a PATCH) or issues/lock (a PUT), which
+// carries no X-RateLimit-* where a POST's and a GET's do (captured:
+// issues-rest 048, 089, 388 and 429 against 027, 029 and the reads; card
+// 091). It is scoped to those two (review fixes for 091): no recording has
+// an anonymous PATCH's or PUT's 401 to any other operation, so whether
+// theirs drop the headers too is unknown (believed: they keep them, as every
+// other 401 does). An anonymous DELETE's 401 wasn't captured either.
+func anonymousPatchOrPut401(r *http.Request, opID string, m *budget.Meter, status int) bool {
+	return status == http.StatusUnauthorized && m.Anonymous() &&
+		(r.Method == http.MethodPatch && opID == opIssuesUpdate || r.Method == http.MethodPut && opID == opIssuesLock)
 }
 
 // versionError answers a version header the twin can't serve: a 400, or a

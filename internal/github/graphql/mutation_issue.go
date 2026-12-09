@@ -78,14 +78,20 @@ func besidePayload(ctx context.Context, err error) {
 
 // issueRefusals are what an issue mutation answers the domain's refusals:
 // FORBIDDEN for who may not (captured), NOT_FOUND for what isn't there as
-// the viewer sees it, and NOT_IMPLEMENTED for an input it refuses, whose
-// answer wasn't recorded.
+// the viewer sees it, and NOT_IMPLEMENTED for an input it refuses and for a
+// blocked viewer, whose answers weren't recorded.
 func issueRefusals(ctx context.Context, mutation, id string) refusals {
 	return refusals{
 		notAllowed: func() error { return noPermission(viewerOf(ctx), mutation) },
 		reference:  func() error { return nodeMissing(id) },
 		invalid: func() error {
 			return notImplementedArg("Mutation." + lowerFirst(mutation) + " with an input the twin refuses")
+		},
+		// The repository's owner blocked the viewer (review fixes for 091:
+		// the domain refuses a blocked user's issue_opened; no capture
+		// blocked anyone, so GitHub's answer isn't known).
+		blocked: func() error {
+			return notImplementedArg("Mutation." + lowerFirst(mutation) + " by a user the repository's owner blocked")
 		},
 	}
 }

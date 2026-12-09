@@ -2,6 +2,7 @@ package eventlog_test
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -101,3 +102,42 @@ type fixedClock struct{}
 
 func (fixedClock) Now() time.Time { return start() }
 func (fixedClock) Advance()       {}
+
+// A refused batch leaves the log and its domains as they were, and so does
+// the rehearsal it was refused in: the next batch is rehearsed against the
+// recorded events only, not the refused batch's earlier drafts. Events
+// recorded between batches are rehearsed against too (review fixes for 091:
+// the rehearsal log is kept between batches, not rebuilt).
+func TestAppendBatchRefusalLeavesLogAndDomainsUntouched(t *testing.T) {
+	t.Parallel()
+
+	l, d := newLog(t, time.Second)
+	good := func(s string) eventlog.Draft { return eventlog.Draft{Actor: "alice", Payload: note{Text: s}} }
+	if _, _, err := l.AppendBatch([]eventlog.Draft{good("a"), good("b")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, i, err := l.AppendBatch([]eventlog.Draft{good("x"), good("k=1"), good("banned")}); !errors.Is(err, errBanned) || i != 2 {
+		t.Fatalf("refused batch: index %d, %v", i, err)
+	}
+	if l.Len() != 2 || !slices.Equal(d.applied, []string{"a", "b"}) {
+		t.Fatalf("after a refused batch: %d events, applied %v", l.Len(), d.applied)
+	}
+	// The refused batch's drafts aren't in the rehearsal either.
+	if _, i, err := l.AppendBatch([]eventlog.Draft{good("c"), good("needs:x")}); !errors.Is(err, eventlog.ErrReference) || i != 1 {
+		t.Errorf("a draft needing the refused batch's x: index %d, %v", i, err)
+	}
+	if _, _, err := l.AppendBatch([]eventlog.Draft{good("k=1"), good("c")}); err != nil {
+		t.Errorf("k=1 again after its batch was refused: %v", err)
+	}
+	// An event appended alone between batches is rehearsed against.
+	appendNote(t, l, "y")
+	if _, i, err := l.AppendBatch([]eventlog.Draft{good("needs:y"), good("k=1")}); !errors.Is(err, eventlog.ErrExists) || i != 1 {
+		t.Errorf("k=1 a second time: index %d, %v", i, err)
+	}
+	if _, _, err := l.AppendBatch([]eventlog.Draft{good("needs:y"), good("needs:c")}); err != nil {
+		t.Errorf("drafts needing recorded events: %v", err)
+	}
+	if want := []string{"a", "b", "k=1", "c", "y", "needs:y", "needs:c"}; !slices.Equal(d.applied, want) {
+		t.Errorf("applied %v, want %v", d.applied, want)
+	}
+}

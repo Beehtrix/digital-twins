@@ -69,6 +69,9 @@ func (p IssueOpened) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
+	if err := d.blockedFromOpening(a.info, ev.Actor); err != nil {
+		return err
+	}
 	if p.Title == "" {
 		return fmt.Errorf("%w: an issue needs a title", eventlog.ErrInvalid)
 	}
@@ -102,6 +105,23 @@ func (p IssueOpened) check(d *Domain, ev eventlog.Event) error {
 		if _, err := d.issueType(p.Repo, p.Type); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// blockedFromOpening is a block's rule for opening an issue (review fixes
+// for 091; believed, from GitHub's docs on blocking a user from an
+// organisation and from a personal account: "In repositories you own,
+// blocked users also cannot: Open issues"): refused if the repository's
+// owner, an organisation or a user, has blocked the actor. The docs list no
+// other issue write a block prevents on the blocked user's own issue (an
+// edit, a close, a reopen, a lock stay as they were: an edit of the
+// blocker's issue already needs write, which the block took), so only the
+// open is refused. GraphQL's viewerCanCreateIssues reads the same rule.
+func (d *Domain) blockedFromOpening(info orgdomain.RepoInfo, actor string) error {
+	owner, _, _ := orgdomain.SplitRepo(info.FullName)
+	if d.org.Blocked(owner, actor) {
+		return fmt.Errorf("%w: %w: %s has blocked %q", eventlog.ErrInvalid, orgdomain.ErrBlocked, owner, actor)
 	}
 	return nil
 }

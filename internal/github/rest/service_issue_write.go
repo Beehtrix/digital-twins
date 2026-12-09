@@ -210,6 +210,20 @@ func (x *exchange) unrecorded(what string) func() error {
 	return func() error { return x.notImplemented("GitHub's answer to " + what) }
 }
 
+// plainIssueWriteHidden is the 403 for an installation token without
+// issues that writes a plain issue (review fixes for 091): issues/update,
+// lock and unlock accept pull_requests=write (accepted_permissions.txt), which
+// covers a pull request's issue facet but not a plain issue, as the reads'
+// plainIssuesHidden. Believed, from GitHub's docs on the two permissions
+// (no capture has an installation token writing an issue); unreachable
+// while botWrites has these writes unmodelled.
+func (x *exchange) plainIssueWriteHidden(ctx context.Context, is prproj.Issue) error {
+	if is.Pull == nil && plainIssuesHidden(ctx) {
+		return x.fail(http.StatusForbidden, msgIntegration)
+	}
+	return nil
+}
+
 // issueWritable is the checks before an issue write on a repository: 410
 // for a plain issue's write where issues are off (believed), 403 for an
 // archived one (believed, as card 073's writes).
@@ -349,6 +363,9 @@ func (s *service) IssuesCreate(ctx context.Context, req *oas.IssuesCreateReq, pa
 		notAllowed: x.needRepoAdmin,
 		invalid:    x.unrecorded("an issue it refuses"),
 		reference:  x.unrecorded("an issue type, label or assignee it doesn't have"),
+		// The repository's owner blocked the viewer (review fixes for 091;
+		// no capture blocked anyone).
+		blocked: x.unrecorded("a blocked user opening an issue"),
 	}})
 	evs, err := s.commandAll(x, v, causes)
 	if err != nil {
@@ -467,6 +484,9 @@ func (s *service) IssuesUpdate(ctx context.Context, req oas.OptIssuesUpdateReq, 
 	}
 	u := &issueUpdate{s: s, x: x, v: v, is: is, req: req.Value}
 	if err := x.issueWritable(is.Repository, u.plain()); err != nil {
+		return nil, err
+	}
+	if err := x.plainIssueWriteHidden(ctx, is); err != nil {
 		return nil, err
 	}
 	b := u.req
@@ -846,6 +866,9 @@ func (s *service) lockable(ctx context.Context, x *exchange, v auth.Viewer, owne
 		return prproj.Issue{}, err
 	}
 	if err := x.issueWritable(is.Repository, is.Pull == nil); err != nil {
+		return prproj.Issue{}, err
+	}
+	if err := x.plainIssueWriteHidden(ctx, is); err != nil {
 		return prproj.Issue{}, err
 	}
 	if !is.Repository.Permission.AtLeast(orgdomain.Write) {

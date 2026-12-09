@@ -172,6 +172,11 @@ func (s *service) commandAll(x *exchange, v auth.Viewer, causes []cause) ([]even
 	if err == nil {
 		return evs, nil
 	}
+	if len(evs) > 0 {
+		// Part of the batch was appended after its rehearsal passed (review
+		// fixes for 091): not a refusal, which would say nothing happened.
+		return evs, fmt.Errorf("write: %d of %d causes appended: %w", len(evs), len(causes), err)
+	}
 	k := orgdomain.RefusalOf(err)
 	if k == orgdomain.NotRefused || failed < 0 || failed >= len(causes) {
 		return nil, fmt.Errorf("write: %w", err)

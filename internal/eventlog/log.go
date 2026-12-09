@@ -34,6 +34,10 @@ type Log struct {
 	dropped   []Dropped
 	observers []Observer
 	fatal     error // set when an observer fails; the log then refuses to move
+	// rehearsal is AppendBatch's log for rehearsing a batch: the recorded
+	// events (a prefix of events) on domains of its own, nil until the first
+	// batch and after a rehearsal that can't be kept (batch.go).
+	rehearsal *Log
 }
 
 type registration struct {

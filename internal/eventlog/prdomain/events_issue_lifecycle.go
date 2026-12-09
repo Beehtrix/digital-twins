@@ -98,7 +98,7 @@ func (p IssueTypeChanged) check(d *Domain, ev eventlog.Event) error {
 		return err
 	}
 	if p.Type == "" {
-		if is.typeID == 0 {
+		if d.typeOf(is) == 0 {
 			return fmt.Errorf("%w: #%d has no type", eventlog.ErrInvalid, p.Number)
 		}
 		return nil
@@ -107,7 +107,7 @@ func (p IssueTypeChanged) check(d *Domain, ev eventlog.Event) error {
 	if err != nil {
 		return err
 	}
-	if t.ID == is.typeID {
+	if t.ID == d.typeOf(is) {
 		return fmt.Errorf("%w: #%d is already a %s", eventlog.ErrInvalid, p.Number, t.Name)
 	}
 	return nil
@@ -119,6 +119,18 @@ func (p IssueTypeChanged) apply(d *Domain, _ eventlog.Event) {
 	if t, err := d.issueType(p.Repo, p.Type); err == nil {
 		is.typeID = t.ID
 	}
+}
+
+// typeOf is the issue's type's ID, 0 for none. A type the organisation has
+// since deleted is none (review fixes for 091): the projection clears
+// issues.type_id on issue_type_deleted, which this domain doesn't see, so
+// it reads the type's existence from the organisation domain instead of
+// keeping the deleted ID.
+func (d *Domain) typeOf(is *issue) int64 {
+	if is.typeID != 0 && !d.org.HasIssueType(is.typeID) {
+		return 0
+	}
+	return is.typeID
 }
 
 // issueType is the repository owner's enabled issue type of that name: a

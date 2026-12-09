@@ -12,17 +12,22 @@ import (
 )
 
 // What a repository's GraphQL fields read of the pull request domain (card
-// 082): who took part in its pull requests, how the viewer last merged one,
+// 082): who took part in its issues and pull requests, how the viewer last merged one,
 // and which community health files its content has. Each first reads the
 // repository as the viewer sees it (orgproj.Reader.Repo, bound to the
 // viewer's access key), and every query after is keyed off that repository
 // alone.
 
-// Participants are the accounts that took part in a repository's pull
-// requests: their authors and the authors of their comments and reviews,
-// in ID order (GraphQL's mentionableUsers adds them to the repository's
-// readers; believed, from GitHub's "participants" in its mention
-// suggestions).
+// Participants are the accounts that took part in a repository's issues
+// and pull requests: their authors and the authors of their comments and
+// reviews, in ID order (GraphQL's mentionableUsers adds them to the
+// repository's readers; believed, from GitHub's "participants" in its
+// mention suggestions). Plain issues' authors and commenters count (review
+// fixes for 091; believed: GitHub suggests anyone who took part in the
+// repository's conversations), except to an installation token without
+// issues, which can't read plain issues (as REST's plainIssuesHidden).
+// Which of them the viewer may see is the caller's (orgproj's
+// repoUserVisible narrows the list, card 082's review fixes).
 func (r *Reader) Participants(ctx context.Context, v Viewer, fullName string) ([]int64, error) {
 	repo, err := r.org.Repo(ctx, v, fullName)
 	if err != nil {
@@ -32,15 +37,17 @@ func (r *Reader) Participants(ctx context.Context, v Viewer, fullName string) ([
 	if err != nil {
 		return nil, fmt.Errorf("participants: %w", err)
 	}
+	g := orgproj.CredentialFrom(ctx).Installation
+	pullsOnly := g != nil && g.Permissions["issues"] == ""
 	return queryAll(ctx, db, func(rows *sql.Rows) (int64, error) {
 		var id int64
 		return id, scanErr(rows.Scan(&id))
-	}, `SELECT author_id FROM issues WHERE repo_id = ?1 AND pull_id IS NOT NULL
-		UNION SELECT c.author_id FROM issue_comments c JOIN issues i ON i.id = c.issue_id WHERE i.repo_id = ?1 AND i.pull_id IS NOT NULL
+	}, `SELECT author_id FROM issues WHERE repo_id = ?1 AND (NOT ?2 OR pull_id IS NOT NULL)
+		UNION SELECT c.author_id FROM issue_comments c JOIN issues i ON i.id = c.issue_id WHERE i.repo_id = ?1 AND (NOT ?2 OR i.pull_id IS NOT NULL)
 		UNION SELECT w.author_id FROM reviews w JOIN pulls p ON p.id = w.pull_id WHERE p.repo_id = ?1 AND w.state <> 'pending'
 		UNION SELECT c.author_id FROM review_comments c JOIN pulls p ON p.id = c.pull_id
 			JOIN reviews w ON w.id = c.review_id WHERE p.repo_id = ?1 AND w.state <> 'pending'
-		ORDER BY 1`, repo.ID)
+		ORDER BY 1`, repo.ID, pullsOnly)
 }
 
 // LastMergeMethod is how the viewer last merged one of a repository's pull

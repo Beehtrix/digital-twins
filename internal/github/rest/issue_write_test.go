@@ -1,11 +1,15 @@
 package rest
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"testing"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/twin/twintest"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
@@ -90,6 +94,14 @@ func TestIssueCreateRefusals(t *testing.T) {
 	if e := errorsOf(t, r); len(e) != 1 || e[0]["message"] != "assignees erin cannot be assigned to this issue" {
 		t.Errorf("an unassignable assignee: %s", r.Raw)
 	}
+
+	// A user the organisation blocked can't open an issue in its
+	// repositories (review fixes for 091; believed, and GitHub's answer
+	// wasn't recorded, so 501).
+	if r := f.send(http.MethodPut, world.Owner, "/orgs/acme/blocks/erin", ""); r.Status != http.StatusNoContent {
+		t.Fatalf("block erin: %d %s", r.Status, r.Raw)
+	}
+	f.refused(t, http.MethodPost, world.Erin, "/repos/acme/api/issues", `{"title":"x"}`, http.StatusNotImplemented)
 }
 
 func TestIssueUpdate(t *testing.T) {
@@ -237,5 +249,63 @@ func TestIssueTypeDeletedClearsIssues(t *testing.T) {
 	}
 	if is := f.get(world.Alice, "/repos/acme/api/issues/13").object(t); str(t, sub(t, is, "type"), "name") != "Feature" {
 		t.Errorf("#13 keeps its type: %v", is["type"])
+	}
+}
+
+// An anonymous 401 to issues/update or issues/lock has no X-RateLimit-*
+// (captured: issues-rest 048, 089); another PATCH's or PUT's keeps them
+// (review fixes for 091: believed, no capture has one).
+func TestAnonymousWrite401RateLimitHeaders(t *testing.T) {
+	f := newBase(t)
+	for _, c := range []struct {
+		method, path string
+		headers      bool
+	}{
+		{http.MethodPatch, "/repos/acme/api/issues/14", false},
+		{http.MethodPut, "/repos/acme/api/issues/14/lock", false},
+		{http.MethodPatch, "/repos/acme/api", true},
+		{http.MethodPut, "/user/starred/acme/api", true},
+		{http.MethodPost, "/repos/acme/api/issues", true},
+	} {
+		r := f.send(c.method, "", c.path, `{"title":"x"}`)
+		if r.Status != http.StatusUnauthorized {
+			t.Errorf("%s %s: %d", c.method, c.path, r.Status)
+		}
+		if got := r.Header.Get("X-Ratelimit-Limit") != ""; got != c.headers {
+			t.Errorf("%s %s: X-RateLimit-Limit sent %v, want %v", c.method, c.path, got, c.headers)
+		}
+	}
+}
+
+// An installation token with pull_requests=write and no issues may write a
+// pull request's issue facet but not a plain issue (review fixes for 091;
+// believed). Tested on the guard itself: botWrites has the writes
+// unmodelled, so no token reaches it yet.
+func TestPlainIssueWriteHidden(t *testing.T) {
+	t.Parallel()
+	prsOnly := auth.WithCredential(context.Background(), auth.Credential{Viewer: "bot",
+		Installation: &orgproj.Grant{Permissions: map[string]string{"pull_requests": "write"}}})
+	withIssues := auth.WithCredential(context.Background(), auth.Credential{Viewer: "bot",
+		Installation: &orgproj.Grant{Permissions: map[string]string{"issues": "write"}}})
+	plain, pull := prproj.Issue{}, prproj.Issue{Pull: &prproj.Pull{}}
+	for _, c := range []struct {
+		name    string
+		ctx     context.Context //nolint:containedctx // a test table
+		is      prproj.Issue
+		refused bool
+	}{
+		{"pull_requests alone, a plain issue", prsOnly, plain, true},
+		{"pull_requests alone, a pull request", prsOnly, pull, false},
+		{"issues, a plain issue", withIssues, plain, false},
+		{"a user, a plain issue", auth.WithViewer(context.Background(), "alice"), plain, false},
+	} {
+		x := &exchange{}
+		err := x.plainIssueWriteHidden(c.ctx, c.is)
+		if (err != nil) != c.refused {
+			t.Errorf("%s: %v", c.name, err)
+		}
+		if c.refused && (x.problem == nil || x.problem.status != http.StatusForbidden || x.problem.message != msgIntegration) {
+			t.Errorf("%s: %+v", c.name, x.problem)
+		}
 	}
 }
