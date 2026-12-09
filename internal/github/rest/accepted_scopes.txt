@@ -117,7 +117,7 @@ pulls/list-review-comments-for-repo            |                                
 pulls/get-review-comment                       |                                          | repo
 issues/get                                     | repo                                     | =
 issues/list-for-repo                           | repo                                     | =
-issues/list-comments                           |                                          | -
+issues/list-comments                           |                                          | repo
 issues/list-comments-for-repo                  | repo                                     | -
 issues/get-comment                             |                                          | repo
 issues/list-labels-for-repo                    | repo                                     | -
@@ -260,3 +260,11 @@ issues/unlock                                  | public_repo, repo              
 issues/list                                    |                                          | -
 issues/list-for-authenticated-user             |                                          | -
 issues/list-for-org                            |                                          | =
+# Issue comment writes (card 094): captured (issues-rest 077 to 134, both
+# versions): every answer sends no scope but a 404, which sends repo (the
+# create's 109, the delete's 130); no 404 of the other three was captured.
+issues/create-comment                          |                                          | repo
+issues/update-comment                          |                                          | -
+issues/delete-comment                          |                                          | repo
+issues/pin-comment                             |                                          | -
+issues/unpin-comment                           |                                          | -

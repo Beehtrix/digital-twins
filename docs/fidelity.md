@@ -116,7 +116,10 @@ A write whose request needs an ID an earlier unimplemented write was meant to gi
 | Milestone deletion; milestoning bumps the milestone | card [095](../tasks/ready/095-labels-and-milestones.md) |
 | Asynchronous writes beyond the modelled delays: a force push's `pushed_at` read late, writes straddling a second; the lagging sort key | [consistency](consistency.md#evidence-and-what-isnt-modelled) |
 | GitHub's `mergeable` window after a push varies, and reads inside the second it flips | [consistency](consistency.md#the-push-lag-captured) (nothing to fix: the lab's 1 s fits the most reads) |
-| Same-second order on repository-wide comment lists follows no rule on GitHub | [pull request domain](domain-pull-requests.md#pagination-and-ordering) (nothing to fix: no order to copy) |
+| GitHub hides the comments of the accounts it flagged (charlie, and by the evidence admin) from everyone else and leaves them out of counts | `declarations_094_comments.go`; [issue comments](domain-issues.md#issue-comments) (nothing to fix: no account can be made to test it) |
+| GitHub numbered comments sent in parallel in an order the capture doesn't record (ties, edges), which also hides whether same-second comment lists follow a rule (the old tie-order declaration went stale) | [replay-parallel-arrival](../tasks/backlog/replay-parallel-arrival.md) |
+| GitHub sent `pin` on issue comment reads only from 2026-12-03 | `declarations_094_comments.go` |
+| A plain issue's `updated_at` didn't move for a comment's edit or delete | [issue-write-unknowns](../tasks/backlog/issue-write-unknowns.md) |
 | Issues that aren't pull requests (`new-repos` reads issue #1) | card [089](../tasks/ready/089-issues-domain-shape.md) |
 | No teams, so a team can't be a requested reviewer (`graphql-shape`) | [teams-domain](../tasks/backlog/teams-domain.md) |
 | GitHub's first users (`mojombo`'s public repositories, gists, followers and following): the lab tells their profiles, not their histories | `declarations_049_milestone1.go` (nothing to fix: GitHub's world beyond the test org) |

@@ -57,6 +57,10 @@ type AppsListReposAccessibleToInstallationRes interface {
 	appsListReposAccessibleToInstallationRes()
 }
 
+type IssuesCreateCommentRes interface {
+	issuesCreateCommentRes()
+}
+
 type IssuesCreateRes interface {
 	issuesCreateRes()
 }
@@ -105,8 +109,20 @@ type IssuesLockRes interface {
 	issuesLockRes()
 }
 
+type IssuesPinCommentRes interface {
+	issuesPinCommentRes()
+}
+
 type IssuesUnlockRes interface {
 	issuesUnlockRes()
+}
+
+type IssuesUnpinCommentRes interface {
+	issuesUnpinCommentRes()
+}
+
+type IssuesUpdateCommentRes interface {
+	issuesUpdateCommentRes()
 }
 
 type IssuesUpdateRes interface {

@@ -579,8 +579,8 @@ IssueComment.url
 IssueComment.resourcePath
 IssueComment.reactions
 IssueComment.reactionGroups
-# Card 041, for gh: edited or not, the viewer's own or not, and never minimised
-# (nothing minimises a comment; REST's minimized is null).
+# Card 041, for gh: edited or not, the viewer's own or not, and whether it is
+# minimised (card 094; REST's minimized is null while it isn't).
 IssueComment.includesCreatedEdit
 IssueComment.isMinimized
 IssueComment.minimizedReason
@@ -997,3 +997,70 @@ IssueConnection.pageInfo
 IssueConnection.totalCount
 IssueEdge.cursor
 IssueEdge.node
+
+# Issue comments (card 094): posted, edited, deleted, pinned and minimized, on
+# a plain issue or a pull request, and every field of IssueComment but the
+# timeline's (docs/domain-issues.md#issue-comments). Not implemented: the
+# addComment payload's timelineEdge (card 100), a UserContentEdit's id (its
+# node ID format wasn't recorded) and diff (nor its format), a
+# PinnedIssueComment's id, databaseId and fullDatabaseId (no capture).
+IssueComment.bodyHTML
+IssueComment.bodyText
+IssueComment.createdViaEmail
+IssueComment.editor
+IssueComment.fullDatabaseId
+IssueComment.isPinned
+IssueComment.issue
+IssueComment.pinnedAt
+IssueComment.pinnedBy
+IssueComment.repository
+IssueComment.userContentEdits
+IssueComment.viewerCanDelete
+IssueComment.viewerCanMinimize
+IssueComment.viewerCanPin
+IssueComment.viewerCanReact
+IssueComment.viewerCanUnminimize
+IssueComment.viewerCanUnpin
+IssueComment.viewerCanUpdate
+IssueComment.viewerCannotUpdateReasons
+Issue.comments
+Issue.userContentEdits
+Issue.pinnedIssueComment
+PinnedIssueComment.issue
+PinnedIssueComment.issueComment
+PinnedIssueComment.pinnedAt
+PinnedIssueComment.pinnedBy
+UserContentEdit.createdAt
+UserContentEdit.deletedAt
+UserContentEdit.deletedBy
+UserContentEdit.editedAt
+UserContentEdit.editor
+UserContentEdit.updatedAt
+UserContentEditConnection.edges
+UserContentEditConnection.nodes
+UserContentEditConnection.pageInfo
+UserContentEditConnection.totalCount
+UserContentEditEdge.cursor
+UserContentEditEdge.node
+User.issueComments
+Mutation.addComment
+AddCommentPayload.clientMutationId
+AddCommentPayload.commentEdge
+AddCommentPayload.subject
+Mutation.updateIssueComment
+UpdateIssueCommentPayload.clientMutationId
+UpdateIssueCommentPayload.issueComment
+Mutation.deleteIssueComment
+DeleteIssueCommentPayload.clientMutationId
+Mutation.minimizeComment
+MinimizeCommentPayload.clientMutationId
+MinimizeCommentPayload.minimizedComment
+Mutation.unminimizeComment
+UnminimizeCommentPayload.clientMutationId
+UnminimizeCommentPayload.unminimizedComment
+Mutation.pinIssueComment
+PinIssueCommentPayload.clientMutationId
+PinIssueCommentPayload.issueComment
+Mutation.unpinIssueComment
+UnpinIssueCommentPayload.clientMutationId
+UnpinIssueCommentPayload.issueComment

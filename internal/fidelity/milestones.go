@@ -21,7 +21,7 @@ func Versions() []string { return []string{"2022-11-28", "2026-03-10"} }
 func nothingToFix(cause string) bool {
 	switch cause {
 	case causeBudgets, causeClientID, causeWeakETag, cause304Type, causeMergeable,
-		causeLatestOrder, causeTieOrder, causeCountTie, causeFlagged, causeGitHubRandom, causeFirstUsers,
+		causeLatestOrder, causeCountTie, causeFlagged, causeHiddenAccounts, causeGitHubRandom, causeFirstUsers,
 		causeStorageSize, causeOutsideTopics, causeBestMatch:
 		return true
 	}

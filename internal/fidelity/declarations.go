@@ -17,7 +17,6 @@ const (
 	causeMergeable    = "GitHub's mergeable window after a push varies"
 	causeSortLag      = "GitHub's sort key lags updatedAt for a few seconds"
 	causeLatestOrder  = "GitHub's latestReviews order sometimes follows no rule"
-	causeTieOrder     = "GitHub's same-second order on repository-wide comment lists follows no rule"
 	causeCountTie     = "GitHub's order among issues with the same comment count follows no rule"
 	causeMilestones   = "milestone deletion is not modelled"
 	causeGitData      = "the Git Data API is not implemented"
@@ -66,6 +65,9 @@ func Declarations() []Declared {
 		// card 093: declarations_093_issue_lists.go, before card 050's
 		// scenario-wide cause
 		issueListDeclarations(),
+		// card 094: declarations_094_comments.go, before card 050's
+		// scenario-wide cause
+		issueCommentDeclarations(),
 		// card 050: declarations_050_milestone2.go
 		milestone2Declarations(),
 		// card 051: declarations_051_milestone3.go
@@ -141,11 +143,6 @@ func pullDeclarations() []Declared {
 		// it first, by its creation time (docs/domain-pull-requests.md).
 		Declared{Cause: causeSortLag, Reason: "a list ordered by updated is ordered by a stale value for a few seconds after a bump; the twin orders by the true updatedAt by default, and the lag belongs to a toggle (backlog: delayed-updatedat-bumps)",
 			Scenario: scTies, Steps: []int{18, 19}, Kind: DivTieOrder},
-		// Within a second, GitHub's order was neither by ID nor reversed by
-		// direction: 13:52:30 came back by descending ID in asc and ascending
-		// in desc, 13:53:44 ascending in both (edges 116, 117, 119, 123).
-		Declared{Cause: causeTieOrder, Reason: "on GET /repos/{o}/{r}/issues/comments with sort=created or sort=updated, comments created in the same second come back in an order that isn't by ID, isn't reversed by direction, and differs from second to second; the twin breaks ties by ID in the sort's direction, as GitHub does on the per-PR list and in GraphQL (docs/domain-pull-requests.md)",
-			Scenario: scEdges, Steps: []int{116, 117, 119, 123}, Kind: DivTieOrder},
 		// sort=comments: #4 and #5 (one comment each) came 5, 4 both ways,
 		// while #1 and #3 (six each) came 3, 1 descending and 1, 3 ascending
 		// (issues 012, 013). The twin breaks ties by ID in the direction.

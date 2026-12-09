@@ -165,6 +165,15 @@ var mutationWrites = map[string]struct { //nolint:gochecknoglobals // a constant
 	"transferIssue":          {auth.BotUnmodelled, issuesWrite},
 	"lockLockable":           {auth.BotUnmodelled, issuesOrPullsWrite},
 	"unlockLockable":         {auth.BotUnmodelled, issuesOrPullsWrite},
+	// Card 094: the comment mutations, as REST's botWrites for the comment
+	// writes (a pin needs issues).
+	"addComment":         {auth.BotUnmodelled, issuesOrPullsWrite},
+	"updateIssueComment": {auth.BotUnmodelled, issuesOrPullsWrite},
+	"deleteIssueComment": {auth.BotUnmodelled, issuesOrPullsWrite},
+	"minimizeComment":    {auth.BotUnmodelled, issuesOrPullsWrite},
+	"unminimizeComment":  {auth.BotUnmodelled, issuesOrPullsWrite},
+	"pinIssueComment":    {auth.BotUnmodelled, issuesWrite},
+	"unpinIssueComment":  {auth.BotUnmodelled, issuesWrite},
 }
 
 var (

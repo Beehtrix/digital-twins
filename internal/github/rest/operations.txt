@@ -229,3 +229,10 @@ issues/unlock
 issues/list
 issues/list-for-authenticated-user
 issues/list-for-org
+# Issue comments (card 094): posted, edited, deleted, pinned and unpinned, on
+# plain issues and pull requests
+issues/create-comment
+issues/update-comment
+issues/delete-comment
+issues/pin-comment
+issues/unpin-comment

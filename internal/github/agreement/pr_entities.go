@@ -225,10 +225,26 @@ var issueCommentCols = append([]column{
 	{name: "updated_at", rest: "updated_at", gql: "updatedAt"},
 	{name: "html_url", rest: "html_url", gql: "url"},
 	{name: "issue", rest: "issue_url", gql: "pullRequest.number", restMap: lastSegment},
-	// Documented constants on both: nothing minimises a comment.
+	{name: "full_id", rest: "id", gql: "fullDatabaseId", gqlMap: toNumber},
+	// Card 094: a comment is minimized behind a reason, and pinned.
 	{name: "minimized", rest: "minimized", gql: "isMinimized", restMap: func(v any, p bool) (any, bool) { return v != nil, p }},
 	{name: "minimized_reason", rest: "minimized.reason", gql: "minimizedReason", absentIsNull: true},
+	{name: "pinned", rest: "pin", gql: "isPinned", restMap: func(v any, p bool) (any, bool) { return v != nil, p }},
+	{name: "pinned_at", rest: "pin.pinned_at", gql: "pinnedAt", absentIsNull: true},
+	{name: "pinned_by", rest: "pin.pinned_by.login", gql: "pinnedBy.login", absentIsNull: true},
 }, rollupCols...)
+
+// plainIssueCommentCols are issueCommentCols for a comment on a plain issue:
+// the issue is GraphQL's issue, not its pull request.
+var plainIssueCommentCols = func() []column {
+	out := slices.Clone(issueCommentCols)
+	for i, c := range out {
+		if c.name == "issue" {
+			out[i] = column{name: "issue", rest: "issue_url", gql: "issue.number", restMap: lastSegment}
+		}
+	}
+	return out
+}()
 
 var commentOnlyREST = []reasoned{
 	{"url", "the API URL"},
@@ -236,7 +252,7 @@ var commentOnlyREST = []reasoned{
 	{"_links", "REST's links, the URLs again"},
 	{"reactions", "compared as counts"},
 	{"performed_via_github_app", "documented constant: no App comments through the API"},
-	{"minimized", "documented constant: nothing minimises a comment"},
+	{"pin", "compared by the pinned columns"},
 	{"is_copilot_code_review", "documented constant: no Copilot reviews"},
 	{"copilot_code_review_*", "documented constants: no Copilot reviews"},
 	{"subject_type", "on the thread in GraphQL (subjectType), compared by the GraphQL tests"},

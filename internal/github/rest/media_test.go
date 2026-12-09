@@ -2,6 +2,7 @@ package rest
 
 import (
 	"net/http"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -45,12 +46,16 @@ func TestNegotiate(t *testing.T) {
 		{name: "a diff with a format", op: opPullsGet, accept: []string{"application/vnd.github.diff+json"}, param: mediaDiff, header: "github.v3; param=diff; format=json"},
 		{name: "a preview's diff", op: opPullsGet, accept: []string{"application/vnd.github.shadow-cat-preview.diff"}, param: mediaDiff, header: "github.v3; param=shadow-cat-preview.diff"},
 		{name: "a diff of another operation", op: "repos/get", accept: []string{"application/vnd.github.v3.diff"}, header: "github.v3; param=diff"},
+		// An issue comment's body params change which bodies it carries (card
+		// 094), not its representation.
+		{name: "a comment's full", op: "issues/get-comment", accept: []string{"application/vnd.github.v3.full+json"}, header: "github.v3; param=full; format=json"},
+		{name: "a comment's html", op: "issues/list-comments", accept: []string{"application/vnd.github.html+json"}, header: "github.v3; param=html; format=json"},
 		{name: "a pull request's sha", op: opPullsGet, accept: []string{"application/vnd.github.sha"}, header: "github.v3; param=sha"},
 		// Not acceptable: a 415.
 		{name: "HTML", op: opPullsGet, accept: []string{"text/html"}, header: unknown, notAcceptable: true},
 		// Not implemented.
 		{name: "raw", op: opPullsGet, accept: []string{"application/vnd.github.raw+json"}, unsupported: "application/vnd.github.raw+json"},
-		{name: "full", op: "issues/get-comment", accept: []string{"application/vnd.github.v3.full+json"}, unsupported: "application/vnd.github.v3.full+json"},
+		{name: "full of an issue", op: "issues/get", accept: []string{"application/vnd.github.v3.full+json"}, unsupported: "application/vnd.github.v3.full+json"},
 		{name: "a commit's sha", op: "repos/get-commit", accept: []string{"application/vnd.github.sha"}, unsupported: "application/vnd.github.sha"},
 		{name: "too many parts", op: opPullsGet, accept: []string{"application/vnd.github.v3.diff.patch"}, unsupported: "application/vnd.github.v3.diff.patch"},
 		{name: "not quite GitHub's", op: "repos/get", accept: []string{"application/vnd.githubx"}, unsupported: "application/vnd.githubx"},
@@ -61,7 +66,7 @@ func TestNegotiate(t *testing.T) {
 		if tc.unsupported != "" {
 			want.header = ""
 		}
-		if got != want {
+		if !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: got %+v; want %+v", tc.name, got, want)
 		}
 	}
@@ -75,7 +80,7 @@ func TestMediaTypeNotImplemented(t *testing.T) {
 	f := newBase(t)
 	for _, tc := range []struct{ path, media, op string }{
 		{"/repos/acme/api/pulls/1", "application/vnd.github.raw+json", opPullsGet},
-		{"/repos/acme/api/issues/comments", "application/vnd.github.full+json", "issues/list-comments-for-repo"},
+		{"/repos/acme/api/issues/3", "application/vnd.github.full+json", "issues/get"}, // an issue has no body params (an issue comment does: card 094)
 		{"/repos/acme/api/pulls/1", "application/vnd.github.v3.full+json", opPullsGet},
 	} {
 		r := f.get(alice, tc.path, accept(tc.media)...)

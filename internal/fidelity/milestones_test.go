@@ -94,7 +94,7 @@ func TestNothingToFixCausesAreRealCauses(t *testing.T) {
 	for _, d := range Declarations() {
 		declared[d.Cause] = true
 	}
-	for _, c := range []string{causeBudgets, causeClientID, causeWeakETag, cause304Type, causeMergeable, causeLatestOrder, causeTieOrder, causeCountTie, causeFlagged} {
+	for _, c := range []string{causeBudgets, causeClientID, causeWeakETag, cause304Type, causeMergeable, causeLatestOrder, causeCountTie, causeFlagged, causeHiddenAccounts} {
 		if !nothingToFix(c) {
 			t.Errorf("%q should be nothing to fix", c)
 		}

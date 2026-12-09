@@ -390,8 +390,31 @@ func issueCases() []bumpCase {
 	}
 }
 
+// commentStateCases are card 094's: a comment pinned, unpinned, minimized and
+// shown again, which bump nothing.
+func commentStateCases() []bumpCase {
+	return []bumpCase{
+		{name: "issue comment pinned", typ: "issue_comment_pinned", event: func(b *bumpRun) string {
+			return fmt.Sprintf(`{"actor":"owen","type":"issue_comment_pinned","payload":{`+p3+`,"comment":%d}}`, b.ids["erin's comment"])
+		}, want: nothing},
+		{name: "issue comment unpinned", typ: "issue_comment_unpinned", event: func(b *bumpRun) string {
+			return fmt.Sprintf(`{"actor":"owen","type":"issue_comment_unpinned","payload":{`+p3+`,"comment":%d}}`, b.ids["erin's comment"])
+		}, want: nothing},
+		{name: "comment minimized", typ: "comment_minimized", event: func(b *bumpRun) string {
+			return fmt.Sprintf(`{"actor":"erin","type":"comment_minimized","payload":{`+p3+`,"comment":%d,"classifier":"outdated"}}`, b.ids["erin's comment"])
+		}, want: nothing},
+		{name: "comment unminimized", typ: "comment_unminimized", event: func(b *bumpRun) string {
+			return fmt.Sprintf(`{"actor":"erin","type":"comment_unminimized","payload":{`+p3+`,"comment":%d}}`, b.ids["erin's comment"])
+		}, want: nothing},
+	}
+}
+
 // commentCases are comments, reviews, threads and reactions.
 func commentCases() []bumpCase {
+	return slices.Concat(commentHeadCases(), commentStateCases(), commentTailCases())
+}
+
+func commentHeadCases() []bumpCase {
 	return []bumpCase{
 		// Issue comments bump the pull request at once; an edit bumps the
 		// comment too.
@@ -407,6 +430,11 @@ func commentCases() []bumpCase {
 		{name: "reaction on an issue comment", typ: "reaction_added", event: func(b *bumpRun) string {
 			return fmt.Sprintf(`{"actor":"bob","type":"reaction_added","payload":{`+p3+`,"subject":"issue_comment","id":%d,"content":"+1"}}`, b.ids["erin's comment"])
 		}, want: nothing},
+	}
+}
+
+func commentTailCases() []bumpCase {
+	return []bumpCase{
 		{name: "issue comment deleted", typ: "issue_comment_deleted", event: func(b *bumpRun) string {
 			return fmt.Sprintf(`{"actor":"erin","type":"issue_comment_deleted","payload":{`+p3+`,"comment":%d}}`, b.ids["erin's comment"])
 		}, want: pr3},

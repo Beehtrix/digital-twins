@@ -242,9 +242,16 @@ func commentBumpRules() map[eventlog.Type]rule {
 			}),
 		},
 		prdomain.TypeIssueCommentDeleted: pull(false, "issue_comment_deleted"),
-		prdomain.TypeReviewSubmitted:     pull(true, "review_submitted, any state, and a reply in a thread"),
-		prdomain.TypeReviewStarted:       none(projection.Captured, "domain-pull-requests.md updatedAt: review_started (a pending review, 12 s)"),
-		prdomain.TypeReviewDeleted:       none(projection.Captured, "domain-pull-requests.md updatedAt: review_deleted (a pending review, 13 s)"),
+		// Card 094. Believed: nothing bumps the comment or its issue. The
+		// capture of a pin (issues-rest 125 and 126) shows the comment's
+		// updated_at unmoved; no capture read the issue after one.
+		prdomain.TypeIssueCommentPinned:   none(projection.Believed, "domain-issues.md updatedAt: a pin, an unpin, a minimize"),
+		prdomain.TypeIssueCommentUnpinned: none(projection.Believed, "domain-issues.md updatedAt: a pin, an unpin, a minimize"),
+		prdomain.TypeCommentMinimized:     none(projection.Believed, "domain-issues.md updatedAt: a pin, an unpin, a minimize"),
+		prdomain.TypeCommentUnminimized:   none(projection.Believed, "domain-issues.md updatedAt: a pin, an unpin, a minimize"),
+		prdomain.TypeReviewSubmitted:      pull(true, "review_submitted, any state, and a reply in a thread"),
+		prdomain.TypeReviewStarted:        none(projection.Captured, "domain-pull-requests.md updatedAt: review_started (a pending review, 12 s)"),
+		prdomain.TypeReviewDeleted:        none(projection.Captured, "domain-pull-requests.md updatedAt: review_deleted (a pending review, 13 s)"),
 		prdomain.TypeReviewDismissed: {
 			Bumps: "the pull request (delayed) and the review", Delayed: true, Status: projection.Captured,
 			Source: "domain-pull-requests.md updatedAt: review_dismissed; the review's updatedAt becomes the dismissal's time",

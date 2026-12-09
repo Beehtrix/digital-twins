@@ -60,7 +60,7 @@ Observed unless marked. As for the organisation domain, GitHub ignores what it d
 | `pulls` | `state`: `open` (also anything unknown), `closed` (closed and merged), `all`. `sort`: `created` (default, newest first), `updated`, `popularity` and `long-running` (oldest first by default), an unknown value meaning `created` oldest first. `popularity` is by the issue comment count (review comments don't count), `long-running` by `created_at`, each then by ID in the same direction (captured, `pr-orders`: see below). `direction`: `asc` ascending, anything else (`bogus` included) descending. `head`: `owner:branch`, the owner ignoring case, matching the head repository's owner (a fork's, captured: `forks`); a value without a colon is ignored. `base`: a branch name |
 | `issues/comments`, `issues/{n}/comments` | By ID. `sort`: `created` (also anything unknown) or `updated` (then ID). `direction` alone reverses; `asc` ascending, anything else descending |
 | `pulls/comments`, `pulls/{n}/comments` | By ID. `sort` as above, and **`direction` without a `sort` is ignored** |
-| every comment list with `since` | `updated_at` at or after it. A whole second is inclusive; a fraction rounds up (`…:20.5Z` leaves out a comment at `…:20`). A date alone is midnight UTC. Anything else is a 422 "Time values must be in ISO 8601 format: YYYY-MM-DDTHH:MM:SSZ" |
+| every comment list with `since` | `updated_at` at or after it. A whole second is inclusive; a fraction rounds up (`…:20.5Z` leaves out a comment at `…:20`). A date alone is midnight UTC. Anything else is a 422 "Time values must be in ISO 8601 format: YYYY-MM-DDTHH:MM:SSZ" (an issue's own list, `.../issues/{n}/comments`, says "The since parameter needs to be in ISO 8601 format: YYYY-MM-DDTHH:MM:SSZ", captured on a plain issue) |
 | reactions | `content` keeps one content; an unknown one is ignored (observed: `content=bogus` lists all) |
 
 `page` and `per_page` are the organisation domain's (offsets over the same order as GraphQL's keyset pages, via `PageArgs.Offset`, which `PaginatePositions` now honours too for files and commits). Within a cap, `last` counts only the rows the cap allows.
@@ -134,7 +134,7 @@ The caps of 250 commits and 3000 files; label order; the reactions lists' `Link`
 - **One read per list, shared with GraphQL.** `prproj.Reader` grew `PullIssueComments`, `RepoIssueComments`, `PullReviewComments` and `RepoReviewComments` (with `CommentQuery`: sort, direction, `since`), and the GraphQL connections use the same queries keyed on `created_at`; nothing is queried twice.
 - **A path ID that isn't under the path is a 404**, checked after the read, so a review or comment can't be reached through another pull request or repository.
 
-Issue comments carry `performed_via_github_app` (`null`: no App comments through the API; a bot's comment answers not implemented rather than guess its App) and `minimized` (`null`: nothing minimises a comment), as GitHub sends them (observed). `pin` isn't served: GitHub sends none.
+Issue comments carry `performed_via_github_app` (`null`: no App comments through the API; a bot's comment answers not implemented rather than guess its App) and `minimized` (`null`: nothing minimises a comment), as GitHub sends them (observed). `pin` is sent always since card 094 (null while unpinned), and `minimized` is `{reason}` once a comment is hidden ([issue comments](domain-issues.md#issue-comments)).
 
 ## Deferred
 

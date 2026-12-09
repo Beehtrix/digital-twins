@@ -27,7 +27,14 @@ func applyIssueCommentPosted(ctx context.Context, tx *sql.Tx, ev eventlog.Event,
 // applyIssueCommentEdited changes the body; the comment's updated_at is
 // bumpRules'.
 func applyIssueCommentEdited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.IssueCommentEdited) error {
-	return execOne(ctx, tx, `UPDATE issue_comments SET body = ?, last_edited_at = ? WHERE id = ?`, p.Body, ts(ev), p.Comment)
+	editor, err := actorIDOf(ctx, tx, ev.Actor)
+	if err != nil {
+		return err
+	}
+	if err := execOne(ctx, tx, `UPDATE issue_comments SET body = ?, last_edited_at = ?, editor_id = ? WHERE id = ?`, p.Body, ts(ev), editor, p.Comment); err != nil {
+		return err
+	}
+	return recordEdit(ctx, tx, ev, nil, p.Comment)
 }
 
 func applyIssueCommentDeleted(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueCommentDeleted) error {

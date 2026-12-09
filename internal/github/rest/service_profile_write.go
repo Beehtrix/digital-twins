@@ -73,7 +73,7 @@ func (s *service) selfWriter(ctx context.Context, x *exchange, v auth.Viewer, sc
 // field (GitHub's shape for the writes' refusals).
 func (x *exchange) invalidField(resource, field, message string) func() error {
 	return func() error {
-		return x.validationFailed("Validation Failed", fieldError{Resource: resource, Code: "custom", Field: field, Message: message})
+		return x.validationFailed("Validation Failed", fieldError{Resource: resource, Code: codeCustom, Field: field, Message: message})
 	}
 }
 

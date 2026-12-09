@@ -77,6 +77,8 @@ var gqlUnmatched = []reasoned{
 	{"Query.nodes", "compared by TestNodeIDsResolveToTheSameEntity"},
 	{"Query.repositoryOwner", "compared by TestNodeIDsResolveToTheSameEntity"},
 	{"Query.rateLimit", "compared with GET /rate_limit by TestRateLimitAgrees"},
+	// card 094
+	{"User.issueComments", "the comments a user wrote in the repositories the viewer can read: REST has no list of a user's comments, so the rows are the issue comments entities' and the connection is tested by TestIssueCommentReads in internal/github/graphql"},
 	// card 093
 	{"User.issues", "the issues a user wrote in the repositories the viewer can read: REST's lists across repositories cover only the viewer's own repositories, and pull requests too, so the rows are the repository issues entity's and the connection is tested by TestUserIssues in internal/github/graphql"},
 	// card 092

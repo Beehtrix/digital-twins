@@ -641,8 +641,22 @@ type IssueComment struct {
 	AuthorAssociation    Association
 	Body                 string
 	CreatedAt, UpdatedAt time.Time
-	// LastEditedAt is the last edit's time, nil if never edited.
+	// LastEditedAt is the last edit's time, nil if never edited, and Editor
+	// who made it.
 	LastEditedAt *time.Time
+	Editor       *orgproj.Account
+	// Pin is when and by whom the comment was pinned to its issue, nil if it
+	// isn't (card 094).
+	Pin *CommentPin
+	// Minimized is the classifier the comment was hidden behind, "" while it
+	// is shown (card 094).
+	Minimized prdomain.Classifier
+}
+
+// CommentPin is who pinned a comment, and when.
+type CommentPin struct {
+	At time.Time
+	By orgproj.Account
 }
 
 // NodeID is the comment's node ID.
@@ -714,14 +728,18 @@ func (e *env) issueCommentsIn(ctx context.Context, sc commentScope, ref func(iss
 		issue, author    int64
 		created, updated string
 		edited           sql.NullString
+		editor, pinnedBy sql.NullInt64
+		pinnedAt         sql.NullString
+		minimized        sql.NullString
 	}
 	conds, args := q.where(sc)
 	spec := projection.Spec[row]{
-		Select: `c.id, c.issue_id, c.author_id, c.body, c.created_at, c.updated_at, c.last_edited_at`, From: `FROM issue_comments c`, Where: conds, Args: args,
-		ID: `c.id`, Descending: q.Descending, Page: q.Page,
+		Select: `c.id, c.issue_id, c.author_id, c.body, c.created_at, c.updated_at, c.last_edited_at, c.editor_id, c.pinned_at, c.pinned_by, c.minimized`,
+		From:   `FROM issue_comments c`, Where: conds, Args: args,
+		ID: commentIDColumn, Descending: q.Descending, Page: q.Page,
 		Scan: func(scan func(dest ...any) error) (row, error) {
 			var x row
-			return x, scanErr(scan(&x.c.ID, &x.issue, &x.author, &x.c.Body, &x.created, &x.updated, &x.edited))
+			return x, scanErr(scan(&x.c.ID, &x.issue, &x.author, &x.c.Body, &x.created, &x.updated, &x.edited, &x.editor, &x.pinnedAt, &x.pinnedBy, &x.minimized))
 		},
 	}
 	if err := q.key(&spec.Key, &spec.CheckKey, `c.created_at`, `c.updated_at`); err != nil {
@@ -745,9 +763,38 @@ func (e *env) issueCommentsIn(ctx context.Context, sc commentScope, ref func(iss
 			return IssueComment{}, err
 		}
 		c.AuthorAssociation = assoc[x.author]
-		c.CreatedAt, c.UpdatedAt, c.LastEditedAt, err = commentTimes(x.created, x.updated, x.edited, c.ID)
-		return c, err
+		if c.CreatedAt, c.UpdatedAt, c.LastEditedAt, err = commentTimes(x.created, x.updated, x.edited, c.ID); err != nil {
+			return IssueComment{}, err
+		}
+		if err := e.commentExtras(ctx, &c, x.editor, x.pinnedBy, x.pinnedAt); err != nil {
+			return IssueComment{}, err
+		}
+		c.Minimized = prdomain.Classifier(x.minimized.String)
+		return c, nil
 	})
+}
+
+// commentExtras reads a comment's last editor and its pin.
+func (e *env) commentExtras(ctx context.Context, c *IssueComment, editor, pinnedBy sql.NullInt64, pinnedAt sql.NullString) error {
+	if editor.Valid {
+		a, err := e.account(ctx, editor.Int64)
+		if err != nil {
+			return err
+		}
+		c.Editor = &a
+	}
+	if pinnedAt.Valid && pinnedBy.Valid {
+		pin := CommentPin{}
+		var err error
+		if pin.At, err = parseTime(pinnedAt.String, "pinned_at", c.ID); err != nil {
+			return err
+		}
+		if pin.By, err = e.account(ctx, pinnedBy.Int64); err != nil {
+			return err
+		}
+		c.Pin = &pin
+	}
+	return nil
 }
 
 // commentTimes parses a comment's stored created_at, updated_at and
@@ -1257,7 +1304,7 @@ func (e *env) reviewCommentsIn(ctx context.Context, sc commentScope, q CommentQu
 			t.path, t.subject_type, t.side, t.line, t.start_line, t.original_commit_sha, t.is_outdated, t.current_line, t.current_start_line,
 			p.merge_base_sha, p.head_sha, c.last_edited_at, c.published_at`,
 		From:  `FROM review_comments c JOIN review_threads t ON t.id = c.thread_id JOIN pulls p ON p.id = c.pull_id`,
-		Where: conds, Args: args, ID: `c.id`, Descending: q.Descending, Page: q.Page,
+		Where: conds, Args: args, ID: commentIDColumn, Descending: q.Descending, Page: q.Page,
 		Scan: func(scan func(dest ...any) error) (row, error) {
 			var x row
 			err := scan(&x.c.ID, &x.pull, &x.c.ThreadID, &x.c.ReviewID, &x.author, &x.replyTo, &x.c.Body, &x.created, &x.updated,

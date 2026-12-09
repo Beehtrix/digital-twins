@@ -56,14 +56,14 @@ var plainIssueOnlyREST = []reasoned{
 	{"labels", "compared by the issue labels entity"},
 	{"assignees", "assignees are card 096's on GraphQL"},
 	{"assignee", "the first assignee, 2022-11-28 only; card 096's"},
-	{"comments", "comments are card 094's on GraphQL"},
+	{"comments", "the comments entity lists them, and the count is the list's length"},
 	{"reactions", "reactions are card 096's on GraphQL"},
 	{"closed_by", "GraphQL has no closer on an Issue (its ClosedEvent, card 100, does)"},
 	{"sub_issues_summary", "sub-issues are card 097's"},
 	{"issue_dependencies_summary", "dependencies are card 097's"},
 	{"timeline_url", "an API URL"},
 	{"performed_via_github_app", "a documented constant: no App writes an issue (believed)"},
-	{"pinned_comment", "comments are card 094's"},
+	{"pinned_comment", "the issue comments entity compares each comment's pin"},
 	{"issue_field_values", "issue fields are not modelled"},
 	{"status", "the organisation's planning status, derived (docs/domain-issues.md); GraphQL has it through projects, not modelled"},
 }
@@ -162,6 +162,7 @@ func plainIssueEntities() []entity {
 		differences: []difference{pullRequestsRESTOnly, bodyNullIsEmptyIssue},
 	}
 	return []entity{
+		issueCommentsEntity(),
 		{
 			name: "issue", ops: []string{"issues/get"}, nodeType: "Issue", gqlCovers: []string{"Repository.issue"},
 			columns: plainIssueCols, restOnly: plainIssueOnlyREST, subjects: issues,
@@ -176,5 +177,21 @@ func plainIssueEntities() []entity {
 		},
 		labels,
 		repoIssues,
+	}
+}
+
+// issueCommentsEntity is card 094's: a plain issue's comments, REST's list
+// against Issue.comments.
+func issueCommentsEntity() entity {
+	return entity{
+		name: "issue comments", ops: []string{"issues/list-comments"}, nodeType: "IssueComment", gqlCovers: []string{"Issue.comments"},
+		columns: plainIssueCommentCols, subjects: issues, restOnly: commentOnlyREST,
+		rest: func(c *client, v world.Viewer, s string, _ variant) result {
+			return restMany(c, v, issueREST(s, "/comments"), plainIssueCommentCols)
+		},
+		graphql: func(c *client, v world.Viewer, s string, _ variant) result {
+			root, inner := issueRoots(s)
+			return gqlManyIn(c, v, connection{root: root, field: "comments"}, inner, plainIssueCommentCols)
+		},
 	}
 }

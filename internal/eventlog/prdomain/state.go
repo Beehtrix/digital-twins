@@ -74,6 +74,9 @@ type issue struct {
 	milestone int
 	assignees map[string]bool
 	issueCmts map[int64]*issueComment
+	// pinned is the ID of the comment pinned to the issue (card 094), 0 for
+	// none.
+	pinned int64
 	// reactions are on the issue and everything on it (its comments, and a
 	// pull request's reviews and review comments).
 	reactions map[reactionKey]bool
@@ -122,7 +125,10 @@ type pull struct {
 	threads    map[int64]*thread
 }
 
-type issueComment struct{ author string }
+type issueComment struct {
+	author    string
+	minimized bool // card 094
+}
 
 // review is a review; a pending one (review_started, not yet submitted) has
 // no state, and only its author can see it.
@@ -256,6 +262,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		PROpened{}, PREdited{}, PRClosed{}, PRReopened{}, PRMerged{}, PRReadyForReview{}, PRConvertedToDraft{},
 		PRReviewRequested{}, PRReviewRequestRemoved{}, HeadRefDeleted{},
 		IssueCommentPosted{}, IssueCommentEdited{}, IssueCommentDeleted{},
+		IssueCommentPinned{}, IssueCommentUnpinned{}, CommentMinimized{}, CommentUnminimized{},
 		ReviewSubmitted{}, ReviewDismissed{}, ReviewEdited{}, ReviewThreadResolved{}, ReviewThreadUnresolved{},
 		ReviewStarted{}, ReviewDeleted{},
 		ReviewCommentEdited{}, ReviewCommentDeleted{},

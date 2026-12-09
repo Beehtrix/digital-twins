@@ -102,6 +102,8 @@ models:
       topRepositories: { resolver: true }
       # Card 093: the issues the user wrote.
       issues: { resolver: true }
+      # Card 094: the comments the user wrote.
+      issueComments: { resolver: true }
   # A user's status (card 080): its organisation is read as the viewer sees it.
   UserStatus:
     fields:
@@ -170,6 +172,10 @@ models:
       issueType: { resolver: true }
       duplicateOf: { resolver: true }
       titleHTML: { resolver: true }
+      # Card 094: its comments, their history of edits, and the pinned one.
+      comments: { resolver: true }
+      userContentEdits: { resolver: true }
+      pinnedIssueComment: { resolver: true }
   # Card 092: a null milestoneId or issueTypeId removes it, an absent one
   # leaves it.
   UpdateIssueInput:
@@ -201,6 +207,21 @@ models:
       reactionGroups: { resolver: true }
       pullRequest: { resolver: true }
       viewerDidAuthor: { resolver: true }
+      # Card 094: what is rendered, what reads another row, and what depends
+      # on the viewer.
+      bodyHTML: { resolver: true }
+      bodyText: { resolver: true }
+      issue: { resolver: true }
+      repository: { resolver: true }
+      userContentEdits: { resolver: true }
+      viewerCanDelete: { resolver: true }
+      viewerCanMinimize: { resolver: true }
+      viewerCanPin: { resolver: true }
+      viewerCanReact: { resolver: true }
+      viewerCanUnminimize: { resolver: true }
+      viewerCanUnpin: { resolver: true }
+      viewerCanUpdate: { resolver: true }
+      viewerCannotUpdateReasons: { resolver: true }
   PullRequestReview:
     fields:
       comments: { resolver: true }

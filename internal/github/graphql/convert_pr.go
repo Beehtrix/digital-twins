@@ -277,18 +277,33 @@ func pullCommitModel(c prproj.PullCommit) *model.PullRequestCommit {
 // issueCommentModel is an issue comment. includesCreatedEdit is whether it
 // has been edited: its edit history then starts with the creation (believed,
 // from the schema's "Check if this comment was edited and includes an edit
-// with the creation data"; not captured). Nothing minimises a comment, so it
-// is never minimised and has no reason, as REST's minimized is null
-// (TestNoMergeMethodCause names the limit).
+// with the creation data"; not captured). isMinimized and minimizedReason
+// are the classifier it was hidden behind (believed: no capture minimized a
+// comment a viewer could read, so the reason's spelling, "off-topic" for
+// OFF_TOPIC, is a guess).
 func issueCommentModel(c prproj.IssueComment) *model.IssueComment {
 	path := fmt.Sprintf("%s#issuecomment-%d", c.WebPath(), c.ID)
-	return &model.IssueComment{
-		ID: c.NodeID(), DatabaseID: intp(c.ID), Author: actorModel(c.Author), AuthorAssociation: association(c.AuthorAssociation),
+	m := &model.IssueComment{
+		ID: c.NodeID(), DatabaseID: intp(c.ID), FullDatabaseID: new(strconv.FormatInt(c.ID, 10)),
+		Author: actorModel(c.Author), AuthorAssociation: association(c.AuthorAssociation),
 		Body: c.Body, CreatedAt: timestamp(c.CreatedAt), UpdatedAt: timestamp(c.UpdatedAt),
 		PublishedAt: new(timestamp(c.CreatedAt)), LastEditedAt: optionalTimestamp(c.LastEditedAt),
-		IncludesCreatedEdit: c.LastEditedAt != nil, IsMinimized: false, MinimizedReason: nil,
+		IncludesCreatedEdit: c.LastEditedAt != nil, IsMinimized: c.Minimized != "",
 		URL: webURL + strings.TrimPrefix(path, "/"), ResourcePath: path,
+		CreatedViaEmail: false, // the twin has no email
+		IsPinned:        new(c.Pin != nil),
 	}
+	if c.Minimized != "" {
+		m.MinimizedReason = new(c.Minimized.Reason())
+	}
+	if c.Editor != nil {
+		m.Editor = actorModel(*c.Editor)
+	}
+	if c.Pin != nil {
+		m.PinnedAt = new(timestamp(c.Pin.At))
+		m.PinnedBy = userOnly(c.Pin.By)
+	}
+	return m
 }
 
 // reviewState maps the reader's state to GraphQL's enum.

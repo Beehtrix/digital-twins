@@ -215,3 +215,11 @@ issues/unlock                                  | issues=write; pull_requests=wri
 issues/list                                    | issues=read
 issues/list-for-authenticated-user             | issues=read
 issues/list-for-org                            | issues=read
+# Issue comment writes (card 094), believed: GitHub's "Permissions required
+# for GitHub Apps" lists the comment writes under issues and pull requests
+# (they work on a pull request's conversation too), and pinning under issues.
+issues/create-comment                          | issues=write; pull_requests=write
+issues/update-comment                          | issues=write; pull_requests=write
+issues/delete-comment                          | issues=write; pull_requests=write
+issues/pin-comment                             | issues=write
+issues/unpin-comment                           | issues=write

@@ -320,5 +320,5 @@ func (s *service) ReposDelete(ctx context.Context, params oas.ReposDeleteParams)
 // nameError is the 422's error for a repository's name.
 func nameError(message string) fieldError {
 	const name = "name"
-	return fieldError{Resource: resourceRepository, Code: "custom", Field: name, Message: message}
+	return fieldError{Resource: resourceRepository, Code: codeCustom, Field: name, Message: message}
 }

@@ -77,6 +77,12 @@ func plainIssues(api *story.RepoRef) {
 	bug.Number()
 	bug.By("erin").Comment("Me too.").React(prdomain.ThumbsUp)
 	bug.By("bob").React(prdomain.Eyes)
+	// Card 094: a comment edited, pinned, unpinned, pinned again, minimized
+	// by its author and shown again.
+	same := bug.By("bob").Comment("Same here.")
+	same.Edit("Same here, on 1.2.")
+	same.By("alice").Pin().Unpin().Pin()
+	same.Minimize(prdomain.ClassifierOutdated).Unminimize()
 	bug.By("alice").Edit(new("It crashes on start"), nil).Label("feature").Close("")
 	bug.By("alice").Reopen()
 	bug.By("alice").Type("Bug").Type("Feature").Type("")

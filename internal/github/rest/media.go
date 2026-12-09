@@ -57,6 +57,27 @@ func servesStar(opID string) bool {
 	return false
 }
 
+// The params that choose which representations of a comment's body an issue
+// comment carries (card 094, captured: media-types 54 and 55): raw is body
+// (the default), text is body_text, html is body_html, and full is all
+// three.
+const (
+	mediaRaw  = "raw"
+	mediaText = "text"
+	mediaHTML = "html"
+	mediaFull = "full"
+)
+
+// servesBodies is whether the operation serves the body params: the issue
+// comment operations.
+func servesBodies(opID string) bool {
+	switch opID {
+	case opIssuesGetComment, opIssuesListComments, opIssuesListCommentsRepo, opIssuesCreateComment, opIssuesUpdateComment, opIssuesPinComment:
+		return true
+	}
+	return false
+}
+
 // githubMedia is the prefix of GitHub's own media types.
 const githubMedia = "application/vnd.github"
 
@@ -72,6 +93,9 @@ type mediaChoice struct {
 	// contentType is a text representation's Content-Type: the media ranges
 	// as asked for, without their parameters, joined by commas.
 	contentType string
+	// bodies are the body params (raw, text, html, full) an issue comment
+	// operation was asked for, in the order asked.
+	bodies []string
 	// unsupported names the media type to put in the twin's 501.
 	unsupported string
 	// notAcceptable is set when GitHub answers 415: no range it can read.
@@ -93,10 +117,10 @@ type mediaChoice struct {
 //     format: the body stays JSON.
 //   - sha on a pull request is JSON.
 //
-// The twin doesn't serve a param that changes the body (raw, text, html,
-// full: body_html and body_text aren't modelled), nor one it has never seen
-// GitHub answer: that is the 501, so a consumer never gets JSON it didn't
-// ask for.
+// The twin serves the body params (raw, text, html, full) on the issue
+// comment operations only (servesBodies), and not a param that changes the
+// body anywhere else, nor one it has never seen GitHub answer: that is the
+// 501, so a consumer never gets JSON it didn't ask for.
 func negotiate(accept []string, opID string) mediaChoice {
 	var a acceptRanges
 	for _, value := range accept {
@@ -124,6 +148,8 @@ func negotiate(accept []string, opID string) mediaChoice {
 			if c.param == "" {
 				c.param = p
 			}
+		case (p == mediaRaw || p == mediaText || p == mediaHTML || p == mediaFull) && servesBodies(opID):
+			c.bodies = append(c.bodies, p)
 		default:
 			return mediaChoice{unsupported: a.owner[p]}
 		}

@@ -116,6 +116,9 @@ func (p IssueCommentDeleted) check(d *Domain, ev eventlog.Event) error {
 func (p IssueCommentDeleted) apply(d *Domain, _ eventlog.Event) {
 	is := d.state(p.Repo).issues[p.Number]
 	delete(is.issueCmts, p.Comment)
+	if is.pinned == p.Comment {
+		is.pinned = 0
+	}
 	for k := range is.reactions { // a comment's reactions go with it
 		if k.subject == OnIssueComment && k.id == p.Comment {
 			delete(is.reactions, k)

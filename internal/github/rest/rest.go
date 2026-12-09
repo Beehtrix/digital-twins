@@ -281,7 +281,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, pat
 		return
 	}
 	media := choice.param
-	x.media, x.mediaType = media, choice.contentType
+	x.media, x.mediaType, x.bodies = media, choice.contentType, choice.bodies
 	if !plainOp(op.id) {
 		w = &mediaWriter{ResponseWriter: w, header: choice.header}
 	}

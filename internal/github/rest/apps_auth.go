@@ -257,6 +257,11 @@ issues/create                                   unmodelled
 issues/update                                   unmodelled
 issues/lock                                     unmodelled
 issues/unlock                                   unmodelled
+issues/create-comment                           unmodelled
+issues/update-comment                           unmodelled
+issues/delete-comment                           unmodelled
+issues/pin-comment                              unmodelled
+issues/unpin-comment                            unmodelled
 repos/create-for-authenticated-user             refused
 repos/accept-invitation-for-authenticated-user  refused
 repos/decline-invitation-for-authenticated-user refused

@@ -166,6 +166,21 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	"Mutation.updateIssueIssueType":   {prdomain.TypeIssueTypeChanged},
 	"Mutation.deleteIssue":            {prdomain.TypeIssueDeleted},
 	"Mutation.transferIssue":          {prdomain.TypeIssueTransferred},
+
+	// Card 094: an issue comment posted, edited, deleted, pinned, unpinned,
+	// minimized and shown again, over REST and GraphQL.
+	"issues/create-comment":       {prdomain.TypeIssueCommentPosted},
+	"issues/update-comment":       {prdomain.TypeIssueCommentEdited},
+	"issues/delete-comment":       {prdomain.TypeIssueCommentDeleted},
+	"issues/pin-comment":          {prdomain.TypeIssueCommentPinned},
+	"issues/unpin-comment":        {prdomain.TypeIssueCommentUnpinned},
+	"Mutation.addComment":         {prdomain.TypeIssueCommentPosted},
+	"Mutation.updateIssueComment": {prdomain.TypeIssueCommentEdited},
+	"Mutation.deleteIssueComment": {prdomain.TypeIssueCommentDeleted},
+	"Mutation.pinIssueComment":    {prdomain.TypeIssueCommentPinned},
+	"Mutation.unpinIssueComment":  {prdomain.TypeIssueCommentUnpinned},
+	"Mutation.minimizeComment":    {prdomain.TypeCommentMinimized},
+	"Mutation.unminimizeComment":  {prdomain.TypeCommentUnminimized},
 }
 
 // sent is effects narrowed to the write operations a recording sends: a REST

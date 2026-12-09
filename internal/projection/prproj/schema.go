@@ -27,7 +27,7 @@ import "slices"
 // of the opening event's sequence, a plain issue's as a pull request's, so
 // issue IDs rise with the numbers they were opened with.
 func schema() []string {
-	return slices.Concat(gitTables(), gitRefTables(), repoTables(), pullTables(), issueTables(), pullIndexes(), lagTables(), testMergeTables(), attachmentTables(), conversationTables(), reviewTables(), reactionTables(), goneIssueTables(), mentionTables())
+	return slices.Concat(gitTables(), gitRefTables(), repoTables(), pullTables(), issueTables(), pullIndexes(), lagTables(), testMergeTables(), attachmentTables(), conversationTables(), reviewTables(), reactionTables(), goneIssueTables(), mentionTables(), issueCommentTables())
 }
 
 // issueTables are the issues: one row per number of a repository.
@@ -345,7 +345,14 @@ func conversationTables() []string {
 		body TEXT NOT NULL,
 		created_at TEXT NOT NULL,
 		updated_at TEXT NOT NULL,
-		last_edited_at TEXT
+		last_edited_at TEXT,
+		-- who last edited the body (card 094), and when and by whom the
+		-- comment was pinned to its issue; minimized is the classifier
+		-- (spam, off_topic, ...) it was hidden behind, null while shown
+		editor_id INTEGER REFERENCES actors (id) ON DELETE NO ACTION,
+		pinned_at TEXT,
+		pinned_by INTEGER REFERENCES actors (id) ON DELETE NO ACTION,
+		minimized TEXT
 	) STRICT`,
 		`CREATE INDEX issue_comments_by_issue ON issue_comments (issue_id, id)`,
 

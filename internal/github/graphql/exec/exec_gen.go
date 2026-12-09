@@ -9913,18 +9913,39 @@ type CommitResolver interface {
 	Parents(ctx context.Context, obj *model.Commit, after *string, before *string, first *int, last *int) (*model.CommitConnection, error)
 }
 type IssueResolver interface {
+	Comments(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.IssueCommentOrder) (*model.IssueCommentConnection, error)
+
 	DuplicateOf(ctx context.Context, obj *model.Issue) (*model.Issue, error)
 
 	IssueType(ctx context.Context, obj *model.Issue) (*model.IssueType, error)
 	Labels(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder) (*model.LabelConnection, error)
 
+	PinnedIssueComment(ctx context.Context, obj *model.Issue) (*model.PinnedIssueComment, error)
+
 	TitleHTML(ctx context.Context, obj *model.Issue) (string, error)
+
+	UserContentEdits(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int) (*model.UserContentEditConnection, error)
 }
 type IssueCommentResolver interface {
+	BodyHTML(ctx context.Context, obj *model.IssueComment) (string, error)
+	BodyText(ctx context.Context, obj *model.IssueComment) (string, error)
+
+	Issue(ctx context.Context, obj *model.IssueComment) (*model.Issue, error)
+
 	PullRequest(ctx context.Context, obj *model.IssueComment) (*model.PullRequest, error)
 	ReactionGroups(ctx context.Context, obj *model.IssueComment) ([]*model.ReactionGroup, error)
 	Reactions(ctx context.Context, obj *model.IssueComment, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error)
+	Repository(ctx context.Context, obj *model.IssueComment) (*model.Repository, error)
 
+	UserContentEdits(ctx context.Context, obj *model.IssueComment, after *string, before *string, first *int, last *int) (*model.UserContentEditConnection, error)
+	ViewerCanDelete(ctx context.Context, obj *model.IssueComment) (bool, error)
+	ViewerCanMinimize(ctx context.Context, obj *model.IssueComment) (bool, error)
+	ViewerCanPin(ctx context.Context, obj *model.IssueComment) (bool, error)
+	ViewerCanReact(ctx context.Context, obj *model.IssueComment) (bool, error)
+	ViewerCanUnminimize(ctx context.Context, obj *model.IssueComment) (bool, error)
+	ViewerCanUnpin(ctx context.Context, obj *model.IssueComment) (bool, error)
+	ViewerCanUpdate(ctx context.Context, obj *model.IssueComment) (bool, error)
+	ViewerCannotUpdateReasons(ctx context.Context, obj *model.IssueComment) ([]model.CommentCannotUpdateReason, error)
 	ViewerDidAuthor(ctx context.Context, obj *model.IssueComment) (bool, error)
 }
 type IssueTypeResolver interface {
@@ -10445,6 +10466,7 @@ type UserResolver interface {
 	IsSponsoredBy(ctx context.Context, obj *model.User, accountLogin string) (bool, error)
 
 	IsViewer(ctx context.Context, obj *model.User) (bool, error)
+	IssueComments(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int, orderBy *model.IssueCommentOrder) (*model.IssueCommentConnection, error)
 
 	Issues(ctx context.Context, obj *model.User, after *string, before *string, filterBy *model.IssueFilters, first *int, labels []string, last *int, orderBy *model.IssueOrder, states []model.IssueState) (*model.IssueConnection, error)
 
@@ -216626,7 +216648,8 @@ func (ec *executionContext) _Issue_comments(ctx context.Context, field graphql.C
 			return ec.fieldContext_Issue_comments(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Comments, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Issue().Comments(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.IssueCommentOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.IssueCommentConnection) graphql.Marshaler {
@@ -216640,8 +216663,8 @@ func (ec *executionContext) fieldContext_Issue_comments(ctx context.Context, fie
 	fc = &graphql.FieldContext{
 		Object:     "Issue",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_IssueCommentConnection(ctx, field)
 		},
@@ -217353,7 +217376,7 @@ func (ec *executionContext) _Issue_pinnedIssueComment(ctx context.Context, field
 			return ec.fieldContext_Issue_pinnedIssueComment(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.PinnedIssueComment, nil
+			return ec.Resolvers.Issue().PinnedIssueComment(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PinnedIssueComment) graphql.Marshaler {
@@ -217367,8 +217390,8 @@ func (ec *executionContext) fieldContext_Issue_pinnedIssueComment(_ context.Cont
 	fc = &graphql.FieldContext{
 		Object:     "Issue",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PinnedIssueComment(ctx, field)
 		},
@@ -218276,7 +218299,8 @@ func (ec *executionContext) _Issue_userContentEdits(ctx context.Context, field g
 			return ec.fieldContext_Issue_userContentEdits(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.UserContentEdits, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Issue().UserContentEdits(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.UserContentEditConnection) graphql.Marshaler {
@@ -218290,8 +218314,8 @@ func (ec *executionContext) fieldContext_Issue_userContentEdits(ctx context.Cont
 	fc = &graphql.FieldContext{
 		Object:     "Issue",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_UserContentEditConnection(ctx, field)
 		},
@@ -218811,7 +218835,7 @@ func (ec *executionContext) _IssueComment_bodyHTML(ctx context.Context, field gr
 			return ec.fieldContext_IssueComment_bodyHTML(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.BodyHTML, nil
+			return ec.Resolvers.IssueComment().BodyHTML(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
@@ -218822,7 +218846,7 @@ func (ec *executionContext) _IssueComment_bodyHTML(ctx context.Context, field gr
 	)
 }
 func (ec *executionContext) fieldContext_IssueComment_bodyHTML(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("IssueComment", field, false, false, "HTML")
+	return graphql.NewScalarFieldContext("IssueComment", field, true, true, "HTML")
 }
 
 func (ec *executionContext) _IssueComment_bodyText(ctx context.Context, field graphql.CollectedField, obj *model.IssueComment) (ret graphql.Marshaler) {
@@ -218834,7 +218858,7 @@ func (ec *executionContext) _IssueComment_bodyText(ctx context.Context, field gr
 			return ec.fieldContext_IssueComment_bodyText(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.BodyText, nil
+			return ec.Resolvers.IssueComment().BodyText(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
@@ -218845,7 +218869,7 @@ func (ec *executionContext) _IssueComment_bodyText(ctx context.Context, field gr
 	)
 }
 func (ec *executionContext) fieldContext_IssueComment_bodyText(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("IssueComment", field, false, false, "String")
+	return graphql.NewScalarFieldContext("IssueComment", field, true, true, "String")
 }
 
 func (ec *executionContext) _IssueComment_createdAt(ctx context.Context, field graphql.CollectedField, obj *model.IssueComment) (ret graphql.Marshaler) {
@@ -219073,7 +219097,7 @@ func (ec *executionContext) _IssueComment_issue(ctx context.Context, field graph
 			return ec.fieldContext_IssueComment_issue(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Issue, nil
+			return ec.Resolvers.IssueComment().Issue(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Issue) graphql.Marshaler {
@@ -219087,8 +219111,8 @@ func (ec *executionContext) fieldContext_IssueComment_issue(_ context.Context, f
 	fc = &graphql.FieldContext{
 		Object:     "IssueComment",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Issue(ctx, field)
 		},
@@ -219337,7 +219361,7 @@ func (ec *executionContext) _IssueComment_repository(ctx context.Context, field 
 			return ec.fieldContext_IssueComment_repository(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Repository, nil
+			return ec.Resolvers.IssueComment().Repository(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Repository) graphql.Marshaler {
@@ -219351,8 +219375,8 @@ func (ec *executionContext) fieldContext_IssueComment_repository(_ context.Conte
 	fc = &graphql.FieldContext{
 		Object:     "IssueComment",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Repository(ctx, field)
 		},
@@ -219438,7 +219462,8 @@ func (ec *executionContext) _IssueComment_userContentEdits(ctx context.Context, 
 			return ec.fieldContext_IssueComment_userContentEdits(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.UserContentEdits, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.IssueComment().UserContentEdits(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.UserContentEditConnection) graphql.Marshaler {
@@ -219452,8 +219477,8 @@ func (ec *executionContext) fieldContext_IssueComment_userContentEdits(ctx conte
 	fc = &graphql.FieldContext{
 		Object:     "IssueComment",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_UserContentEditConnection(ctx, field)
 		},
@@ -219481,7 +219506,7 @@ func (ec *executionContext) _IssueComment_viewerCanDelete(ctx context.Context, f
 			return ec.fieldContext_IssueComment_viewerCanDelete(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerCanDelete, nil
+			return ec.Resolvers.IssueComment().ViewerCanDelete(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -219492,7 +219517,7 @@ func (ec *executionContext) _IssueComment_viewerCanDelete(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_IssueComment_viewerCanDelete(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("IssueComment", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("IssueComment", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _IssueComment_viewerCanMinimize(ctx context.Context, field graphql.CollectedField, obj *model.IssueComment) (ret graphql.Marshaler) {
@@ -219504,7 +219529,7 @@ func (ec *executionContext) _IssueComment_viewerCanMinimize(ctx context.Context,
 			return ec.fieldContext_IssueComment_viewerCanMinimize(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerCanMinimize, nil
+			return ec.Resolvers.IssueComment().ViewerCanMinimize(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -219515,7 +219540,7 @@ func (ec *executionContext) _IssueComment_viewerCanMinimize(ctx context.Context,
 	)
 }
 func (ec *executionContext) fieldContext_IssueComment_viewerCanMinimize(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("IssueComment", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("IssueComment", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _IssueComment_viewerCanPin(ctx context.Context, field graphql.CollectedField, obj *model.IssueComment) (ret graphql.Marshaler) {
@@ -219527,7 +219552,7 @@ func (ec *executionContext) _IssueComment_viewerCanPin(ctx context.Context, fiel
 			return ec.fieldContext_IssueComment_viewerCanPin(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerCanPin, nil
+			return ec.Resolvers.IssueComment().ViewerCanPin(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -219538,7 +219563,7 @@ func (ec *executionContext) _IssueComment_viewerCanPin(ctx context.Context, fiel
 	)
 }
 func (ec *executionContext) fieldContext_IssueComment_viewerCanPin(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("IssueComment", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("IssueComment", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _IssueComment_viewerCanReact(ctx context.Context, field graphql.CollectedField, obj *model.IssueComment) (ret graphql.Marshaler) {
@@ -219550,7 +219575,7 @@ func (ec *executionContext) _IssueComment_viewerCanReact(ctx context.Context, fi
 			return ec.fieldContext_IssueComment_viewerCanReact(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerCanReact, nil
+			return ec.Resolvers.IssueComment().ViewerCanReact(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -219561,7 +219586,7 @@ func (ec *executionContext) _IssueComment_viewerCanReact(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_IssueComment_viewerCanReact(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("IssueComment", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("IssueComment", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _IssueComment_viewerCanUnminimize(ctx context.Context, field graphql.CollectedField, obj *model.IssueComment) (ret graphql.Marshaler) {
@@ -219573,7 +219598,7 @@ func (ec *executionContext) _IssueComment_viewerCanUnminimize(ctx context.Contex
 			return ec.fieldContext_IssueComment_viewerCanUnminimize(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerCanUnminimize, nil
+			return ec.Resolvers.IssueComment().ViewerCanUnminimize(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -219584,7 +219609,7 @@ func (ec *executionContext) _IssueComment_viewerCanUnminimize(ctx context.Contex
 	)
 }
 func (ec *executionContext) fieldContext_IssueComment_viewerCanUnminimize(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("IssueComment", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("IssueComment", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _IssueComment_viewerCanUnpin(ctx context.Context, field graphql.CollectedField, obj *model.IssueComment) (ret graphql.Marshaler) {
@@ -219596,7 +219621,7 @@ func (ec *executionContext) _IssueComment_viewerCanUnpin(ctx context.Context, fi
 			return ec.fieldContext_IssueComment_viewerCanUnpin(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerCanUnpin, nil
+			return ec.Resolvers.IssueComment().ViewerCanUnpin(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -219607,7 +219632,7 @@ func (ec *executionContext) _IssueComment_viewerCanUnpin(ctx context.Context, fi
 	)
 }
 func (ec *executionContext) fieldContext_IssueComment_viewerCanUnpin(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("IssueComment", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("IssueComment", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _IssueComment_viewerCanUpdate(ctx context.Context, field graphql.CollectedField, obj *model.IssueComment) (ret graphql.Marshaler) {
@@ -219619,7 +219644,7 @@ func (ec *executionContext) _IssueComment_viewerCanUpdate(ctx context.Context, f
 			return ec.fieldContext_IssueComment_viewerCanUpdate(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerCanUpdate, nil
+			return ec.Resolvers.IssueComment().ViewerCanUpdate(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -219630,7 +219655,7 @@ func (ec *executionContext) _IssueComment_viewerCanUpdate(ctx context.Context, f
 	)
 }
 func (ec *executionContext) fieldContext_IssueComment_viewerCanUpdate(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("IssueComment", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("IssueComment", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _IssueComment_viewerCannotUpdateReasons(ctx context.Context, field graphql.CollectedField, obj *model.IssueComment) (ret graphql.Marshaler) {
@@ -219642,7 +219667,7 @@ func (ec *executionContext) _IssueComment_viewerCannotUpdateReasons(ctx context.
 			return ec.fieldContext_IssueComment_viewerCannotUpdateReasons(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerCannotUpdateReasons, nil
+			return ec.Resolvers.IssueComment().ViewerCannotUpdateReasons(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []model.CommentCannotUpdateReason) graphql.Marshaler {
@@ -219653,7 +219678,7 @@ func (ec *executionContext) _IssueComment_viewerCannotUpdateReasons(ctx context.
 	)
 }
 func (ec *executionContext) fieldContext_IssueComment_viewerCannotUpdateReasons(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("IssueComment", field, false, false, "CommentCannotUpdateReason")
+	return graphql.NewScalarFieldContext("IssueComment", field, true, true, "CommentCannotUpdateReason")
 }
 
 func (ec *executionContext) _IssueComment_viewerDidAuthor(ctx context.Context, field graphql.CollectedField, obj *model.IssueComment) (ret graphql.Marshaler) {
@@ -352924,7 +352949,8 @@ func (ec *executionContext) _User_issueComments(ctx context.Context, field graph
 			return ec.fieldContext_User_issueComments(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IssueComments, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.User().IssueComments(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.IssueCommentOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.IssueCommentConnection) graphql.Marshaler {
@@ -352938,8 +352964,8 @@ func (ec *executionContext) fieldContext_User_issueComments(ctx context.Context,
 	fc = &graphql.FieldContext{
 		Object:     "User",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_IssueCommentConnection(ctx, field)
 		},
@@ -426279,10 +426305,11 @@ func (ec *executionContext) _Issue(ctx context.Context, sel ast.SelectionSet, ob
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "comments":
-			out.Values[i] = ec._Issue_comments(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_comments(ctx, field, obj)
+				})
 		case "createdAt":
 			out.Values[i] = ec._Issue_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -426402,10 +426429,11 @@ func (ec *executionContext) _Issue(ctx context.Context, sel ast.SelectionSet, ob
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "pinnedIssueComment":
-			out.Values[i] = ec._Issue_pinnedIssueComment(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_pinnedIssueComment(ctx, field, obj)
+				})
 		case "projectCards":
 			out.Values[i] = ec._Issue_projectCards(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -426533,10 +426561,11 @@ func (ec *executionContext) _Issue(ctx context.Context, sel ast.SelectionSet, ob
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "userContentEdits":
-			out.Values[i] = ec._Issue_userContentEdits(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_userContentEdits(ctx, field, obj)
+				})
 		case "viewerCanAssign":
 			out.Values[i] = ec._Issue_viewerCanAssign(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -426671,15 +426700,17 @@ func (ec *executionContext) _IssueComment(ctx context.Context, sel ast.Selection
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "bodyHTML":
-			out.Values[i] = ec._IssueComment_bodyHTML(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_bodyHTML(ctx, field, obj)
+				})
 		case "bodyText":
-			out.Values[i] = ec._IssueComment_bodyText(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_bodyText(ctx, field, obj)
+				})
 		case "createdAt":
 			out.Values[i] = ec._IssueComment_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -426726,10 +426757,11 @@ func (ec *executionContext) _IssueComment(ctx context.Context, sel ast.Selection
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "issue":
-			out.Values[i] = ec._IssueComment_issue(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_issue(ctx, field, obj)
+				})
 		case "lastEditedAt":
 			out.Values[i] = ec._IssueComment_lastEditedAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -426774,10 +426806,11 @@ func (ec *executionContext) _IssueComment(ctx context.Context, sel ast.Selection
 					return ec._IssueComment_reactions(ctx, field, obj)
 				})
 		case "repository":
-			out.Values[i] = ec._IssueComment_repository(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_repository(ctx, field, obj)
+				})
 		case "resourcePath":
 			out.Values[i] = ec._IssueComment_resourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -426794,50 +426827,59 @@ func (ec *executionContext) _IssueComment(ctx context.Context, sel ast.Selection
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "userContentEdits":
-			out.Values[i] = ec._IssueComment_userContentEdits(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_userContentEdits(ctx, field, obj)
+				})
 		case "viewerCanDelete":
-			out.Values[i] = ec._IssueComment_viewerCanDelete(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_viewerCanDelete(ctx, field, obj)
+				})
 		case "viewerCanMinimize":
-			out.Values[i] = ec._IssueComment_viewerCanMinimize(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_viewerCanMinimize(ctx, field, obj)
+				})
 		case "viewerCanPin":
-			out.Values[i] = ec._IssueComment_viewerCanPin(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_viewerCanPin(ctx, field, obj)
+				})
 		case "viewerCanReact":
-			out.Values[i] = ec._IssueComment_viewerCanReact(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_viewerCanReact(ctx, field, obj)
+				})
 		case "viewerCanUnminimize":
-			out.Values[i] = ec._IssueComment_viewerCanUnminimize(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_viewerCanUnminimize(ctx, field, obj)
+				})
 		case "viewerCanUnpin":
-			out.Values[i] = ec._IssueComment_viewerCanUnpin(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_viewerCanUnpin(ctx, field, obj)
+				})
 		case "viewerCanUpdate":
-			out.Values[i] = ec._IssueComment_viewerCanUpdate(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_viewerCanUpdate(ctx, field, obj)
+				})
 		case "viewerCannotUpdateReasons":
-			out.Values[i] = ec._IssueComment_viewerCannotUpdateReasons(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._IssueComment_viewerCannotUpdateReasons(ctx, field, obj)
+				})
 		case "viewerDidAuthor":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, true,
@@ -468742,10 +468784,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 					return ec._User_isViewer(ctx, field, obj)
 				})
 		case "issueComments":
-			out.Values[i] = ec._User_issueComments(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._User_issueComments(ctx, field, obj)
+				})
 		case "issueFields":
 			out.Values[i] = ec._User_issueFields(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {

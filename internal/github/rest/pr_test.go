@@ -447,7 +447,13 @@ func TestCommentsSince(t *testing.T) {
 	}
 	for _, path := range []string{"/repos/acme/api/issues/comments", "/repos/acme/api/issues/3/comments", "/repos/acme/api/pulls/comments", "/repos/acme/api/pulls/3/comments"} {
 		r := f.get(alice, path+"?since=yesterday")
-		if r.Status != http.StatusUnprocessableEntity || r.object(t)["message"] != errSince {
+		// An issue's own list says it as the issue lists do (captured:
+		// issues-rest 116); the rest are believed.
+		want := errSince
+		if strings.HasSuffix(path, "/issues/3/comments") {
+			want = errIssuesSince
+		}
+		if r.Status != http.StatusUnprocessableEntity || r.object(t)["message"] != want {
 			t.Errorf("%s?since=yesterday: %d %s", path, r.Status, r.Raw)
 		}
 	}

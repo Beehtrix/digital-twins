@@ -162,6 +162,10 @@ func (UnimplementedCommit) Parents(ctx context.Context, obj *model.Commit, after
 	var zero *model.CommitConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedIssue) Comments(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.IssueCommentOrder) (*model.IssueCommentConnection, error) {
+	var zero *model.IssueCommentConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedIssue) DuplicateOf(ctx context.Context, obj *model.Issue) (*model.Issue, error) {
 	var zero *model.Issue
 	return zero, notImplemented(ctx)
@@ -174,8 +178,28 @@ func (UnimplementedIssue) Labels(ctx context.Context, obj *model.Issue, after *s
 	var zero *model.LabelConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedIssue) PinnedIssueComment(ctx context.Context, obj *model.Issue) (*model.PinnedIssueComment, error) {
+	var zero *model.PinnedIssueComment
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedIssue) TitleHTML(ctx context.Context, obj *model.Issue) (string, error) {
 	var zero string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssue) UserContentEdits(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int) (*model.UserContentEditConnection, error) {
+	var zero *model.UserContentEditConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) BodyHTML(ctx context.Context, obj *model.IssueComment) (string, error) {
+	var zero string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) BodyText(ctx context.Context, obj *model.IssueComment) (string, error) {
+	var zero string
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) Issue(ctx context.Context, obj *model.IssueComment) (*model.Issue, error) {
+	var zero *model.Issue
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedIssueComment) PullRequest(ctx context.Context, obj *model.IssueComment) (*model.PullRequest, error) {
@@ -188,6 +212,46 @@ func (UnimplementedIssueComment) ReactionGroups(ctx context.Context, obj *model.
 }
 func (UnimplementedIssueComment) Reactions(ctx context.Context, obj *model.IssueComment, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error) {
 	var zero *model.ReactionConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) Repository(ctx context.Context, obj *model.IssueComment) (*model.Repository, error) {
+	var zero *model.Repository
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) UserContentEdits(ctx context.Context, obj *model.IssueComment, after *string, before *string, first *int, last *int) (*model.UserContentEditConnection, error) {
+	var zero *model.UserContentEditConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) ViewerCanDelete(ctx context.Context, obj *model.IssueComment) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) ViewerCanMinimize(ctx context.Context, obj *model.IssueComment) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) ViewerCanPin(ctx context.Context, obj *model.IssueComment) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) ViewerCanReact(ctx context.Context, obj *model.IssueComment) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) ViewerCanUnminimize(ctx context.Context, obj *model.IssueComment) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) ViewerCanUnpin(ctx context.Context, obj *model.IssueComment) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) ViewerCanUpdate(ctx context.Context, obj *model.IssueComment) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssueComment) ViewerCannotUpdateReasons(ctx context.Context, obj *model.IssueComment) ([]model.CommentCannotUpdateReason, error) {
+	var zero []model.CommentCannotUpdateReason
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedIssueComment) ViewerDidAuthor(ctx context.Context, obj *model.IssueComment) (bool, error) {
@@ -1896,6 +1960,10 @@ func (UnimplementedUser) IsSponsoredBy(ctx context.Context, obj *model.User, acc
 }
 func (UnimplementedUser) IsViewer(ctx context.Context, obj *model.User) (bool, error) {
 	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedUser) IssueComments(ctx context.Context, obj *model.User, after *string, before *string, first *int, last *int, orderBy *model.IssueCommentOrder) (*model.IssueCommentConnection, error) {
+	var zero *model.IssueCommentConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedUser) Issues(ctx context.Context, obj *model.User, after *string, before *string, filterBy *model.IssueFilters, first *int, labels []string, last *int, orderBy *model.IssueOrder, states []model.IssueState) (*model.IssueConnection, error) {

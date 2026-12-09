@@ -9,6 +9,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/render"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
@@ -320,14 +321,45 @@ func (s *service) issueComment(ctx context.Context, x *exchange, v auth.Viewer, 
 	if err != nil {
 		return nil, err
 	}
-	return newObj().
-		set("id", c.ID).set("node_id", c.NodeID()).set("url", api).set("body", c.Body).
-		set("html_url", fmt.Sprintf("%s#issuecomment-%d", webOfIssue(c.IssueRef), c.ID)).
+	o := newObj().set("id", c.ID).set("node_id", c.NodeID()).set("url", api)
+	raw, text, htmlBody := x.bodyReps()
+	if raw {
+		o.set("body", c.Body)
+	}
+	if text || htmlBody {
+		if !render.Plain(c.Body) {
+			return nil, x.notImplemented("body_text and body_html of a comment with Markdown, a mention, a link or more than one line (the twin renders only plain single-line text)")
+		}
+		o.setIf(text, "body_text", c.Body).setIf(htmlBody, "body_html", render.HTML(c.Body))
+	}
+	return o.set("html_url", fmt.Sprintf("%s#issuecomment-%d", webOfIssue(c.IssueRef), c.ID)).
 		set("user", x.simpleUser(c.Author.Actor)).
 		set("created_at", timestamp(c.CreatedAt)).set("updated_at", timestamp(c.UpdatedAt)).
 		set("issue_url", x.issueAPI(c.IssueRef)).set("author_association", string(c.AuthorAssociation)).
 		set("performed_via_github_app", nil).set("reactions", reactions).
-		set("minimized", commentMinimized(c)), nil
+		set("pin", x.commentPin(c)).set("minimized", commentMinimized(c)), nil
+}
+
+// bodyReps are the representations of a comment's body the request asked
+// for (media.go): body by default and for raw, body_text for text,
+// body_html for html, all three for full (captured: media-types 54 and 55).
+func (x *exchange) bodyReps() (raw, text, html bool) {
+	if len(x.bodies) == 0 {
+		return true, false, false
+	}
+	for _, p := range x.bodies {
+		raw, text, html = raw || p == mediaRaw || p == mediaFull, text || p == mediaText || p == mediaFull, html || p == mediaHTML || p == mediaFull
+	}
+	return raw, text, html
+}
+
+// commentPin is a comment's pin: null while it isn't pinned (captured:
+// every comment of issues-rest), else when and by whom (captured: 125).
+func (x *exchange) commentPin(c prproj.IssueComment) any {
+	if c.Pin == nil {
+		return nil
+	}
+	return newObj().set("pinned_at", timestamp(c.Pin.At)).set("pinned_by", x.simpleUser(c.Pin.By.Actor))
 }
 
 // review is a pull-request-review. A pending one has no submitted_at at all,

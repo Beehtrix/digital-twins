@@ -559,6 +559,34 @@ func (c *IssueComment) Delete() {
 	c.w.emit(c.actor, prdomain.IssueCommentDeleted{Repo: c.repo, Number: c.number, Comment: c.id})
 }
 
+// Pin pins the comment to its issue or pull request (card 094).
+func (c *IssueComment) Pin() *IssueComment {
+	c.w.settle()
+	c.w.emit(c.actor, prdomain.IssueCommentPinned{Repo: c.repo, Number: c.number, Comment: c.id})
+	return c
+}
+
+// Unpin unpins the comment.
+func (c *IssueComment) Unpin() *IssueComment {
+	c.w.settle()
+	c.w.emit(c.actor, prdomain.IssueCommentUnpinned{Repo: c.repo, Number: c.number, Comment: c.id})
+	return c
+}
+
+// Minimize hides the comment behind a classifier.
+func (c *IssueComment) Minimize(why prdomain.Classifier) *IssueComment {
+	c.w.settle()
+	c.w.emit(c.actor, prdomain.CommentMinimized{Repo: c.repo, Number: c.number, Comment: c.id, Classifier: why})
+	return c
+}
+
+// Unminimize shows the comment again.
+func (c *IssueComment) Unminimize() *IssueComment {
+	c.w.settle()
+	c.w.emit(c.actor, prdomain.CommentUnminimized{Repo: c.repo, Number: c.number, Comment: c.id})
+	return c
+}
+
 // React adds a reaction to the comment.
 func (c *IssueComment) React(content prdomain.Content) *IssueComment {
 	react(c.w, c.actor, c.repo, c.number, prdomain.OnIssueComment, c.id, content)

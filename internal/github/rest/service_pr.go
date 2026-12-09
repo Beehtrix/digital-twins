@@ -110,6 +110,11 @@ func desc(direction string, byDefault bool) bool {
 // (observed: accepted, as midnight UTC) or no value (no filter); anything
 // else is GitHub's 422.
 func (x *exchange) since(value string, q *prproj.CommentQuery) error {
+	return x.sinceOr(value, q, errSince)
+}
+
+// sinceOr is since with the 422's message the operation sends.
+func (x *exchange) sinceOr(value string, q *prproj.CommentQuery, message string) error {
 	if value == "" {
 		return nil
 	}
@@ -120,7 +125,7 @@ func (x *exchange) since(value string, q *prproj.CommentQuery) error {
 			return nil
 		}
 	}
-	return x.fail(http.StatusUnprocessableEntity, errSince)
+	return x.fail(http.StatusUnprocessableEntity, message)
 }
 
 // commentQuery reads sort, direction and since for a comment list.
@@ -560,7 +565,10 @@ func (s *service) IssuesListComments(ctx context.Context, params oas.IssuesListC
 		return nil, err
 	}
 	var q prproj.CommentQuery
-	if err := x.since(params.Since.Value, &q); err != nil {
+	// An issue's own comment list words it as the issue lists do (captured:
+	// issues-rest 116 and 456, on a plain issue); the repository's list's
+	// "Time values must be..." is believed from an older observation.
+	if err := x.sinceOr(params.Since.Value, &q, errIssuesSince); err != nil {
 		return nil, err
 	}
 	pg, err := x.paginate(params.PerPage.Value, params.Page.Value)

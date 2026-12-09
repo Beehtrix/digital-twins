@@ -418,13 +418,39 @@ func (s *service) issueObj(ctx context.Context, x *exchange, v auth.Viewer, is p
 		set("performed_via_github_app", issuePerformedViaApp(is)).
 		set("author_association", string(is.AuthorAssociation)).set("reactions", reactions).
 		set("issue_field_values", issueFieldValues(is))
+	return s.issueKindFields(ctx, x, v, o, is, users)
+}
+
+// issueKindFields adds what differs between a pull request's issue and a plain
+// issue's.
+func (s *service) issueKindFields(ctx context.Context, x *exchange, v auth.Viewer, o *obj, is prproj.Issue, users []*obj) (*obj, error) {
+	web := webOfIssue(is.IssueRef)
 	if p := is.Pull; p != nil {
 		return o.set("pull_request", newObj().set("url", x.pullURLs(p.PullRef).self).set("html_url", web).
 			set("diff_url", web+".diff").set("patch_url", web+".patch").
 			set("merged_at", optTimestamp(p.MergedAt))).
 			set("draft", p.IsDraft), nil
 	}
+	pinned, err := s.pinnedComment(ctx, x, v, is)
+	if err != nil {
+		return nil, err
+	}
 	return o.set("sub_issues_summary", subIssuesSummary(is)).
 		set("issue_dependencies_summary", issueDependenciesSummary(is)).
-		set("status", issueStatus(is, len(users))).set("pinned_comment", pinnedComment(is)), nil
+		set("status", issueStatus(is, len(users))).set("pinned_comment", pinned), nil
+}
+
+// pinnedComment is a plain issue's pinned comment, null (captured, every
+// issue of issues-rest) while none is, else the comment as GET .../comments/{id}
+// gives it (the description's nullable-issue-comment; believed: no capture
+// read an issue with a comment pinned).
+func (s *service) pinnedComment(ctx context.Context, x *exchange, v auth.Viewer, is prproj.Issue) (any, error) {
+	c, ok, err := s.pulls.PinnedComment(ctx, v, is.ID)
+	if err != nil {
+		return nil, fmt.Errorf("pinned comment: %w", err)
+	}
+	if !ok {
+		return nil, nil //nolint:nilnil // null: nothing is pinned
+	}
+	return s.issueComment(ctx, x, v, c)
 }

@@ -124,7 +124,10 @@ func applyIssueEdited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdo
 	if err != nil {
 		return err
 	}
-	return execOne(ctx, tx, `UPDATE issues SET editor_id = ? WHERE id = ?`, editor, id)
+	if err := execOne(ctx, tx, `UPDATE issues SET editor_id = ? WHERE id = ?`, editor, id); err != nil {
+		return err
+	}
+	return recordEdit(ctx, tx, ev, id, nil)
 }
 
 func applyIssueClosed(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.IssueClosed) error {

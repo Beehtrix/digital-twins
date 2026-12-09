@@ -51,7 +51,8 @@ type exchange struct {
 	// media is the param Accept asked for, "" for the default JSON
 	// (media.go), and text the representation an operation answers it with.
 	media     string
-	mediaType string // the Accept's media ranges, a text representation's Content-Type
+	mediaType string   // the Accept's media ranges, a text representation's Content-Type
+	bodies    []string // the body params an issue comment was asked for (media.go)
 	text      *textBody
 	// meter is the caller's budgets, which GET /rate_limit reports.
 	meter *budget.Meter

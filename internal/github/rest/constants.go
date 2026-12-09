@@ -126,6 +126,9 @@ func prSafe() []string {
 		// a transfer changes both repositories' open_issues, which read
 		// the projection.
 		"issue_deleted", "issue_transferred",
+		// Card 094: a comment pinned or minimized changes nothing a
+		// repository reads.
+		"issue_comment_pinned", "issue_comment_unpinned", "comment_minimized", "comment_unminimized",
 	}
 }
 
@@ -239,10 +242,6 @@ func issueDependenciesSummary(prproj.Issue) *obj {
 	return newObj().set("blocked_by", 0).set("blocking", 0).set("total_blocked_by", 0).set("total_blocking", 0)
 }
 
-// pinnedComment is null: nothing pins a comment yet (captured 2026-12-03 on
-// every issue without one).
-func pinnedComment(prproj.Issue) any { return nil }
-
 // issueStatus is a plain issue's planning status, the organisation's default
 // statuses as the lab's Free-plan organisation has them (captured 2026-12-03,
 // issues-rest and new-repos). Closed, it follows the state reason: Done,
@@ -266,5 +265,14 @@ func issueStatus(is prproj.Issue, assignees int) *obj {
 	return status(2, "Backlog", "backlog")
 }
 
-// commentMinimized is null: nothing minimises (hides) a comment.
-func commentMinimized(prproj.IssueComment) any { return nil }
+// commentMinimized is null for a comment that is shown (captured), and for
+// one minimized {reason}: the classifier GraphQL gives, as its minimizedReason
+// does (off_topic is "off-topic"; believed, since no capture minimized a
+// comment a viewer could read, and the description's example is
+// "low-quality").
+func commentMinimized(c prproj.IssueComment) any {
+	if c.Minimized == "" {
+		return nil
+	}
+	return newObj().set("reason", c.Minimized.Reason())
+}
