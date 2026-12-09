@@ -57,8 +57,16 @@ type AppsListReposAccessibleToInstallationRes interface {
 	appsListReposAccessibleToInstallationRes()
 }
 
+type IssuesAddBlockedByDependencyRes interface {
+	issuesAddBlockedByDependencyRes()
+}
+
 type IssuesAddLabelsRes interface {
 	issuesAddLabelsRes()
+}
+
+type IssuesAddSubIssueRes interface {
+	issuesAddSubIssueRes()
 }
 
 type IssuesCheckUserCanBeAssignedRes interface {
@@ -101,6 +109,10 @@ type IssuesGetMilestoneRes interface {
 	issuesGetMilestoneRes()
 }
 
+type IssuesGetParentRes interface {
+	issuesGetParentRes()
+}
+
 type IssuesGetRes interface {
 	issuesGetRes()
 }
@@ -115,6 +127,14 @@ type IssuesListCommentsForRepoRes interface {
 
 type IssuesListCommentsRes interface {
 	issuesListCommentsRes()
+}
+
+type IssuesListDependenciesBlockedByRes interface {
+	issuesListDependenciesBlockedByRes()
+}
+
+type IssuesListDependenciesBlockingRes interface {
+	issuesListDependenciesBlockingRes()
 }
 
 type IssuesListForAuthenticatedUserRes interface {
@@ -145,6 +165,10 @@ type IssuesListRes interface {
 	issuesListRes()
 }
 
+type IssuesListSubIssuesRes interface {
+	issuesListSubIssuesRes()
+}
+
 type IssuesLockRes interface {
 	issuesLockRes()
 }
@@ -157,8 +181,20 @@ type IssuesRemoveAllLabelsRes interface {
 	issuesRemoveAllLabelsRes()
 }
 
+type IssuesRemoveDependencyBlockedByRes interface {
+	issuesRemoveDependencyBlockedByRes()
+}
+
 type IssuesRemoveLabelRes interface {
 	issuesRemoveLabelRes()
+}
+
+type IssuesRemoveSubIssueRes interface {
+	issuesRemoveSubIssueRes()
+}
+
+type IssuesReprioritizeSubIssueRes interface {
+	issuesReprioritizeSubIssueRes()
 }
 
 type IssuesSetLabelsRes interface {

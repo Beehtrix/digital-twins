@@ -308,3 +308,18 @@ reactions/delete-for-issue-comment             |                                
 # 263, "" on both 2xx; no 404 was).
 reactions/create-for-pull-request-review-comment | | -
 reactions/delete-for-pull-request-comment      |                                          | -
+# Sub-issues and dependencies (card 097), captured (issues-rest 222 to 244,
+# 558 to 578, both versions): the sub-issue operations send "" on every answer
+# captured, a 404 included; the dependency writes' add sends repo on its 201,
+# 404 and 422, and its read, its removal and the blocking list "". The two
+# lists' 404 for an issue that doesn't exist, and the removal's, weren't
+# captured.
+issues/add-sub-issue                           |                                          | =
+issues/remove-sub-issue                        |                                          | =
+issues/reprioritize-sub-issue                  |                                          | -
+issues/list-sub-issues                         |                                          | -
+issues/get-parent                              |                                          | =
+issues/add-blocked-by-dependency               | repo                                     | =
+issues/remove-dependency-blocked-by            |                                          | -
+issues/list-dependencies-blocked-by            |                                          | -
+issues/list-dependencies-blocking              |                                          | -

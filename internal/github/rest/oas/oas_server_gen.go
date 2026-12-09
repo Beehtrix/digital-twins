@@ -265,12 +265,60 @@ type Handler interface {
 	//
 	// POST /repos/{owner}/{repo}/issues/{issue_number}/assignees
 	IssuesAddAssignees(ctx context.Context, req OptIssuesAddAssigneesReq, params IssuesAddAssigneesParams) (*Issue, error)
+	// IssuesAddBlockedByDependency implements issues/add-blocked-by-dependency operation.
+	//
+	// You can use the REST API to add a 'blocked by' relationship to an issue.
+	//
+	// Creating content too quickly using this endpoint may result in secondary rate limiting. For more
+	// information, see [Rate limits for the API] and [Best practices for using the REST API].
+	//
+	// This endpoint supports the following custom media types. For more information, see [Media types].
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw Markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the Markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's Markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [Rate limits for the API]: https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api#about-secondary-rate-limits
+	// [Best practices for using the REST API]: https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// POST /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by
+	IssuesAddBlockedByDependency(ctx context.Context, req *IssuesAddBlockedByDependencyReq, params IssuesAddBlockedByDependencyParams) (IssuesAddBlockedByDependencyRes, error)
 	// IssuesAddLabels implements issues/add-labels operation.
 	//
 	// Adds labels to an issue.
 	//
 	// POST /repos/{owner}/{repo}/issues/{issue_number}/labels
 	IssuesAddLabels(ctx context.Context, req jx.Raw, params IssuesAddLabelsParams) (IssuesAddLabelsRes, error)
+	// IssuesAddSubIssue implements issues/add-sub-issue operation.
+	//
+	// You can use the REST API to add sub-issues to issues.
+	//
+	// Creating content too quickly using this endpoint may result in secondary rate limiting. For more
+	// information, see "[Rate limits for the API]" and "[Best practices for using the REST API]."
+	//
+	// This endpoint supports the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [Rate limits for the API]: https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api#about-secondary-rate-limits
+	// [Best practices for using the REST API]: https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// POST /repos/{owner}/{repo}/issues/{issue_number}/sub_issues
+	IssuesAddSubIssue(ctx context.Context, req *IssuesAddSubIssueReq, params IssuesAddSubIssueParams) (IssuesAddSubIssueRes, error)
 	// IssuesCheckUserCanBeAssigned implements issues/check-user-can-be-assigned operation.
 	//
 	// Checks if a user has permission to be assigned to an issue in this repository.
@@ -446,6 +494,25 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/milestones/{milestone_number}
 	IssuesGetMilestone(ctx context.Context, params IssuesGetMilestoneParams) (IssuesGetMilestoneRes, error)
+	// IssuesGetParent implements issues/get-parent operation.
+	//
+	// You can use the REST API to get the parent issue of a sub-issue.
+	//
+	// This endpoint supports the following custom media types. For more information, see [Media types].
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/issues/{issue_number}/parent
+	IssuesGetParent(ctx context.Context, params IssuesGetParentParams) (IssuesGetParentRes, error)
 	// IssuesList implements issues/list operation.
 	//
 	// List issues assigned to the authenticated user across all visible repositories including owned
@@ -526,6 +593,44 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/issues/comments
 	IssuesListCommentsForRepo(ctx context.Context, params IssuesListCommentsForRepoParams) (IssuesListCommentsForRepoRes, error)
+	// IssuesListDependenciesBlockedBy implements issues/list-dependencies-blocked-by operation.
+	//
+	// You can use the REST API to list the dependencies an issue is blocked by.
+	//
+	// This endpoint supports the following custom media types. For more information, see [Media types].
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw Markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the Markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's Markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by
+	IssuesListDependenciesBlockedBy(ctx context.Context, params IssuesListDependenciesBlockedByParams) (IssuesListDependenciesBlockedByRes, error)
+	// IssuesListDependenciesBlocking implements issues/list-dependencies-blocking operation.
+	//
+	// You can use the REST API to list the dependencies an issue is blocking.
+	//
+	// This endpoint supports the following custom media types. For more information, see [Media types].
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw Markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the Markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's Markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocking
+	IssuesListDependenciesBlocking(ctx context.Context, params IssuesListDependenciesBlockingParams) (IssuesListDependenciesBlockingRes, error)
 	// IssuesListForAuthenticatedUser implements issues/list-for-authenticated-user operation.
 	//
 	// List issues across owned and member repositories assigned to the authenticated user.
@@ -628,6 +733,25 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/milestones
 	IssuesListMilestones(ctx context.Context, params IssuesListMilestonesParams) (IssuesListMilestonesRes, error)
+	// IssuesListSubIssues implements issues/list-sub-issues operation.
+	//
+	// You can use the REST API to list the sub-issues on an issue.
+	//
+	// This endpoint supports the following custom media types. For more information, see [Media types].
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw Markdown body. Response will include `body`.
+	//    This is the default if you do not pass any specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the Markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's Markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// GET /repos/{owner}/{repo}/issues/{issue_number}/sub_issues
+	IssuesListSubIssues(ctx context.Context, params IssuesListSubIssuesParams) (IssuesListSubIssuesRes, error)
 	// IssuesLock implements issues/lock operation.
 	//
 	// Users with push access can lock an issue or pull request's conversation.
@@ -670,6 +794,30 @@ type Handler interface {
 	//
 	// DELETE /repos/{owner}/{repo}/issues/{issue_number}/assignees
 	IssuesRemoveAssignees(ctx context.Context, req OptIssuesRemoveAssigneesReq, params IssuesRemoveAssigneesParams) (*Issue, error)
+	// IssuesRemoveDependencyBlockedBy implements issues/remove-dependency-blocked-by operation.
+	//
+	// You can use the REST API to remove a dependency that an issue is blocked by.
+	//
+	// Removing content too quickly using this endpoint may result in secondary rate limiting. For more
+	// information, see [Rate limits for the API] and [Best practices for using the REST API].
+	//
+	// This endpoint supports the following custom media types. For more information, see [Media types].
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw Markdown body. Response will include `body`.
+	//    This is the default if you do not pass a specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the Markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's Markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [Rate limits for the API]: https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api#about-secondary-rate-limits
+	// [Best practices for using the REST API]: https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// DELETE /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by/{issue_id}
+	IssuesRemoveDependencyBlockedBy(ctx context.Context, params IssuesRemoveDependencyBlockedByParams) (IssuesRemoveDependencyBlockedByRes, error)
 	// IssuesRemoveLabel implements issues/remove-label operation.
 	//
 	// Removes the specified label from the issue, and returns the remaining labels on the issue. This
@@ -677,6 +825,34 @@ type Handler interface {
 	//
 	// DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}
 	IssuesRemoveLabel(ctx context.Context, params IssuesRemoveLabelParams) (IssuesRemoveLabelRes, error)
+	// IssuesRemoveSubIssue implements issues/remove-sub-issue operation.
+	//
+	// You can use the REST API to remove a sub-issue from an issue. Removing content too quickly using
+	// this endpoint may result in secondary rate limiting. For more information, see
+	// "[Rate limits for the API]" and "[Best practices for using the REST API]." This endpoint supports
+	// the following custom media types. For more information, see "[Media types]."
+	//
+	//  - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+	//    This is the default if you do not pass a specific media type.
+	//  - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+	//    Response will include `body_text`.
+	//  - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+	//    include `body_html`.
+	//  - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+	//    include `body`, `body_text`, and `body_html`.
+	//
+	// [Rate limits for the API]: https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api#about-secondary-rate-limits
+	// [Best practices for using the REST API]: https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api
+	// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+	//
+	// DELETE /repos/{owner}/{repo}/issues/{issue_number}/sub_issue
+	IssuesRemoveSubIssue(ctx context.Context, req *IssuesRemoveSubIssueReq, params IssuesRemoveSubIssueParams) (IssuesRemoveSubIssueRes, error)
+	// IssuesReprioritizeSubIssue implements issues/reprioritize-sub-issue operation.
+	//
+	// You can use the REST API to reprioritize a sub-issue to a different position in the parent list.
+	//
+	// PATCH /repos/{owner}/{repo}/issues/{issue_number}/sub_issues/priority
+	IssuesReprioritizeSubIssue(ctx context.Context, req *IssuesReprioritizeSubIssueReq, params IssuesReprioritizeSubIssueParams) (IssuesReprioritizeSubIssueRes, error)
 	// IssuesSetLabels implements issues/set-labels operation.
 	//
 	// Removes any previous labels and sets the new labels for an issue.

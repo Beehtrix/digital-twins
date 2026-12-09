@@ -39,7 +39,9 @@ func (p IssueDeleted) check(d *Domain, ev eventlog.Event) error {
 }
 
 func (p IssueDeleted) apply(d *Domain, _ eventlog.Event) {
-	delete(d.state(p.Repo).issues, p.Number)
+	rs := d.state(p.Repo)
+	d.unlink(rs, rs.issues[p.Number])
+	delete(rs.issues, p.Number)
 }
 
 // Issue implements IssueEvent.
@@ -89,8 +91,10 @@ func (p IssueTransferred) check(d *Domain, ev eventlog.Event) error {
 func (p IssueTransferred) apply(d *Domain, _ eventlog.Event) {
 	rs, target := d.state(p.Repo), d.state(p.To)
 	is := rs.issues[p.Number]
+	d.unlink(rs, is)
 	delete(rs.issues, p.Number)
 	is.number = target.nextNumber
+	is.home = target
 	for l := range is.labels {
 		if target.labels[l] == nil {
 			delete(is.labels, l)

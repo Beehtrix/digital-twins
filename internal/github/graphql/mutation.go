@@ -189,6 +189,15 @@ var mutationWrites = map[string]struct { //nolint:gochecknoglobals // a constant
 	"replaceActorsForAssignable":    {auth.BotUnmodelled, issuesOrPullsWrite},
 	"addReaction":                   {auth.BotUnmodelled, issuesOrPullsWrite},
 	"removeReaction":                {auth.BotUnmodelled, issuesOrPullsWrite},
+	// Card 097: sub-issues, dependencies and pins, as REST's botWrites for
+	// the same writes (a plain issue's: issues=write).
+	"addSubIssue":          {auth.BotUnmodelled, issuesWrite},
+	"removeSubIssue":       {auth.BotUnmodelled, issuesWrite},
+	"reprioritizeSubIssue": {auth.BotUnmodelled, issuesWrite},
+	"addBlockedBy":         {auth.BotUnmodelled, issuesWrite},
+	"removeBlockedBy":      {auth.BotUnmodelled, issuesWrite},
+	"pinIssue":             {auth.BotUnmodelled, issuesWrite},
+	"unpinIssue":           {auth.BotUnmodelled, issuesWrite},
 }
 
 var (

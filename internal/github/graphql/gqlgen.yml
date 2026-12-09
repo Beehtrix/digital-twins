@@ -162,6 +162,8 @@ models:
       label: { resolver: true }
       milestone: { resolver: true }
       milestones: { resolver: true }
+      # Card 097: the pinned issues.
+      pinnedIssues: { resolver: true }
   # Card 093: the issues a label, a milestone and an issue type are on.
   Label:
     fields:
@@ -197,6 +199,15 @@ models:
       suggestedActors: { resolver: true }
       reactions: { resolver: true }
       reactionGroups: { resolver: true }
+      # Card 097: its parent and sub-issues, what blocks it, what it blocks,
+      # the summaries, and whether it is pinned.
+      parent: { resolver: true }
+      subIssues: { resolver: true }
+      subIssuesSummary: { resolver: true }
+      blockedBy: { resolver: true }
+      blocking: { resolver: true }
+      issueDependenciesSummary: { resolver: true }
+      isPinned: { resolver: true }
   # Card 096: the people behind a reaction group, paged.
   ReactionGroup:
     fields:

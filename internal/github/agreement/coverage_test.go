@@ -20,6 +20,8 @@ import (
 // (fidelity's WriteEffects) needs no line: a writes test sends it and reads
 // back what it did, which everyWriteSent (main_test.go) checks.
 var restUnmatched = []reasoned{
+	// card 097
+	{"issues/get-parent", "one issue, 404 \"No parent issue found\" without a parent, where GraphQL's Issue.parent is null; the sub-issues entity compares the parent of every sub-issue (parent_issue_url against parent.number) and TestSubIssueWritesReadBackAcrossAPIs reads it both ways"},
 	// card 096
 	{"issues/check-user-can-be-assigned", "a status with no body (204 or 404); it reads the assignable users the assignable users entity compares, by login (TestAssigneeChecks in internal/github/rest)"},
 	{"issues/check-user-can-be-assigned-to-issue", "a status with no body (204, or 404 with its own message); the same users for an issue that exists (TestAssigneeChecks in internal/github/rest)"},
@@ -78,6 +80,9 @@ var restUnmatched = []reasoned{
 
 // gqlUnmatched are served GraphQL fields no entity compares, and why.
 var gqlUnmatched = []reasoned{
+	// card 097
+	{"Repository.pinnedIssues", "GraphQL only: REST has no pinned issues (GitHub's REST has no pin operation); TestSubIssueWritesReadBackAcrossAPIs reads it after each pin, and it is tested in internal/github/graphql"},
+	{"Issue.isPinned", "GraphQL only: REST has no pinned issues; compared with Repository.pinnedIssues by TestSubIssueWritesReadBackAcrossAPIs"},
 	// card 095
 	{"Repository.label", "the by-name read of one row of the labels the repository labels entities compare: tested by TestRepositoryLabelByName in internal/github/graphql"},
 	{"Query.node", "compared by TestNodeIDsResolveToTheSameEntity"},

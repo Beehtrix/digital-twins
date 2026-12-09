@@ -10551,26 +10551,28 @@ type Issue struct {
 	// Labels to associate with this issue; pass one or more label names to replace the set of labels on
 	// this issue; send an empty array to clear all labels from the issue; note that the labels are
 	// silently dropped for users without push access to the repository.
-	Labels                   []IssueLabelsItem           `json:"labels"`
-	Assignee                 OptNilNullableSimpleUser    `json:"assignee"`
-	Assignees                []SimpleUser                `json:"assignees"`
-	Milestone                NilNullableMilestone        `json:"milestone"`
-	Locked                   bool                        `json:"locked"`
-	ActiveLockReason         OptNilString                `json:"active_lock_reason"`
-	Comments                 int                         `json:"comments"`
-	PullRequest              OptIssuePullRequest         `json:"pull_request"`
-	ClosedAt                 NilDateTime                 `json:"closed_at"`
-	CreatedAt                time.Time                   `json:"created_at"`
-	UpdatedAt                time.Time                   `json:"updated_at"`
-	Draft                    OptBool                     `json:"draft"`
-	ClosedBy                 OptNilNullableSimpleUser    `json:"closed_by"`
-	TimelineURL              OptString                   `json:"timeline_url"`
-	Type                     OptNilIssueType             `json:"type"`
-	Repository               OptRepository               `json:"repository"`
-	PerformedViaGithubApp    OptNilNullableIntegration   `json:"performed_via_github_app"`
-	AuthorAssociation        OptAuthorAssociation        `json:"author_association"`
-	Reactions                OptReactionRollup           `json:"reactions"`
-	SubIssuesSummary         OptSubIssuesSummary         `json:"sub_issues_summary"`
+	Labels                []IssueLabelsItem         `json:"labels"`
+	Assignee              OptNilNullableSimpleUser  `json:"assignee"`
+	Assignees             []SimpleUser              `json:"assignees"`
+	Milestone             NilNullableMilestone      `json:"milestone"`
+	Locked                bool                      `json:"locked"`
+	ActiveLockReason      OptNilString              `json:"active_lock_reason"`
+	Comments              int                       `json:"comments"`
+	PullRequest           OptIssuePullRequest       `json:"pull_request"`
+	ClosedAt              NilDateTime               `json:"closed_at"`
+	CreatedAt             time.Time                 `json:"created_at"`
+	UpdatedAt             time.Time                 `json:"updated_at"`
+	Draft                 OptBool                   `json:"draft"`
+	ClosedBy              OptNilNullableSimpleUser  `json:"closed_by"`
+	TimelineURL           OptString                 `json:"timeline_url"`
+	Type                  OptNilIssueType           `json:"type"`
+	Repository            OptRepository             `json:"repository"`
+	PerformedViaGithubApp OptNilNullableIntegration `json:"performed_via_github_app"`
+	AuthorAssociation     OptAuthorAssociation      `json:"author_association"`
+	Reactions             OptReactionRollup         `json:"reactions"`
+	SubIssuesSummary      OptSubIssuesSummary       `json:"sub_issues_summary"`
+	// URL to get the parent issue of this issue, if it is a sub-issue.
+	ParentIssueURL           OptNilString                `json:"parent_issue_url"`
 	PinnedComment            OptNilNullableIssueComment  `json:"pinned_comment"`
 	IssueDependenciesSummary OptIssueDependenciesSummary `json:"issue_dependencies_summary"`
 	IssueFieldValues         []IssueFieldValue           `json:"issue_field_values"`
@@ -10749,6 +10751,11 @@ func (s *Issue) GetReactions() OptReactionRollup {
 // GetSubIssuesSummary returns the value of SubIssuesSummary.
 func (s *Issue) GetSubIssuesSummary() OptSubIssuesSummary {
 	return s.SubIssuesSummary
+}
+
+// GetParentIssueURL returns the value of ParentIssueURL.
+func (s *Issue) GetParentIssueURL() OptNilString {
+	return s.ParentIssueURL
 }
 
 // GetPinnedComment returns the value of PinnedComment.
@@ -10941,6 +10948,11 @@ func (s *Issue) SetSubIssuesSummary(val OptSubIssuesSummary) {
 	s.SubIssuesSummary = val
 }
 
+// SetParentIssueURL sets the value of ParentIssueURL.
+func (s *Issue) SetParentIssueURL(val OptNilString) {
+	s.ParentIssueURL = val
+}
+
 // SetPinnedComment sets the value of PinnedComment.
 func (s *Issue) SetPinnedComment(val OptNilNullableIssueComment) {
 	s.PinnedComment = val
@@ -10956,7 +10968,10 @@ func (s *Issue) SetIssueFieldValues(val []IssueFieldValue) {
 	s.IssueFieldValues = val
 }
 
-func (*Issue) issuesGetRes() {}
+func (*Issue) issuesGetParentRes()                 {}
+func (*Issue) issuesGetRes()                       {}
+func (*Issue) issuesRemoveDependencyBlockedByRes() {}
+func (*Issue) issuesReprioritizeSubIssueRes()      {}
 
 // Comments provide a way for people to collaborate on an issue.
 // Ref: #/components/schemas/issue-comment
@@ -11455,7 +11470,10 @@ func (s *IssueHeaders) SetResponse(val Issue) {
 	s.Response = val
 }
 
-func (*IssueHeaders) issuesCreateRes() {}
+func (*IssueHeaders) issuesAddBlockedByDependencyRes() {}
+func (*IssueHeaders) issuesAddSubIssueRes()            {}
+func (*IssueHeaders) issuesCreateRes()                 {}
+func (*IssueHeaders) issuesRemoveSubIssueRes()         {}
 
 type IssueLabelsItem struct {
 	ID          OptInt64     `json:"id"`
@@ -12225,6 +12243,37 @@ func (s *IssuesAddAssigneesReqAssigneesItem1Confidence) UnmarshalText(data []byt
 	}
 }
 
+type IssuesAddBlockedByDependencyForbidden BasicError
+
+func (*IssuesAddBlockedByDependencyForbidden) issuesAddBlockedByDependencyRes() {}
+
+type IssuesAddBlockedByDependencyGone BasicError
+
+func (*IssuesAddBlockedByDependencyGone) issuesAddBlockedByDependencyRes() {}
+
+type IssuesAddBlockedByDependencyMovedPermanently BasicError
+
+func (*IssuesAddBlockedByDependencyMovedPermanently) issuesAddBlockedByDependencyRes() {}
+
+type IssuesAddBlockedByDependencyNotFound BasicError
+
+func (*IssuesAddBlockedByDependencyNotFound) issuesAddBlockedByDependencyRes() {}
+
+type IssuesAddBlockedByDependencyReq struct {
+	// The id of the issue that blocks the current issue.
+	IssueID int `json:"issue_id"`
+}
+
+// GetIssueID returns the value of IssueID.
+func (s *IssuesAddBlockedByDependencyReq) GetIssueID() int {
+	return s.IssueID
+}
+
+// SetIssueID sets the value of IssueID.
+func (s *IssuesAddBlockedByDependencyReq) SetIssueID(val int) {
+	s.IssueID = val
+}
+
 type IssuesAddLabelsGone BasicError
 
 func (*IssuesAddLabelsGone) issuesAddLabelsRes() {}
@@ -12240,6 +12289,46 @@ func (*IssuesAddLabelsNotFound) issuesAddLabelsRes() {}
 type IssuesAddLabelsOKApplicationJSON []Label
 
 func (*IssuesAddLabelsOKApplicationJSON) issuesAddLabelsRes() {}
+
+type IssuesAddSubIssueForbidden BasicError
+
+func (*IssuesAddSubIssueForbidden) issuesAddSubIssueRes() {}
+
+type IssuesAddSubIssueGone BasicError
+
+func (*IssuesAddSubIssueGone) issuesAddSubIssueRes() {}
+
+type IssuesAddSubIssueNotFound BasicError
+
+func (*IssuesAddSubIssueNotFound) issuesAddSubIssueRes() {}
+
+type IssuesAddSubIssueReq struct {
+	// The id of the sub-issue to add. The sub-issue must belong to the same repository owner as the parent
+	// issue.
+	SubIssueID int `json:"sub_issue_id"`
+	// Option that, when true, instructs the operation to replace the sub-issues current parent issue.
+	ReplaceParent OptBool `json:"replace_parent"`
+}
+
+// GetSubIssueID returns the value of SubIssueID.
+func (s *IssuesAddSubIssueReq) GetSubIssueID() int {
+	return s.SubIssueID
+}
+
+// GetReplaceParent returns the value of ReplaceParent.
+func (s *IssuesAddSubIssueReq) GetReplaceParent() OptBool {
+	return s.ReplaceParent
+}
+
+// SetSubIssueID sets the value of SubIssueID.
+func (s *IssuesAddSubIssueReq) SetSubIssueID(val int) {
+	s.SubIssueID = val
+}
+
+// SetReplaceParent sets the value of ReplaceParent.
+func (s *IssuesAddSubIssueReq) SetReplaceParent(val OptBool) {
+	s.ReplaceParent = val
+}
 
 // IssuesCheckUserCanBeAssignedNoContent is response for IssuesCheckUserCanBeAssigned operation.
 type IssuesCheckUserCanBeAssignedNoContent struct{}
@@ -12961,6 +13050,18 @@ type IssuesGetNotFound BasicError
 
 func (*IssuesGetNotFound) issuesGetRes() {}
 
+type IssuesGetParentGone BasicError
+
+func (*IssuesGetParentGone) issuesGetParentRes() {}
+
+type IssuesGetParentMovedPermanently BasicError
+
+func (*IssuesGetParentMovedPermanently) issuesGetParentRes() {}
+
+type IssuesGetParentNotFound BasicError
+
+func (*IssuesGetParentNotFound) issuesGetParentRes() {}
+
 // IssuesListAssigneesOKHeaders wraps []SimpleUser with response headers.
 type IssuesListAssigneesOKHeaders struct {
 	Link     OptString
@@ -13052,6 +13153,86 @@ func (s *IssuesListCommentsOKHeaders) SetResponse(val []IssueComment) {
 }
 
 func (*IssuesListCommentsOKHeaders) issuesListCommentsRes() {}
+
+type IssuesListDependenciesBlockedByGone BasicError
+
+func (*IssuesListDependenciesBlockedByGone) issuesListDependenciesBlockedByRes() {}
+
+type IssuesListDependenciesBlockedByMovedPermanently BasicError
+
+func (*IssuesListDependenciesBlockedByMovedPermanently) issuesListDependenciesBlockedByRes() {}
+
+type IssuesListDependenciesBlockedByNotFound BasicError
+
+func (*IssuesListDependenciesBlockedByNotFound) issuesListDependenciesBlockedByRes() {}
+
+// IssuesListDependenciesBlockedByOKHeaders wraps []Issue with response headers.
+type IssuesListDependenciesBlockedByOKHeaders struct {
+	Link     OptString
+	Response []Issue
+}
+
+// GetLink returns the value of Link.
+func (s *IssuesListDependenciesBlockedByOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *IssuesListDependenciesBlockedByOKHeaders) GetResponse() []Issue {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *IssuesListDependenciesBlockedByOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *IssuesListDependenciesBlockedByOKHeaders) SetResponse(val []Issue) {
+	s.Response = val
+}
+
+func (*IssuesListDependenciesBlockedByOKHeaders) issuesListDependenciesBlockedByRes() {}
+
+type IssuesListDependenciesBlockingGone BasicError
+
+func (*IssuesListDependenciesBlockingGone) issuesListDependenciesBlockingRes() {}
+
+type IssuesListDependenciesBlockingMovedPermanently BasicError
+
+func (*IssuesListDependenciesBlockingMovedPermanently) issuesListDependenciesBlockingRes() {}
+
+type IssuesListDependenciesBlockingNotFound BasicError
+
+func (*IssuesListDependenciesBlockingNotFound) issuesListDependenciesBlockingRes() {}
+
+// IssuesListDependenciesBlockingOKHeaders wraps []Issue with response headers.
+type IssuesListDependenciesBlockingOKHeaders struct {
+	Link     OptString
+	Response []Issue
+}
+
+// GetLink returns the value of Link.
+func (s *IssuesListDependenciesBlockingOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *IssuesListDependenciesBlockingOKHeaders) GetResponse() []Issue {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *IssuesListDependenciesBlockingOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *IssuesListDependenciesBlockingOKHeaders) SetResponse(val []Issue) {
+	s.Response = val
+}
+
+func (*IssuesListDependenciesBlockingOKHeaders) issuesListDependenciesBlockingRes() {}
 
 // IssuesListForAuthenticatedUserOKHeaders wraps []Issue with response headers.
 type IssuesListForAuthenticatedUserOKHeaders struct {
@@ -13295,6 +13476,42 @@ func (s *IssuesListOKHeaders) SetResponse(val []Issue) {
 
 func (*IssuesListOKHeaders) issuesListRes() {}
 
+type IssuesListSubIssuesGone BasicError
+
+func (*IssuesListSubIssuesGone) issuesListSubIssuesRes() {}
+
+type IssuesListSubIssuesNotFound BasicError
+
+func (*IssuesListSubIssuesNotFound) issuesListSubIssuesRes() {}
+
+// IssuesListSubIssuesOKHeaders wraps []Issue with response headers.
+type IssuesListSubIssuesOKHeaders struct {
+	Link     OptString
+	Response []Issue
+}
+
+// GetLink returns the value of Link.
+func (s *IssuesListSubIssuesOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *IssuesListSubIssuesOKHeaders) GetResponse() []Issue {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *IssuesListSubIssuesOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *IssuesListSubIssuesOKHeaders) SetResponse(val []Issue) {
+	s.Response = val
+}
+
+func (*IssuesListSubIssuesOKHeaders) issuesListSubIssuesRes() {}
+
 type IssuesLockForbidden BasicError
 
 func (*IssuesLockForbidden) issuesLockRes() {}
@@ -13444,6 +13661,31 @@ func (s *IssuesRemoveAssigneesReq) SetAssignees(val []string) {
 	s.Assignees = val
 }
 
+type IssuesRemoveDependencyBlockedByApplicationJSONBadRequest BasicError
+
+func (*IssuesRemoveDependencyBlockedByApplicationJSONBadRequest) issuesRemoveDependencyBlockedByRes() {
+}
+
+type IssuesRemoveDependencyBlockedByForbidden BasicError
+
+func (*IssuesRemoveDependencyBlockedByForbidden) issuesRemoveDependencyBlockedByRes() {}
+
+type IssuesRemoveDependencyBlockedByGone BasicError
+
+func (*IssuesRemoveDependencyBlockedByGone) issuesRemoveDependencyBlockedByRes() {}
+
+type IssuesRemoveDependencyBlockedByMovedPermanently BasicError
+
+func (*IssuesRemoveDependencyBlockedByMovedPermanently) issuesRemoveDependencyBlockedByRes() {}
+
+type IssuesRemoveDependencyBlockedByNotFound BasicError
+
+func (*IssuesRemoveDependencyBlockedByNotFound) issuesRemoveDependencyBlockedByRes() {}
+
+type IssuesRemoveDependencyBlockedByUnauthorized BasicError
+
+func (*IssuesRemoveDependencyBlockedByUnauthorized) issuesRemoveDependencyBlockedByRes() {}
+
 type IssuesRemoveLabelGone BasicError
 
 func (*IssuesRemoveLabelGone) issuesRemoveLabelRes() {}
@@ -13459,6 +13701,82 @@ func (*IssuesRemoveLabelNotFound) issuesRemoveLabelRes() {}
 type IssuesRemoveLabelOKApplicationJSON []Label
 
 func (*IssuesRemoveLabelOKApplicationJSON) issuesRemoveLabelRes() {}
+
+type IssuesRemoveSubIssueApplicationJSONBadRequest BasicError
+
+func (*IssuesRemoveSubIssueApplicationJSONBadRequest) issuesRemoveSubIssueRes() {}
+
+type IssuesRemoveSubIssueForbidden BasicError
+
+func (*IssuesRemoveSubIssueForbidden) issuesRemoveSubIssueRes() {}
+
+type IssuesRemoveSubIssueNotFound BasicError
+
+func (*IssuesRemoveSubIssueNotFound) issuesRemoveSubIssueRes() {}
+
+type IssuesRemoveSubIssueReq struct {
+	// The id of the sub-issue to remove.
+	SubIssueID int `json:"sub_issue_id"`
+}
+
+// GetSubIssueID returns the value of SubIssueID.
+func (s *IssuesRemoveSubIssueReq) GetSubIssueID() int {
+	return s.SubIssueID
+}
+
+// SetSubIssueID sets the value of SubIssueID.
+func (s *IssuesRemoveSubIssueReq) SetSubIssueID(val int) {
+	s.SubIssueID = val
+}
+
+type IssuesReprioritizeSubIssueForbidden BasicError
+
+func (*IssuesReprioritizeSubIssueForbidden) issuesReprioritizeSubIssueRes() {}
+
+type IssuesReprioritizeSubIssueNotFound BasicError
+
+func (*IssuesReprioritizeSubIssueNotFound) issuesReprioritizeSubIssueRes() {}
+
+type IssuesReprioritizeSubIssueReq struct {
+	// The id of the sub-issue to reprioritize.
+	SubIssueID int `json:"sub_issue_id"`
+	// The id of the sub-issue to be prioritized after (either positional argument after OR before should
+	// be specified).
+	AfterID OptInt `json:"after_id"`
+	// The id of the sub-issue to be prioritized before (either positional argument after OR before should
+	// be specified).
+	BeforeID OptInt `json:"before_id"`
+}
+
+// GetSubIssueID returns the value of SubIssueID.
+func (s *IssuesReprioritizeSubIssueReq) GetSubIssueID() int {
+	return s.SubIssueID
+}
+
+// GetAfterID returns the value of AfterID.
+func (s *IssuesReprioritizeSubIssueReq) GetAfterID() OptInt {
+	return s.AfterID
+}
+
+// GetBeforeID returns the value of BeforeID.
+func (s *IssuesReprioritizeSubIssueReq) GetBeforeID() OptInt {
+	return s.BeforeID
+}
+
+// SetSubIssueID sets the value of SubIssueID.
+func (s *IssuesReprioritizeSubIssueReq) SetSubIssueID(val int) {
+	s.SubIssueID = val
+}
+
+// SetAfterID sets the value of AfterID.
+func (s *IssuesReprioritizeSubIssueReq) SetAfterID(val OptInt) {
+	s.AfterID = val
+}
+
+// SetBeforeID sets the value of BeforeID.
+func (s *IssuesReprioritizeSubIssueReq) SetBeforeID(val OptInt) {
+	s.BeforeID = val
+}
 
 type IssuesSetLabelsGone BasicError
 
@@ -13725,29 +14043,31 @@ type IssuesUpdateOK struct {
 	// Labels to associate with this issue; pass one or more label names to replace the set of labels on
 	// this issue; send an empty array to clear all labels from the issue; note that the labels are
 	// silently dropped for users without push access to the repository.
-	Labels                   []IssuesUpdateOKLabelsItem   `json:"labels"`
-	Assignee                 OptNilNullableSimpleUser     `json:"assignee"`
-	Assignees                []SimpleUser                 `json:"assignees"`
-	Milestone                NilNullableMilestone         `json:"milestone"`
-	Locked                   bool                         `json:"locked"`
-	ActiveLockReason         OptNilString                 `json:"active_lock_reason"`
-	Comments                 int                          `json:"comments"`
-	PullRequest              OptIssuesUpdateOKPullRequest `json:"pull_request"`
-	ClosedAt                 NilDateTime                  `json:"closed_at"`
-	CreatedAt                time.Time                    `json:"created_at"`
-	UpdatedAt                time.Time                    `json:"updated_at"`
-	Draft                    OptBool                      `json:"draft"`
-	ClosedBy                 OptNilNullableSimpleUser     `json:"closed_by"`
-	TimelineURL              OptString                    `json:"timeline_url"`
-	Type                     OptNilIssueType              `json:"type"`
-	Repository               OptRepository                `json:"repository"`
-	PerformedViaGithubApp    OptNilNullableIntegration    `json:"performed_via_github_app"`
-	AuthorAssociation        OptAuthorAssociation         `json:"author_association"`
-	Reactions                OptReactionRollup            `json:"reactions"`
-	SubIssuesSummary         OptSubIssuesSummary          `json:"sub_issues_summary"`
-	PinnedComment            OptNilNullableIssueComment   `json:"pinned_comment"`
-	IssueDependenciesSummary OptIssueDependenciesSummary  `json:"issue_dependencies_summary"`
-	IssueFieldValues         []IssueFieldValue            `json:"issue_field_values"`
+	Labels                []IssuesUpdateOKLabelsItem   `json:"labels"`
+	Assignee              OptNilNullableSimpleUser     `json:"assignee"`
+	Assignees             []SimpleUser                 `json:"assignees"`
+	Milestone             NilNullableMilestone         `json:"milestone"`
+	Locked                bool                         `json:"locked"`
+	ActiveLockReason      OptNilString                 `json:"active_lock_reason"`
+	Comments              int                          `json:"comments"`
+	PullRequest           OptIssuesUpdateOKPullRequest `json:"pull_request"`
+	ClosedAt              NilDateTime                  `json:"closed_at"`
+	CreatedAt             time.Time                    `json:"created_at"`
+	UpdatedAt             time.Time                    `json:"updated_at"`
+	Draft                 OptBool                      `json:"draft"`
+	ClosedBy              OptNilNullableSimpleUser     `json:"closed_by"`
+	TimelineURL           OptString                    `json:"timeline_url"`
+	Type                  OptNilIssueType              `json:"type"`
+	Repository            OptRepository                `json:"repository"`
+	PerformedViaGithubApp OptNilNullableIntegration    `json:"performed_via_github_app"`
+	AuthorAssociation     OptAuthorAssociation         `json:"author_association"`
+	Reactions             OptReactionRollup            `json:"reactions"`
+	SubIssuesSummary      OptSubIssuesSummary          `json:"sub_issues_summary"`
+	// URL to get the parent issue of this issue, if it is a sub-issue.
+	ParentIssueURL           OptNilString                `json:"parent_issue_url"`
+	PinnedComment            OptNilNullableIssueComment  `json:"pinned_comment"`
+	IssueDependenciesSummary OptIssueDependenciesSummary `json:"issue_dependencies_summary"`
+	IssueFieldValues         []IssueFieldValue           `json:"issue_field_values"`
 	// Pending suggestions for each suggestible field (`type`, `issue_field_values`, `labels`, `assignees`,
 	// `state`) the request touched. Omitted for fields not in the request or with no pending or ignored
 	// suggestions. Items tagged `ignored` are echoes of the current request's inputs that were not
@@ -13928,6 +14248,11 @@ func (s *IssuesUpdateOK) GetReactions() OptReactionRollup {
 // GetSubIssuesSummary returns the value of SubIssuesSummary.
 func (s *IssuesUpdateOK) GetSubIssuesSummary() OptSubIssuesSummary {
 	return s.SubIssuesSummary
+}
+
+// GetParentIssueURL returns the value of ParentIssueURL.
+func (s *IssuesUpdateOK) GetParentIssueURL() OptNilString {
+	return s.ParentIssueURL
 }
 
 // GetPinnedComment returns the value of PinnedComment.
@@ -14123,6 +14448,11 @@ func (s *IssuesUpdateOK) SetReactions(val OptReactionRollup) {
 // SetSubIssuesSummary sets the value of SubIssuesSummary.
 func (s *IssuesUpdateOK) SetSubIssuesSummary(val OptSubIssuesSummary) {
 	s.SubIssuesSummary = val
+}
+
+// SetParentIssueURL sets the value of ParentIssueURL.
+func (s *IssuesUpdateOK) SetParentIssueURL(val OptNilString) {
+	s.ParentIssueURL = val
 }
 
 // SetPinnedComment sets the value of PinnedComment.
@@ -46599,6 +46929,8 @@ func (s *ScimError) SetSchemas(val []string) {
 }
 
 func (*ScimError) issuesCreateRes()                    {}
+func (*ScimError) issuesRemoveDependencyBlockedByRes() {}
+func (*ScimError) issuesRemoveSubIssueRes()            {}
 func (*ScimError) reposCreateForAuthenticatedUserRes() {}
 func (*ScimError) reposListForksRes()                  {}
 
@@ -47056,13 +47388,14 @@ func (s *ServiceUnavailable) SetDocumentationURL(val OptString) {
 	s.DocumentationURL = val
 }
 
-func (*ServiceUnavailable) issuesCreateRes()       {}
-func (*ServiceUnavailable) issuesUnpinCommentRes() {}
-func (*ServiceUnavailable) issuesUpdateRes()       {}
-func (*ServiceUnavailable) pullsGetRes()           {}
-func (*ServiceUnavailable) pullsListFilesRes()     {}
-func (*ServiceUnavailable) searchReposRes()        {}
-func (*ServiceUnavailable) searchUsersRes()        {}
+func (*ServiceUnavailable) issuesCreateRes()               {}
+func (*ServiceUnavailable) issuesReprioritizeSubIssueRes() {}
+func (*ServiceUnavailable) issuesUnpinCommentRes()         {}
+func (*ServiceUnavailable) issuesUpdateRes()               {}
+func (*ServiceUnavailable) pullsGetRes()                   {}
+func (*ServiceUnavailable) pullsListFilesRes()             {}
+func (*ServiceUnavailable) searchReposRes()                {}
+func (*ServiceUnavailable) searchUsersRes()                {}
 
 // A GitHub user.
 // Ref: #/components/schemas/simple-user
@@ -51185,7 +51518,9 @@ func (s *ValidationError) SetErrors(val []ValidationErrorErrorsItem) {
 func (*ValidationError) activityGetStargazerHistoryForRepoRes()                 {}
 func (*ValidationError) activityListStargazersForRepoRes()                      {}
 func (*ValidationError) appsCreateInstallationAccessTokenRes()                  {}
+func (*ValidationError) issuesAddBlockedByDependencyRes()                       {}
 func (*ValidationError) issuesAddLabelsRes()                                    {}
+func (*ValidationError) issuesAddSubIssueRes()                                  {}
 func (*ValidationError) issuesCreateCommentRes()                                {}
 func (*ValidationError) issuesCreateLabelRes()                                  {}
 func (*ValidationError) issuesCreateMilestoneRes()                              {}
@@ -51467,6 +51802,7 @@ func (s *ValidationErrorSimple) SetErrors(val []string) {
 }
 
 func (*ValidationErrorSimple) appsListReposAccessibleToInstallationRes() {}
+func (*ValidationErrorSimple) issuesReprioritizeSubIssueRes()            {}
 func (*ValidationErrorSimple) orgsCreateIssueTypeRes()                   {}
 func (*ValidationErrorSimple) orgsDeleteIssueTypeRes()                   {}
 func (*ValidationErrorSimple) orgsUpdateIssueTypeRes()                   {}

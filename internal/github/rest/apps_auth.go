@@ -280,6 +280,11 @@ reactions/delete-for-issue                      unmodelled
 reactions/delete-for-issue-comment              unmodelled
 reactions/create-for-pull-request-review-comment unmodelled
 reactions/delete-for-pull-request-comment       unmodelled
+issues/add-sub-issue                            unmodelled
+issues/remove-sub-issue                         unmodelled
+issues/reprioritize-sub-issue                   unmodelled
+issues/add-blocked-by-dependency                unmodelled
+issues/remove-dependency-blocked-by             unmodelled
 repos/create-for-authenticated-user             refused
 repos/accept-invitation-for-authenticated-user  refused
 repos/decline-invitation-for-authenticated-user refused

@@ -177,6 +177,14 @@ func (UnimplementedIssue) Assignees(ctx context.Context, obj *model.Issue, after
 	var zero *model.UserConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedIssue) BlockedBy(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.IssueDependencyOrder) (*model.IssueConnection, error) {
+	var zero *model.IssueConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssue) Blocking(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.IssueDependencyOrder) (*model.IssueConnection, error) {
+	var zero *model.IssueConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedIssue) Comments(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.IssueCommentOrder) (*model.IssueCommentConnection, error) {
 	var zero *model.IssueCommentConnection
 	return zero, notImplemented(ctx)
@@ -185,12 +193,24 @@ func (UnimplementedIssue) DuplicateOf(ctx context.Context, obj *model.Issue) (*m
 	var zero *model.Issue
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedIssue) IsPinned(ctx context.Context, obj *model.Issue) (*bool, error) {
+	var zero *bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssue) IssueDependenciesSummary(ctx context.Context, obj *model.Issue) (*model.IssueDependenciesSummary, error) {
+	var zero *model.IssueDependenciesSummary
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedIssue) IssueType(ctx context.Context, obj *model.Issue) (*model.IssueType, error) {
 	var zero *model.IssueType
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedIssue) Labels(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder) (*model.LabelConnection, error) {
 	var zero *model.LabelConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssue) Parent(ctx context.Context, obj *model.Issue) (*model.Issue, error) {
+	var zero *model.Issue
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedIssue) PinnedIssueComment(ctx context.Context, obj *model.Issue) (*model.PinnedIssueComment, error) {
@@ -203,6 +223,14 @@ func (UnimplementedIssue) ReactionGroups(ctx context.Context, obj *model.Issue) 
 }
 func (UnimplementedIssue) Reactions(ctx context.Context, obj *model.Issue, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error) {
 	var zero *model.ReactionConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssue) SubIssues(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int) (*model.IssueConnection, error) {
+	var zero *model.IssueConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssue) SubIssuesSummary(ctx context.Context, obj *model.Issue) (*model.SubIssuesSummary, error) {
+	var zero *model.SubIssuesSummary
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedIssue) SuggestedActors(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, query *string) (*model.AssigneeConnection, error) {
@@ -1859,6 +1887,10 @@ func (UnimplementedRepository) Owner(ctx context.Context, obj *model.Repository)
 }
 func (UnimplementedRepository) Parent(ctx context.Context, obj *model.Repository) (*model.Repository, error) {
 	var zero *model.Repository
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) PinnedIssues(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int) (*model.PinnedIssueConnection, error) {
+	var zero *model.PinnedIssueConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedRepository) PullRequest(ctx context.Context, obj *model.Repository, number int) (*model.PullRequest, error) {

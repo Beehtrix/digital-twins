@@ -435,8 +435,12 @@ func (s *service) issueKindFields(ctx context.Context, x *exchange, v auth.Viewe
 	if err != nil {
 		return nil, err
 	}
-	return o.set("sub_issues_summary", subIssuesSummary(is)).
-		set("issue_dependencies_summary", issueDependenciesSummary(is)).
+	links, err := s.pulls.IssueLinks(ctx, v, is.ID)
+	if err != nil {
+		return nil, fmt.Errorf("issue links: %w", err)
+	}
+	return o.set("sub_issues_summary", subIssuesSummary(links)).
+		set("issue_dependencies_summary", issueDependenciesSummary(links)).
 		set("status", issueStatus(is, len(users))).set("pinned_comment", pinned), nil
 }
 

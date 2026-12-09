@@ -225,6 +225,21 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	"Mutation.replaceActorsForAssignable":              {prdomain.TypeIssueAssigned, prdomain.TypeIssueUnassigned},
 	"Mutation.addReaction":                             {prdomain.TypeReactionAdded},
 	"Mutation.removeReaction":                          {prdomain.TypeReactionRemoved},
+
+	// Card 097: an issue's sub-issues and dependencies over REST and
+	// GraphQL, and pins (GraphQL only). The lab tells none of them.
+	"issues/add-sub-issue":                {prdomain.TypeSubIssueAdded},
+	"issues/remove-sub-issue":             {prdomain.TypeSubIssueRemoved},
+	"issues/reprioritize-sub-issue":       {prdomain.TypeSubIssueReprioritized},
+	"issues/add-blocked-by-dependency":    {prdomain.TypeBlockedByAdded},
+	"issues/remove-dependency-blocked-by": {prdomain.TypeBlockedByRemoved},
+	"Mutation.addSubIssue":                {prdomain.TypeSubIssueAdded},
+	"Mutation.removeSubIssue":             {prdomain.TypeSubIssueRemoved},
+	"Mutation.reprioritizeSubIssue":       {prdomain.TypeSubIssueReprioritized},
+	"Mutation.addBlockedBy":               {prdomain.TypeBlockedByAdded},
+	"Mutation.removeBlockedBy":            {prdomain.TypeBlockedByRemoved},
+	"Mutation.pinIssue":                   {prdomain.TypeIssuePinned},
+	"Mutation.unpinIssue":                 {prdomain.TypeIssueUnpinned},
 }
 
 // sent is effects narrowed to the write operations a recording sends: a REST

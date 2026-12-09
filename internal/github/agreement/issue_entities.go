@@ -48,6 +48,14 @@ var plainIssueCols = append([]column{
 	{name: "repo", rest: "repository_url", gql: "repository.nameWithOwner", restMap: repoOfURL},
 	{name: "html_url", rest: "html_url", gql: "url"},
 	{name: "path", rest: "html_url", gql: "resourcePath", restMap: webPath},
+	// Card 097: the summaries of its sub-issues and dependencies.
+	{name: "sub_issues_total", rest: "sub_issues_summary.total", gql: "subIssuesSummary.total"},
+	{name: "sub_issues_completed", rest: "sub_issues_summary.completed", gql: "subIssuesSummary.completed"},
+	{name: "sub_issues_percent", rest: "sub_issues_summary.percent_completed", gql: "subIssuesSummary.percentCompleted"},
+	{name: "blocked_by", rest: "issue_dependencies_summary.blocked_by", gql: "issueDependenciesSummary.blockedBy"},
+	{name: "blocking", rest: "issue_dependencies_summary.blocking", gql: "issueDependenciesSummary.blocking"},
+	{name: "total_blocked_by", rest: "issue_dependencies_summary.total_blocked_by", gql: "issueDependenciesSummary.totalBlockedBy"},
+	{name: "total_blocking", rest: "issue_dependencies_summary.total_blocking", gql: "issueDependenciesSummary.totalBlocking"},
 }, rollupCols...)
 
 var plainIssueOnlyREST = []reasoned{
@@ -59,8 +67,6 @@ var plainIssueOnlyREST = []reasoned{
 	{"comments", "the comments entity lists them, and the count is the list's length"},
 	{"reactions", "compared as counts (rollupCols), and by the issue reactions entity"},
 	{"closed_by", "GraphQL has no closer on an Issue (its ClosedEvent, card 100, does)"},
-	{"sub_issues_summary", "sub-issues are card 097's"},
-	{"issue_dependencies_summary", "dependencies are card 097's"},
 	{"timeline_url", "an API URL"},
 	{"performed_via_github_app", "a documented constant: no App writes an issue (believed)"},
 	{"pinned_comment", "the issue comments entity compares each comment's pin"},

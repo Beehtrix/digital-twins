@@ -130,7 +130,7 @@ func handle[P eventlog.Payload](f func(ctx context.Context, tx *sql.Tx, ev event
 // handlers has one entry for every event type prdomain owns; a test checks it
 // against prdomain's Payloads.
 func handlers() map[eventlog.Type]handler {
-	return map[eventlog.Type]handler{
+	h := map[eventlog.Type]handler{
 		prdomain.TypeLabelCreated:           handle(applyLabelCreated),
 		prdomain.TypeLabelChanged:           handle(applyLabelChanged),
 		prdomain.TypeLabelDeleted:           handle(applyLabelDeleted),
@@ -184,6 +184,8 @@ func handlers() map[eventlog.Type]handler {
 		prdomain.TypeReactionAdded:          handle(applyReactionAdded),
 		prdomain.TypeReactionRemoved:        handle(applyReactionRemoved),
 	}
+	maps.Copy(h, linkHandlers())
+	return h
 }
 
 // exec runs a statement that must succeed.

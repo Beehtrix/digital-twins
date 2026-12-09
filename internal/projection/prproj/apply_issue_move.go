@@ -59,6 +59,9 @@ func applyIssueTransferred(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p
 	if err := leaveNumber(ctx, tx, ev, from, p.Number, "transferred", id, to); err != nil {
 		return err
 	}
+	if err := unlinkIssue(ctx, tx, id); err != nil {
+		return err
+	}
 	if err := exec(ctx, tx, `DELETE FROM issue_labels WHERE issue_id = ?1 AND NOT EXISTS (SELECT 1 FROM labels s JOIN labels t
 		ON t.repo_id = ?2 AND t.name_key = s.name_key WHERE s.id = issue_labels.label_id)`, id, to); err != nil {
 		return err

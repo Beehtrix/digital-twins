@@ -2374,6 +2374,131 @@ func (s *Server) handleIssuesAddAssigneesRequest(args [3]string, argsEscaped boo
 	}
 }
 
+// handleIssuesAddBlockedByDependencyRequest handles issues/add-blocked-by-dependency operation.
+//
+// You can use the REST API to add a 'blocked by' relationship to an issue.
+//
+// Creating content too quickly using this endpoint may result in secondary rate limiting. For more
+// information, see [Rate limits for the API] and [Best practices for using the REST API].
+//
+// This endpoint supports the following custom media types. For more information, see [Media types].
+//
+//   - `application/vnd.github.raw+json`: Returns the raw Markdown body. Response will include `body`.
+//     This is the default if you do not pass any specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the Markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's Markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//
+// POST /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by
+//
+// [Rate limits for the API]: https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api#about-secondary-rate-limits
+// [Best practices for using the REST API]: https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handleIssuesAddBlockedByDependencyRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesAddBlockedByDependencyOperation,
+			ID:   "issues/add-blocked-by-dependency",
+		}
+	)
+	params, err := decodeIssuesAddBlockedByDependencyParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeIssuesAddBlockedByDependencyRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response IssuesAddBlockedByDependencyRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesAddBlockedByDependencyOperation,
+			OperationSummary: "Add a dependency an issue is blocked by",
+			OperationID:      "issues/add-blocked-by-dependency",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = *IssuesAddBlockedByDependencyReq
+			Params   = IssuesAddBlockedByDependencyParams
+			Response = IssuesAddBlockedByDependencyRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesAddBlockedByDependencyParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesAddBlockedByDependency(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesAddBlockedByDependency(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesAddBlockedByDependencyResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleIssuesAddLabelsRequest handles issues/add-labels operation.
 //
 // Adds labels to an issue.
@@ -2473,6 +2598,131 @@ func (s *Server) handleIssuesAddLabelsRequest(args [3]string, argsEscaped bool, 
 	}
 
 	if err := encodeIssuesAddLabelsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesAddSubIssueRequest handles issues/add-sub-issue operation.
+//
+// You can use the REST API to add sub-issues to issues.
+//
+// Creating content too quickly using this endpoint may result in secondary rate limiting. For more
+// information, see "[Rate limits for the API]" and "[Best practices for using the REST API]."
+//
+// This endpoint supports the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+//     This is the default if you do not pass any specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//
+// POST /repos/{owner}/{repo}/issues/{issue_number}/sub_issues
+//
+// [Rate limits for the API]: https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api#about-secondary-rate-limits
+// [Best practices for using the REST API]: https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handleIssuesAddSubIssueRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesAddSubIssueOperation,
+			ID:   "issues/add-sub-issue",
+		}
+	)
+	params, err := decodeIssuesAddSubIssueParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeIssuesAddSubIssueRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response IssuesAddSubIssueRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesAddSubIssueOperation,
+			OperationSummary: "Add sub-issue",
+			OperationID:      "issues/add-sub-issue",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = *IssuesAddSubIssueReq
+			Params   = IssuesAddSubIssueParams
+			Response = IssuesAddSubIssueRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesAddSubIssueParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesAddSubIssue(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesAddSubIssue(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesAddSubIssueResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -3827,6 +4077,111 @@ func (s *Server) handleIssuesGetMilestoneRequest(args [3]string, argsEscaped boo
 	}
 }
 
+// handleIssuesGetParentRequest handles issues/get-parent operation.
+//
+// You can use the REST API to get the parent issue of a sub-issue.
+//
+// This endpoint supports the following custom media types. For more information, see [Media types].
+//
+//   - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+//     This is the default if you do not pass any specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/issues/{issue_number}/parent
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handleIssuesGetParentRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesGetParentOperation,
+			ID:   "issues/get-parent",
+		}
+	)
+	params, err := decodeIssuesGetParentParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesGetParentRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesGetParentOperation,
+			OperationSummary: "Get parent issue",
+			OperationID:      "issues/get-parent",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesGetParentParams
+			Response = IssuesGetParentRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesGetParentParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesGetParent(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesGetParent(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesGetParentResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleIssuesListRequest handles issues/list operation.
 //
 // List issues assigned to the authenticated user across all visible repositories including owned
@@ -4312,6 +4667,232 @@ func (s *Server) handleIssuesListCommentsForRepoRequest(args [2]string, argsEsca
 	}
 
 	if err := encodeIssuesListCommentsForRepoResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesListDependenciesBlockedByRequest handles issues/list-dependencies-blocked-by operation.
+//
+// You can use the REST API to list the dependencies an issue is blocked by.
+//
+// This endpoint supports the following custom media types. For more information, see [Media types].
+//
+//   - `application/vnd.github.raw+json`: Returns the raw Markdown body. Response will include `body`.
+//     This is the default if you do not pass any specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the Markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's Markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handleIssuesListDependenciesBlockedByRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesListDependenciesBlockedByOperation,
+			ID:   "issues/list-dependencies-blocked-by",
+		}
+	)
+	params, err := decodeIssuesListDependenciesBlockedByParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesListDependenciesBlockedByRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesListDependenciesBlockedByOperation,
+			OperationSummary: "List dependencies an issue is blocked by",
+			OperationID:      "issues/list-dependencies-blocked-by",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesListDependenciesBlockedByParams
+			Response = IssuesListDependenciesBlockedByRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesListDependenciesBlockedByParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesListDependenciesBlockedBy(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesListDependenciesBlockedBy(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesListDependenciesBlockedByResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesListDependenciesBlockingRequest handles issues/list-dependencies-blocking operation.
+//
+// You can use the REST API to list the dependencies an issue is blocking.
+//
+// This endpoint supports the following custom media types. For more information, see [Media types].
+//
+//   - `application/vnd.github.raw+json`: Returns the raw Markdown body. Response will include `body`.
+//     This is the default if you do not pass any specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the Markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's Markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocking
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handleIssuesListDependenciesBlockingRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesListDependenciesBlockingOperation,
+			ID:   "issues/list-dependencies-blocking",
+		}
+	)
+	params, err := decodeIssuesListDependenciesBlockingParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesListDependenciesBlockingRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesListDependenciesBlockingOperation,
+			OperationSummary: "List dependencies an issue is blocking",
+			OperationID:      "issues/list-dependencies-blocking",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesListDependenciesBlockingParams
+			Response = IssuesListDependenciesBlockingRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesListDependenciesBlockingParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesListDependenciesBlocking(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesListDependenciesBlocking(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesListDependenciesBlockingResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -5159,6 +5740,119 @@ func (s *Server) handleIssuesListMilestonesRequest(args [2]string, argsEscaped b
 	}
 }
 
+// handleIssuesListSubIssuesRequest handles issues/list-sub-issues operation.
+//
+// You can use the REST API to list the sub-issues on an issue.
+//
+// This endpoint supports the following custom media types. For more information, see [Media types].
+//
+//   - `application/vnd.github.raw+json`: Returns the raw Markdown body. Response will include `body`.
+//     This is the default if you do not pass any specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the Markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's Markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//
+// GET /repos/{owner}/{repo}/issues/{issue_number}/sub_issues
+//
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handleIssuesListSubIssuesRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesListSubIssuesOperation,
+			ID:   "issues/list-sub-issues",
+		}
+	)
+	params, err := decodeIssuesListSubIssuesParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesListSubIssuesRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesListSubIssuesOperation,
+			OperationSummary: "List sub-issues",
+			OperationID:      "issues/list-sub-issues",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesListSubIssuesParams
+			Response = IssuesListSubIssuesRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesListSubIssuesParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesListSubIssues(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesListSubIssues(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesListSubIssuesResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleIssuesLockRequest handles issues/lock operation.
 //
 // Users with push access can lock an issue or pull request's conversation.
@@ -5575,6 +6269,120 @@ func (s *Server) handleIssuesRemoveAssigneesRequest(args [3]string, argsEscaped 
 	}
 }
 
+// handleIssuesRemoveDependencyBlockedByRequest handles issues/remove-dependency-blocked-by operation.
+//
+// You can use the REST API to remove a dependency that an issue is blocked by.
+//
+// Removing content too quickly using this endpoint may result in secondary rate limiting. For more
+// information, see [Rate limits for the API] and [Best practices for using the REST API].
+//
+// This endpoint supports the following custom media types. For more information, see [Media types].
+//
+//   - `application/vnd.github.raw+json`: Returns the raw Markdown body. Response will include `body`.
+//     This is the default if you do not pass a specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the Markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's Markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//
+// DELETE /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by/{issue_id}
+//
+// [Rate limits for the API]: https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api#about-secondary-rate-limits
+// [Best practices for using the REST API]: https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handleIssuesRemoveDependencyBlockedByRequest(args [4]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesRemoveDependencyBlockedByOperation,
+			ID:   "issues/remove-dependency-blocked-by",
+		}
+	)
+	params, err := decodeIssuesRemoveDependencyBlockedByParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesRemoveDependencyBlockedByRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesRemoveDependencyBlockedByOperation,
+			OperationSummary: "Remove dependency an issue is blocked by",
+			OperationID:      "issues/remove-dependency-blocked-by",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+				{
+					Name: "issue_id",
+					In:   "path",
+				}: params.IssueID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesRemoveDependencyBlockedByParams
+			Response = IssuesRemoveDependencyBlockedByRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesRemoveDependencyBlockedByParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesRemoveDependencyBlockedBy(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesRemoveDependencyBlockedBy(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesRemoveDependencyBlockedByResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleIssuesRemoveLabelRequest handles issues/remove-label operation.
 //
 // Removes the specified label from the issue, and returns the remaining labels on the issue. This
@@ -5664,6 +6472,236 @@ func (s *Server) handleIssuesRemoveLabelRequest(args [4]string, argsEscaped bool
 	}
 
 	if err := encodeIssuesRemoveLabelResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesRemoveSubIssueRequest handles issues/remove-sub-issue operation.
+//
+// You can use the REST API to remove a sub-issue from an issue. Removing content too quickly using
+// this endpoint may result in secondary rate limiting. For more information, see
+// "[Rate limits for the API]" and "[Best practices for using the REST API]." This endpoint supports
+// the following custom media types. For more information, see "[Media types]."
+//
+//   - `application/vnd.github.raw+json`: Returns the raw markdown body. Response will include `body`.
+//     This is the default if you do not pass a specific media type.
+//   - `application/vnd.github.text+json`: Returns a text only representation of the markdown body.
+//     Response will include `body_text`.
+//   - `application/vnd.github.html+json`: Returns HTML rendered from the body's markdown. Response will
+//     include `body_html`.
+//   - `application/vnd.github.full+json`: Returns raw, text, and HTML representations. Response will
+//     include `body`, `body_text`, and `body_html`.
+//
+// DELETE /repos/{owner}/{repo}/issues/{issue_number}/sub_issue
+//
+// [Rate limits for the API]: https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api#about-secondary-rate-limits
+// [Best practices for using the REST API]: https://docs.github.com/rest/guides/best-practices-for-using-the-rest-api
+// [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
+func (s *Server) handleIssuesRemoveSubIssueRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesRemoveSubIssueOperation,
+			ID:   "issues/remove-sub-issue",
+		}
+	)
+	params, err := decodeIssuesRemoveSubIssueParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeIssuesRemoveSubIssueRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response IssuesRemoveSubIssueRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesRemoveSubIssueOperation,
+			OperationSummary: "Remove sub-issue",
+			OperationID:      "issues/remove-sub-issue",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = *IssuesRemoveSubIssueReq
+			Params   = IssuesRemoveSubIssueParams
+			Response = IssuesRemoveSubIssueRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesRemoveSubIssueParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesRemoveSubIssue(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesRemoveSubIssue(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesRemoveSubIssueResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesReprioritizeSubIssueRequest handles issues/reprioritize-sub-issue operation.
+//
+// You can use the REST API to reprioritize a sub-issue to a different position in the parent list.
+//
+// PATCH /repos/{owner}/{repo}/issues/{issue_number}/sub_issues/priority
+func (s *Server) handleIssuesReprioritizeSubIssueRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesReprioritizeSubIssueOperation,
+			ID:   "issues/reprioritize-sub-issue",
+		}
+	)
+	params, err := decodeIssuesReprioritizeSubIssueParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeIssuesReprioritizeSubIssueRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response IssuesReprioritizeSubIssueRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesReprioritizeSubIssueOperation,
+			OperationSummary: "Reprioritize sub-issue",
+			OperationID:      "issues/reprioritize-sub-issue",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = *IssuesReprioritizeSubIssueReq
+			Params   = IssuesReprioritizeSubIssueParams
+			Response = IssuesReprioritizeSubIssueRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesReprioritizeSubIssueParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesReprioritizeSubIssue(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesReprioritizeSubIssue(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesReprioritizeSubIssueResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

@@ -129,6 +129,7 @@ func (d *Domain) blockedFromOpening(info orgdomain.RepoInfo, actor string) error
 func (p IssueOpened) apply(d *Domain, ev eventlog.Event) {
 	rs := d.state(p.Repo)
 	is := newIssue(rs.nextNumber, ev.Actor, p.Title, p.Body)
+	is.home = rs
 	for _, l := range p.Labels {
 		is.labels[fold(l)] = true
 	}

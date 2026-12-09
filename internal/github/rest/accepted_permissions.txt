@@ -255,3 +255,15 @@ reactions/delete-for-issue                     | issues=write; pull_requests=wri
 reactions/delete-for-issue-comment             | issues=write; pull_requests=write
 reactions/create-for-pull-request-review-comment | pull_requests=write
 reactions/delete-for-pull-request-comment      | pull_requests=write
+# Sub-issues and dependencies (card 097), believed: GitHub's "Permissions
+# required for GitHub Apps" lists them under issues (they work on a pull
+# request's issue too, which the twin doesn't serve here).
+issues/add-sub-issue                           | issues=write
+issues/remove-sub-issue                        | issues=write
+issues/reprioritize-sub-issue                  | issues=write
+issues/list-sub-issues                         | issues=read
+issues/get-parent                              | issues=read
+issues/add-blocked-by-dependency               | issues=write
+issues/remove-dependency-blocked-by            | issues=write
+issues/list-dependencies-blocked-by            | issues=read
+issues/list-dependencies-blocking              | issues=read

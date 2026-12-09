@@ -71,6 +71,9 @@ func Declarations() []Declared {
 		// scenario-wide cause
 		labelDeclarations(),
 		peopleDeclarations(),
+		// card 097: declarations_097_links.go, before card 050's
+		// scenario-wide cause
+		linkDeclarations(),
 		// card 050: declarations_050_milestone2.go
 		milestone2Declarations(),
 		// card 051: declarations_051_milestone3.go

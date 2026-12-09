@@ -9918,18 +9918,29 @@ type IssueResolver interface {
 	AssignedActors(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int) (*model.AssigneeConnection, error)
 	Assignees(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int) (*model.UserConnection, error)
 
+	BlockedBy(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.IssueDependencyOrder) (*model.IssueConnection, error)
+	Blocking(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.IssueDependencyOrder) (*model.IssueConnection, error)
+
 	Comments(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.IssueCommentOrder) (*model.IssueCommentConnection, error)
 
 	DuplicateOf(ctx context.Context, obj *model.Issue) (*model.Issue, error)
 
+	IsPinned(ctx context.Context, obj *model.Issue) (*bool, error)
+
+	IssueDependenciesSummary(ctx context.Context, obj *model.Issue) (*model.IssueDependenciesSummary, error)
+
 	IssueType(ctx context.Context, obj *model.Issue) (*model.IssueType, error)
 	Labels(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder) (*model.LabelConnection, error)
+
+	Parent(ctx context.Context, obj *model.Issue) (*model.Issue, error)
 
 	PinnedIssueComment(ctx context.Context, obj *model.Issue) (*model.PinnedIssueComment, error)
 
 	ReactionGroups(ctx context.Context, obj *model.Issue) ([]*model.ReactionGroup, error)
 	Reactions(ctx context.Context, obj *model.Issue, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error)
 
+	SubIssues(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int) (*model.IssueConnection, error)
+	SubIssuesSummary(ctx context.Context, obj *model.Issue) (*model.SubIssuesSummary, error)
 	SuggestedActors(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, query *string) (*model.AssigneeConnection, error)
 
 	TitleHTML(ctx context.Context, obj *model.Issue) (string, error)
@@ -10420,6 +10431,8 @@ type RepositoryResolver interface {
 	Owner(ctx context.Context, obj *model.Repository) (model.RepositoryOwner, error)
 
 	Parent(ctx context.Context, obj *model.Repository) (*model.Repository, error)
+
+	PinnedIssues(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int) (*model.PinnedIssueConnection, error)
 
 	PullRequest(ctx context.Context, obj *model.Repository, number int) (*model.PullRequest, error)
 
@@ -216385,7 +216398,8 @@ func (ec *executionContext) _Issue_blockedBy(ctx context.Context, field graphql.
 			return ec.fieldContext_Issue_blockedBy(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.BlockedBy, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Issue().BlockedBy(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.IssueDependencyOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.IssueConnection) graphql.Marshaler {
@@ -216399,8 +216413,8 @@ func (ec *executionContext) fieldContext_Issue_blockedBy(ctx context.Context, fi
 	fc = &graphql.FieldContext{
 		Object:     "Issue",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_IssueConnection(ctx, field)
 		},
@@ -216428,7 +216442,8 @@ func (ec *executionContext) _Issue_blocking(ctx context.Context, field graphql.C
 			return ec.fieldContext_Issue_blocking(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Blocking, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Issue().Blocking(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.IssueDependencyOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.IssueConnection) graphql.Marshaler {
@@ -216442,8 +216457,8 @@ func (ec *executionContext) fieldContext_Issue_blocking(ctx context.Context, fie
 	fc = &graphql.FieldContext{
 		Object:     "Issue",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_IssueConnection(ctx, field)
 		},
@@ -216964,7 +216979,7 @@ func (ec *executionContext) _Issue_isPinned(ctx context.Context, field graphql.C
 			return ec.fieldContext_Issue_isPinned(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IsPinned, nil
+			return ec.Resolvers.Issue().IsPinned(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *bool) graphql.Marshaler {
@@ -216975,7 +216990,7 @@ func (ec *executionContext) _Issue_isPinned(ctx context.Context, field graphql.C
 	)
 }
 func (ec *executionContext) fieldContext_Issue_isPinned(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Issue", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("Issue", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _Issue_isReadByViewer(ctx context.Context, field graphql.CollectedField, obj *model.Issue) (ret graphql.Marshaler) {
@@ -217010,7 +217025,7 @@ func (ec *executionContext) _Issue_issueDependenciesSummary(ctx context.Context,
 			return ec.fieldContext_Issue_issueDependenciesSummary(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.IssueDependenciesSummary, nil
+			return ec.Resolvers.Issue().IssueDependenciesSummary(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.IssueDependenciesSummary) graphql.Marshaler {
@@ -217024,8 +217039,8 @@ func (ec *executionContext) fieldContext_Issue_issueDependenciesSummary(_ contex
 	fc = &graphql.FieldContext{
 		Object:     "Issue",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_IssueDependenciesSummary(ctx, field)
 		},
@@ -217305,7 +217320,7 @@ func (ec *executionContext) _Issue_parent(ctx context.Context, field graphql.Col
 			return ec.fieldContext_Issue_parent(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Parent, nil
+			return ec.Resolvers.Issue().Parent(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Issue) graphql.Marshaler {
@@ -217319,8 +217334,8 @@ func (ec *executionContext) fieldContext_Issue_parent(_ context.Context, field g
 	fc = &graphql.FieldContext{
 		Object:     "Issue",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Issue(ctx, field)
 		},
@@ -217902,7 +217917,8 @@ func (ec *executionContext) _Issue_subIssues(ctx context.Context, field graphql.
 			return ec.fieldContext_Issue_subIssues(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.SubIssues, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Issue().SubIssues(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.IssueConnection) graphql.Marshaler {
@@ -217916,8 +217932,8 @@ func (ec *executionContext) fieldContext_Issue_subIssues(ctx context.Context, fi
 	fc = &graphql.FieldContext{
 		Object:     "Issue",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_IssueConnection(ctx, field)
 		},
@@ -217945,7 +217961,7 @@ func (ec *executionContext) _Issue_subIssuesSummary(ctx context.Context, field g
 			return ec.fieldContext_Issue_subIssuesSummary(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.SubIssuesSummary, nil
+			return ec.Resolvers.Issue().SubIssuesSummary(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.SubIssuesSummary) graphql.Marshaler {
@@ -217959,8 +217975,8 @@ func (ec *executionContext) fieldContext_Issue_subIssuesSummary(_ context.Contex
 	fc = &graphql.FieldContext{
 		Object:     "Issue",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_SubIssuesSummary(ctx, field)
 		},
@@ -318930,7 +318946,8 @@ func (ec *executionContext) _Repository_pinnedIssues(ctx context.Context, field 
 			return ec.fieldContext_Repository_pinnedIssues(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.PinnedIssues, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().PinnedIssues(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PinnedIssueConnection) graphql.Marshaler {
@@ -318944,8 +318961,8 @@ func (ec *executionContext) fieldContext_Repository_pinnedIssues(ctx context.Con
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_PinnedIssueConnection(ctx, field)
 		},
@@ -426290,15 +426307,17 @@ func (ec *executionContext) _Issue(ctx context.Context, sel ast.SelectionSet, ob
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "blockedBy":
-			out.Values[i] = ec._Issue_blockedBy(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_blockedBy(ctx, field, obj)
+				})
 		case "blocking":
-			out.Values[i] = ec._Issue_blocking(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_blocking(ctx, field, obj)
+				})
 		case "body":
 			out.Values[i] = ec._Issue_body(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -426392,20 +426411,22 @@ func (ec *executionContext) _Issue(ctx context.Context, sel ast.SelectionSet, ob
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "isPinned":
-			out.Values[i] = ec._Issue_isPinned(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_isPinned(ctx, field, obj)
+				})
 		case "isReadByViewer":
 			out.Values[i] = ec._Issue_isReadByViewer(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "issueDependenciesSummary":
-			out.Values[i] = ec._Issue_issueDependenciesSummary(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_issueDependenciesSummary(ctx, field, obj)
+				})
 		case "issueFieldValues":
 			out.Values[i] = ec._Issue_issueFieldValues(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -426449,10 +426470,11 @@ func (ec *executionContext) _Issue(ctx context.Context, sel ast.SelectionSet, ob
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "parent":
-			out.Values[i] = ec._Issue_parent(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_parent(ctx, field, obj)
+				})
 		case "participants":
 			out.Values[i] = ec._Issue_participants(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -426537,15 +426559,17 @@ func (ec *executionContext) _Issue(ctx context.Context, sel ast.SelectionSet, ob
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "subIssues":
-			out.Values[i] = ec._Issue_subIssues(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_subIssues(ctx, field, obj)
+				})
 		case "subIssuesSummary":
-			out.Values[i] = ec._Issue_subIssuesSummary(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_subIssuesSummary(ctx, field, obj)
+				})
 		case "suggestedActors":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, true,
@@ -454936,10 +454960,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "pinnedIssues":
-			out.Values[i] = ec._Repository_pinnedIssues(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_pinnedIssues(ctx, field, obj)
+				})
 		case "planFeatures":
 			out.Values[i] = ec._Repository_planFeatures(ctx, field, obj)
 			if out.Values[i] == graphql.Null {

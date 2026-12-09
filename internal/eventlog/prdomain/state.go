@@ -36,7 +36,9 @@ type repoState struct {
 	// deleted milestone's number isn't used again.
 	nextMilestone int
 	rules         map[string]ReviewRule // by branch
-	store         *gitmodel.Store       // built on first use
+	// pins are the pinned issues, in the order they were pinned (card 097).
+	pins  []*issue
+	store *gitmodel.Store // built on first use
 }
 
 type label struct{ name string }
@@ -80,6 +82,16 @@ type issue struct {
 	// pinned is the ID of the comment pinned to the issue (card 094), 0 for
 	// none.
 	pinned int64
+
+	// Card 097: the issue's parent and sub-issues (in priority order), the
+	// issues that block it and those it blocks (in the order they were
+	// added). Only plain issues are linked.
+	// home is the repository state a plain issue is in, which tells whether
+	// the repository has since been deleted (alive).
+	home                *repoState
+	parent              *issue
+	subs                []*issue
+	blockedBy, blocking []*issue
 	// reactions are on the issue and everything on it (its comments, and a
 	// pull request's reviews and review comments).
 	reactions map[reactionKey]bool
@@ -270,6 +282,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		ReviewStarted{}, ReviewDeleted{},
 		ReviewCommentEdited{}, ReviewCommentDeleted{},
 		ReactionAdded{}, ReactionRemoved{},
+		SubIssueAdded{}, SubIssueRemoved{}, SubIssueReprioritized{}, BlockedByAdded{}, BlockedByRemoved{}, IssuePinned{}, IssueUnpinned{},
 	}
 }
 

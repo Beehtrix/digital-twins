@@ -269,3 +269,15 @@ reactions/delete-for-issue-comment
 # same writes on a review comment, which share their event types
 reactions/create-for-pull-request-review-comment
 reactions/delete-for-pull-request-comment
+# Sub-issues, dependencies and pins (card 097): an issue's sub-issues and
+# parent, and the issues it is blocked by and blocks (GitHub's REST has no
+# pin operation; pins are GraphQL's)
+issues/add-sub-issue
+issues/remove-sub-issue
+issues/reprioritize-sub-issue
+issues/list-sub-issues
+issues/get-parent
+issues/add-blocked-by-dependency
+issues/remove-dependency-blocked-by
+issues/list-dependencies-blocked-by
+issues/list-dependencies-blocking

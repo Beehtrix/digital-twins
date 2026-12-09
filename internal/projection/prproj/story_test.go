@@ -54,6 +54,7 @@ func tellStory(step time.Duration) *story.World {
 	ops.OpenPR("bob", "A secret").Head("secret")
 	movedIssues(api)
 	deletedMilestone(api)
+	linkedIssues(api, ops)
 
 	// A repository with a pull request, reviewed and labelled, deleted.
 	acme.Repo("scratch").AutoInit().Collaborator("bob", orgdomain.Write)
@@ -119,6 +120,33 @@ func deletedMilestone(api *story.RepoRef) {
 	planned.Number()
 	v2.Delete()
 	api.Milestone("v3")
+}
+
+// linkedIssues are card 097's: a parent with three sub-issues (one in the
+// private repository, one closed), reprioritised, one taken off and one moved
+// to another parent; issues blocked by others, one dependency taken off; and
+// pins, one taken off, and an issue deleted and another transferred while
+// linked.
+func linkedIssues(api, ops *story.RepoRef) {
+	parent := api.OpenIssue("alice", "Epic")
+	first := api.OpenIssue("alice", "First part")
+	second := api.OpenIssue("erin", "Second part")
+	secret := ops.By("alice").OpenIssue("alice", "Secret part")
+	other := api.OpenIssue("alice", "Another epic")
+	gone := api.OpenIssue("alice", "Soon gone")
+	moved := api.OpenIssue("alice", "Soon moved")
+	parent.By("alice").SubIssue(first).SubIssue(second).SubIssue(secret).SubIssue(gone).SubIssue(moved)
+	second.By("alice").Close("")
+	parent.By("alice").MoveSubIssue(secret, first, false).MoveSubIssue(second, first, true)
+	parent.By("alice").RemoveSubIssue(first)
+	first.By("alice").ReplaceParentWith(other)
+	first.By("alice").BlockedBy(second).BlockedBy(parent).BlockedBy(secret).NotBlockedBy(parent)
+	parent.By("alice").Pin().Unpin()
+	gone.By("alice").BlockedBy(other).Pin()
+	moved.By("alice").Pin().BlockedBy(other)
+	first.By("alice").Pin()
+	gone.By("alice").Delete()
+	moved.By("alice").TransferTo("acme/ops")
 }
 
 // firstPull is PR 1: bob's feature, reviewed, replied to, resolved, outdated by

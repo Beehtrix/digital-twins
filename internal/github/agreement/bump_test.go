@@ -298,7 +298,7 @@ var (
 )
 
 func bumpCases() []bumpCase {
-	return slices.Concat(pullCases(), issueCases(), commentCases(), pendingCases(), repoCases(), orgCases(), issueTypeBumpCases(), membershipBumpCases(), teamCases())
+	return slices.Concat(pullCases(), issueCases(), issueLinkCases(), commentCases(), pendingCases(), repoCases(), orgCases(), issueTypeBumpCases(), membershipBumpCases(), teamCases())
 }
 
 // pullCases are what is done to a pull request itself, and pushes.
@@ -391,6 +391,31 @@ func issueCases() []bumpCase {
 		{name: "issue deleted", typ: "issue_deleted", event: func(b *bumpRun) string {
 			return fmt.Sprintf(`{"actor":"owen","type":"issue_deleted","payload":{"repo":"acme/ops","number":%d}}`, b.ids["transferred"])
 		}, want: subjects()},
+	}
+}
+
+// issueLinkCases are card 097's: sub-issues, dependencies and pins bump
+// neither issue they join (captured: issues-rest 222 to 244, where the parent,
+// the sub-issues and the blocked issue read the same updated_at after; pins
+// believed). #19 and #20 are two more plain issues, after the transferred #18.
+func issueLinkCases() []bumpCase {
+	const (
+		p17 = `"repo":"acme/api","number":17`
+		p19 = `"repo":"acme/api","number":19`
+	)
+	return []bumpCase{
+		{name: "a second plain issue opened", typ: "issue_opened", watch: []string{"issue acme/api#19"},
+			event: fixed(`{"actor":"dana","type":"issue_opened","payload":{"repo":"acme/api","title":"A sub-task"}}`), want: subjects("issue acme/api#19")},
+		{name: "a third plain issue opened", typ: "issue_opened", watch: []string{"issue acme/api#20"},
+			event: fixed(`{"actor":"dana","type":"issue_opened","payload":{"repo":"acme/api","title":"Another sub-task"}}`), want: subjects("issue acme/api#20")},
+		{name: "sub-issue added", typ: "sub_issue_added", event: fixed(`{"actor":"alice","type":"sub_issue_added","payload":{` + p17 + `,"sub_repo":"acme/api","sub_number":19}}`), want: nothing},
+		{name: "a second sub-issue added", typ: "sub_issue_added", event: fixed(`{"actor":"alice","type":"sub_issue_added","payload":{` + p17 + `,"sub_repo":"acme/api","sub_number":20}}`), want: nothing},
+		{name: "sub-issue reprioritised", typ: "sub_issue_reprioritized", event: fixed(`{"actor":"alice","type":"sub_issue_reprioritized","payload":{` + p17 + `,"sub_repo":"acme/api","sub_number":20,"before":{"repo":"acme/api","number":19}}}`), want: nothing},
+		{name: "sub-issue removed", typ: "sub_issue_removed", event: fixed(`{"actor":"alice","type":"sub_issue_removed","payload":{` + p17 + `,"sub_repo":"acme/api","sub_number":19}}`), want: nothing},
+		{name: "blocked by added", typ: "blocked_by_added", event: fixed(`{"actor":"alice","type":"blocked_by_added","payload":{` + p19 + `,"blocker_repo":"acme/api","blocker_number":17}}`), want: nothing},
+		{name: "blocked by removed", typ: "blocked_by_removed", event: fixed(`{"actor":"alice","type":"blocked_by_removed","payload":{` + p19 + `,"blocker_repo":"acme/api","blocker_number":17}}`), want: nothing},
+		{name: "issue pinned", typ: "issue_pinned", event: fixed(`{"actor":"alice","type":"issue_pinned","payload":{` + p17 + `}}`), want: nothing},
+		{name: "issue unpinned", typ: "issue_unpinned", event: fixed(`{"actor":"alice","type":"issue_unpinned","payload":{` + p17 + `}}`), want: nothing},
 	}
 }
 

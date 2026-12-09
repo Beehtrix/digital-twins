@@ -131,6 +131,10 @@ func prSafe() []string {
 		"issue_comment_pinned", "issue_comment_unpinned", "comment_minimized", "comment_unminimized",
 		// Card 095: a milestone deleted is a row of the projection.
 		"milestone_deleted",
+		// Card 097: links and pins are rows between issues, which a
+		// repository doesn't read (and none bumps an issue).
+		"sub_issue_added", "sub_issue_removed", "sub_issue_reprioritized", "blocked_by_added", "blocked_by_removed",
+		"issue_pinned", "issue_unpinned",
 	}
 }
 
@@ -232,16 +236,19 @@ func issueFieldValues(prproj.Issue) []any { return []any{} }
 // plain issue issueObj serves (one a bot opened is not implemented there).
 func issuePerformedViaApp(prproj.Issue) any { return nil }
 
-// subIssuesSummary is a plain issue's, all zeros: the twin has no sub-issues
-// (captured 2026-12-03, every issue without sub-issues).
-func subIssuesSummary(prproj.Issue) *obj {
-	return newObj().set("total", 0).set("completed", 0).set("percent_completed", 0)
+// subIssuesSummary is a plain issue's: how many sub-issues it has and how many
+// of them are closed, with the share as a whole percent (captured 2026-12-03:
+// 1 of 1 is 100, 1 of 2 is 50, none is 0; how a third rounds is believed).
+func subIssuesSummary(l prproj.IssueLinks) *obj {
+	return newObj().set("total", l.SubTotal).set("completed", l.SubCompleted).set("percent_completed", l.PercentCompleted())
 }
 
-// issueDependenciesSummary is a plain issue's, all zeros: the twin has no
-// issue dependencies (captured 2026-12-03).
-func issueDependenciesSummary(prproj.Issue) *obj {
-	return newObj().set("blocked_by", 0).set("blocking", 0).set("total_blocked_by", 0).set("total_blocking", 0)
+// issueDependenciesSummary is a plain issue's: the open issues that block it
+// and that it blocks, and all of both (captured 2026-12-03: an open blocker
+// counts in both, a closed issue it blocks counts only in total_blocking).
+func issueDependenciesSummary(l prproj.IssueLinks) *obj {
+	return newObj().set("blocked_by", l.BlockedBy).set("blocking", l.Blocking).
+		set("total_blocked_by", l.TotalBlockedBy).set("total_blocking", l.TotalBlocking)
 }
 
 // issueStatus is a plain issue's planning status, the organisation's default

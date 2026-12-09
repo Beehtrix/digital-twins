@@ -63,6 +63,9 @@ const (
 	Reaction          Kind = "REA"
 	PullRequestCommit Kind = "PURC"
 	Commit            Kind = "C"
+	// PinnedIssue is believed (card 097): no capture read a pinned issue's
+	// node ID.
+	PinnedIssue Kind = "PI"
 )
 
 // ReactionSubject is the first element of a reaction's node ID: what the

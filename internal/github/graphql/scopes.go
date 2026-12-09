@@ -3,6 +3,7 @@ package graphql
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"strings"
 
@@ -68,7 +69,7 @@ var (
 var emailScopes = []orgdomain.Scope{"user:email", "read:user"} //nolint:gochecknoglobals // a constant list
 
 func fieldScopes() map[string][]orgdomain.Scope {
-	return map[string][]orgdomain.Scope{
+	m := map[string][]orgdomain.Scope{
 		"User.email": emailScopes,
 		// believed (card 082's review): the viewer's own addresses, private
 		// ones included, need what User.email does. An App's installation
@@ -154,6 +155,22 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		"Mutation.replaceActorsForAssignable":    repoScopes,
 		"Mutation.addReaction":                   repoScopes,
 		"Mutation.removeReaction":                repoScopes,
+	}
+	maps.Copy(m, issueLinkScopes())
+	return m
+}
+
+// issueLinkScopes are card 097's: the sub-issue, dependency and pin
+// mutations need what the issue ones do (believed).
+func issueLinkScopes() map[string][]orgdomain.Scope {
+	return map[string][]orgdomain.Scope{
+		"Mutation.addSubIssue":          repoScopes,
+		"Mutation.removeSubIssue":       repoScopes,
+		"Mutation.reprioritizeSubIssue": repoScopes,
+		"Mutation.addBlockedBy":         repoScopes,
+		"Mutation.removeBlockedBy":      repoScopes,
+		"Mutation.pinIssue":             repoScopes,
+		"Mutation.unpinIssue":           repoScopes,
 	}
 }
 
