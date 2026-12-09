@@ -238,6 +238,29 @@ func (r *Reader) oneIssue(ctx context.Context, v Viewer, cond, what string, args
 	return e.issue(ctx, rows[0])
 }
 
+// IssueScope says which issues a list covers: one repository's, or those
+// across the repositories the viewer can read (card 093).
+type IssueScope struct {
+	// Repo is "owner/name": one repository's issues. An unknown or hidden
+	// one is ErrNotFound. Without it the list is across repositories.
+	Repo string
+	// RepoID is one repository's by database ID, for a caller that read the
+	// repository through the viewer already (GraphQL's IssueType.issues).
+	RepoID int64
+	// Related keeps the repositories the viewer owns, has a direct grant on,
+	// or belongs to the owning organisation of (REST's GET /issues, whose
+	// documentation says it covers "organization repositories" too).
+	Related bool
+	// Direct keeps the repositories the viewer owns or has a direct grant on,
+	// not those they reach as a member of the owning organisation (REST's GET
+	// /user/issues, "owned and member repositories": believed to be that, as
+	// the one capture, admin's, an organisation's owner, listed nothing
+	// though admin was assigned an issue in the organisation's repository).
+	Direct bool
+	// Owner keeps the repositories of the account with that login.
+	Owner string
+}
+
 // Issues lists the issues of the repository "owner/name" the viewer can read,
 // plain issues and pull requests together, as REST's issue list does: by the
 // sort (created, updated or a comment count; SortID is the issue ID), each
@@ -246,6 +269,14 @@ func (r *Reader) oneIssue(ctx context.Context, v Viewer, cond, what string, args
 // Head and HeadOwner are a pull request's, and refused here). An unknown or
 // hidden repository is ErrNotFound. Cursors' IDs are issue IDs.
 func (r *Reader) Issues(ctx context.Context, v Viewer, repo string, q PullQuery) (projection.Paged[Issue], error) {
+	return r.IssuesIn(ctx, v, IssueScope{Repo: repo}, q)
+}
+
+// IssuesIn is Issues for a scope: one repository's issues, or the issues
+// across the repositories the viewer can read. Visibility is the
+// repository's, bound once through orgproj.ViewerJoin (issueFrom), so a list
+// across repositories holds nothing the viewer couldn't read one by one.
+func (r *Reader) IssuesIn(ctx context.Context, v Viewer, scope IssueScope, q PullQuery) (projection.Paged[Issue], error) {
 	if q.Base != "" || q.Head != "" || q.HeadOwner != "" {
 		return projection.Paged[Issue]{}, fmt.Errorf("%w: base, head and head owner filter pull requests, not issues", orgproj.ErrFilter)
 	}
@@ -253,15 +284,36 @@ func (r *Reader) Issues(ctx context.Context, v Viewer, repo string, q PullQuery)
 	if err != nil {
 		return projection.Paged[Issue]{}, err
 	}
-	repoID, err := e.visibleRepo(ctx, repo)
-	if err != nil {
-		return projection.Paged[Issue]{}, err
-	}
 	filters, filterArgs := q.filters()
-	conds := append([]string{orgproj.RepoVisible, `i.repo_id = ?`}, filters...)
-	args := append([]any{orgproj.AccessKey(ctx, v), repoID}, filterArgs...)
+	conds := []string{orgproj.RepoVisible}
+	args := []any{orgproj.AccessKey(ctx, v)}
+	if scope.Repo != "" {
+		repoID, err := e.visibleRepo(ctx, scope.Repo)
+		if err != nil {
+			return projection.Paged[Issue]{}, err
+		}
+		conds, args = append(conds, `i.repo_id = ?`), append(args, repoID)
+	}
+	if scope.RepoID != 0 {
+		conds, args = append(conds, `i.repo_id = ?`), append(args, scope.RepoID)
+	}
+	if scope.Owner != "" {
+		conds, args = append(conds, `o.login_key = ?`), append(args, key(scope.Owner))
+	}
+	const viewer = `(SELECT id FROM actors WHERE login_key = ? AND kind = 'User')`
+	if scope.Related {
+		conds = append(conds, `(r.owner_id = `+viewer+`
+			OR EXISTS (SELECT 1 FROM collaborations c WHERE c.repo_id = r.id AND c.user_id = `+viewer+`)
+			OR EXISTS (SELECT 1 FROM memberships vm WHERE vm.org_id = r.owner_id AND vm.user_id = `+viewer+` AND vm.state = 'active'))`)
+		args = append(args, key(string(v)), key(string(v)), key(string(v)))
+	}
+	if scope.Direct {
+		conds = append(conds, `(r.owner_id = `+viewer+`
+			OR EXISTS (SELECT 1 FROM collaborations c WHERE c.repo_id = r.id AND c.user_id = `+viewer+`))`)
+		args = append(args, key(string(v)), key(string(v)))
+	}
 	spec := projection.Spec[issueRow]{
-		Select: issueColumns, From: issueFrom, Where: conds, Args: args, ID: "i.id",
+		Select: issueColumns, From: issueFrom, Where: append(conds, filters...), Args: append(args, filterArgs...), ID: "i.id",
 		Descending: q.Descending, Page: q.Page, Scan: scanIssue,
 	}
 	if spec.Key, spec.CheckKey, err = q.Sort.key(); err != nil {

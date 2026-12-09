@@ -1,6 +1,6 @@
 # Consistency settings
 
-> How a harness turns on GitHub's delays through `/_twin/consistency`: a delayed `updatedAt` bump that is readable late and drops a second one, `mergeable` reading `null` after a change, and a push reaching its pull requests late. The settings are events, they are off by default, and each delay is fixed when the event it delays happens (cards 023 and 032).
+> How a harness turns on GitHub's delays through `/_twin/consistency`: a delayed `updatedAt` bump that is readable late and drops a second one, `mergeable` reading `null` after a change, and a push reaching its pull requests late, and the one setting that takes GitHub's REST issue lists' pull requests out. The settings are events, they are off by default, and each delay is fixed when the event it delays happens (cards 023, 032 and 093).
 
 The twin is consistent by default and inconsistent on request ([AGENTS.md](../AGENTS.md)): every value is readable in the tick that computes it, unless a setting says to show it late the way GitHub does. These are the inconsistencies that make a sync miss something. A consumer's test turns them on to prove it doesn't.
 
@@ -8,7 +8,7 @@ The twin is consistent by default and inconsistent on request ([AGENTS.md](../AG
 
 ```sh
 curl -X POST localhost:8080/_twin/consistency -d '{"updated_at_delay": 10, "mergeable_delay": 3, "mergeable_push_delay": 1, "push_visibility_delay": 2}'
-curl localhost:8080/_twin/consistency   # {"updated_at_delay":10,"mergeable_delay":3,"mergeable_push_delay":1,"push_visibility_delay":2}
+curl localhost:8080/_twin/consistency   # {"updated_at_delay":10,"mergeable_delay":3,"mergeable_push_delay":1,"push_visibility_delay":2,"issue_lists_exclude_pulls":false}
 ```
 
 | Setting | Seconds that | Captured on GitHub |
@@ -17,8 +17,9 @@ curl localhost:8080/_twin/consistency   # {"updated_at_delay":10,"mergeable_dela
 | `mergeable_delay` | `mergeable` reads `null` (`UNKNOWN`) after the pull request is opened, reopened or given a new base, or its base branch moves | `null` 2 s after `created_at`, known by 3 s; about 2 s of `null` after a base move |
 | `mergeable_push_delay` | the same once a push to its head or base branch reaches it, or a merge moves either | `null` for about a second after the push shows, then known (push-lag, pr-bumps, merge-gate); a few pushes took longer |
 | `push_visibility_delay` | a push takes to reach the open pull requests whose head or base it moved: until then they read the old head SHA, commits, changed files, counts and `mergeable`, and no bump | 2 s after the push, all at once ([below](#the-push-lag-captured)) |
+| `issue_lists_exclude_pulls` (a boolean) | leaves pull requests out of REST's four issue lists ([below](#issue-lists-and-pull-requests)) | GitHub never does: its lists always have them (every recording) |
 
-`POST` appends a `consistency_set` event and answers as `POST /_twin/events` does. A field left out keeps its value, `at` schedules the change, and values run from 0 to 3600. `GET` answers the settings in force at the clock's now. Only the harness (`twin`) may cause the event, so a seed line works too: `{"actor":"twin","type":"consistency_set","payload":{"updated_at_delay":10}}`. A story sets them with `w.Delays(consistdomain.Settings{...})`.
+`POST` appends a `consistency_set` event and answers as `POST /_twin/events` does. A field left out keeps its value, `at` schedules the change, and the delays run from 0 to 3600. `GET` answers the settings in force at the clock's now. Only the harness (`twin`) may cause the event, so a seed line works too: `{"actor":"twin","type":"consistency_set","payload":{"updated_at_delay":10}}`. A story sets them with `w.Delays(consistdomain.Settings{...})`.
 
 ## How they behave
 
@@ -43,6 +44,15 @@ curl localhost:8080/_twin/consistency   # {"updated_at_delay":10,"mergeable_dela
 - stale approvals are dismissed with that moment as their `updatedAt` (captured: review-decision, the dismissed review's `updatedAt` is the pull request's after the push).
 
 A second push before the first arrives keeps the first's before state and moves the moment to its own: the twin keeps one state back, not a queue, so the first push never shows on its own. Clones, branches and the repository's `pushed_at` see the push at once, as on GitHub (the contents and refs APIs answered with it).
+
+## Issue lists and pull requests
+
+REST's issue lists hold pull requests as issues, each with a `pull_request` object: `GET /repos/{o}/{r}/issues`, `GET /issues`, `GET /user/issues` and `GET /orgs/{org}/issues`. GitHub does it in every recording (`issues`, `issues-rest`), and a consumer has to filter them out, which is the inconsistency AGENTS.md lists as a toggle. Its two settings (card 093):
+
+- **`issue_lists_exclude_pulls: false`**, the default: the lists have pull requests, as GitHub's. This is the one setting whose zero is GitHub's behaviour and not the consistent one, because the fidelity replay scores the twin against the recordings, and a consumer's own end-to-end assertions have to pass against both the twin and the test org.
+- **`issue_lists_exclude_pulls: true`**: the four lists hold plain issues only, as a consumer that never met the quirk would expect. It is the twin's own, not a mode GitHub has, and no capture shows it; it exists so a test can tell code that filters pull requests from code that relies on the lists not having them.
+
+Like the other settings it is an event and applies to reads at the clock's now (a read doesn't depend on when the event it hides happened, since nothing is fixed in a tick). It changes only the lists: `issues/get` of a pull request's number still answers with the pull request as an issue (GitHub's answer, captured), `open_issues_count` and a milestone's counts keep counting them, and GraphQL's issue connections never held them. A harness that wants the twin to behave as GitHub does leaves it off; the replay never turns it on.
 
 ## Evidence and what isn't modelled
 
@@ -77,4 +87,4 @@ What is left, declared:
 - **Not hidden in the window**: a stale approval's dismissal (its time is the arrival's, but it shows at once), review threads' `isOutdated` and current lines, a review comment's diff `position`, a review's or comment's commit, and `refs/pull/N/head` in clones all follow the new head in the push's tick. A delayed bump (a review) while a push is on its way is dropped, as one is while another delayed bump is pending. Another change to the pull request's git state in the window (a base edit) shows when the push does. A merge moves its branches' pull requests at once: no capture shows a lag.
 - **The sort key's own lag** (`ties` steps 18 and 19). Three pull requests bumped by comments in one second: one sorted by its old time for a few seconds while the other two sorted by the new one. That's an index catching up unevenly, and no rule reproduces it deterministically. It stays declared. A consumer's test can get a sort on stale values with `updated_at_delay`.
 - **Writes that straddle a second** (a review whose `updatedAt` is a second after its `createdAt`) stay declared as GitHub's asynchronous writes.
-- **Search lag** and **REST issues including pull requests** are other inconsistencies for later ([backlog](../tasks/backlog/more-consistency-toggles.md)).
+- **Search lag** is another inconsistency for later ([backlog](../tasks/backlog/more-consistency-toggles.md)).

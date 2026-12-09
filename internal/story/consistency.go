@@ -12,6 +12,6 @@ import (
 func (w *World) Delays(s consistdomain.Settings) *World {
 	return w.Do(orgdomain.HarnessActor, consistdomain.ConsistencySet{
 		UpdatedAtDelay: &s.UpdatedAtDelay, MergeableDelay: &s.MergeableDelay, MergeablePushDelay: &s.MergeablePushDelay,
-		PushVisibilityDelay: &s.PushVisibilityDelay,
+		PushVisibilityDelay: &s.PushVisibilityDelay, IssueListsExcludePulls: &s.IssueListsExcludePulls,
 	})
 }

@@ -158,8 +158,8 @@ func mapPage[T, N, E any](p projection.Paged[T], node func(T) *N, edge func(curs
 // answers, and `edges` and `nodes` are null with the error at their own path.
 // positional says the connection's cursors are positions, whose error has no
 // type and a wording of its own. `pageInfo` is non-null, so a query that
-// selects it as well gets the whole connection's error instead (a divergence:
-// GitHub puts the error at pageInfo's first field and nulls the connection).
+// selects it as well gets the whole connection's error instead, on pageInfo
+// itself, and nulls the connection (captured: issues-graphql 140).
 //
 // build makes the connection from a page; with fault set the page holds only
 // the total and the connection must leave edges and nodes null.
@@ -186,7 +186,11 @@ func serve[T, C any](ctx context.Context, a connArgs, positional bool, read func
 	case len(parts) == 0:
 		return build(total, true) // only totalCount: no cursor is read
 	case slices.ContainsFunc(parts, func(s selection) bool { return s.name == fieldPageInfo }):
-		return nil, fault
+		// pageInfo is non-null, so its error nulls the connection, and
+		// GitHub puts it on pageInfo itself (captured: issues-graphql 140,
+		// path [repository, issues, pageInfo] at pageInfo's own position).
+		i := slices.IndexFunc(parts, func(s selection) bool { return s.name == fieldPageInfo })
+		return nil, partError(ctx, fault, parts[i])
 	}
 	for _, s := range parts {
 		gqlgen.AddError(ctx, partError(ctx, fault, s))

@@ -100,6 +100,8 @@ models:
       totalSponsorshipAmountAsSponsorInCents: { resolver: true }
       repositoriesContributedTo: { resolver: true }
       topRepositories: { resolver: true }
+      # Card 093: the issues the user wrote.
+      issues: { resolver: true }
   # A user's status (card 080): its organisation is read as the viewer sees it.
   UserStatus:
     fields:
@@ -148,6 +150,18 @@ models:
       # Card 092: an issue by number.
       issue: { resolver: true }
       issueOrPullRequest: { resolver: true }
+      # Card 093: the lists.
+      issues: { resolver: true }
+  # Card 093: the issues a label, a milestone and an issue type are on.
+  Label:
+    fields:
+      issues: { resolver: true }
+  Milestone:
+    fields:
+      issues: { resolver: true }
+  IssueType:
+    fields:
+      issues: { resolver: true }
   # Card 092: a plain issue. Its labels take arguments; its type is the
   # owner's, and duplicateOf another issue, read when asked for.
   Issue:

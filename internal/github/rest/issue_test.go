@@ -138,7 +138,8 @@ func TestIssuesListValidation(t *testing.T) {
 	if r.Status != http.StatusUnprocessableEntity || !strings.Contains(str(t, r.object(t), "message"), "ISO 8601") {
 		t.Errorf("a bad since: %d %s", r.Status, r.Raw)
 	}
-	for _, q := range []string{"mentioned=alice", "type=Bug"} {
+	// mentioned has no rule that fits GitHub's answers (msgRepoMentioned).
+	for _, q := range []string{"mentioned=alice", "issue_field_values=a:b"} {
 		if r := f.get(alice, "/repos/acme/api/issues?"+q); r.Status != http.StatusNotImplemented {
 			t.Errorf("?%s: %d %s", q, r.Status, r.Raw)
 		}

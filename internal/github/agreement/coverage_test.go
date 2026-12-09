@@ -63,6 +63,10 @@ var restUnmatched = []reasoned{
 	{"users/get-ssh-signing-key-for-authenticated-user", "GraphQL serves no signing keys; tested by TestKeys in internal/github/rest"},
 	{"users/list-ssh-signing-keys-for-user", "GraphQL serves no signing keys; tested by TestKeys in internal/github/rest"},
 	{"activity/get-stargazer-history-for-repo", "REST only: GraphQL has no star history; its weeks are the stars the stargazers entity compares, tested by TestStargazerHistory in internal/github/rest"},
+	// card 093
+	{"issues/list", "GraphQL has no list across the repositories of an organisation or of a viewer's: its User.issues is the issues the user wrote in every repository the viewer can read, where REST's covers the repositories the viewer owns or belongs to and lists pull requests too, so the repository list entity compares the rows and the filters, and the scope is tested by TestIssueListsFilters and TestIssueListsHavePullRequestsAndRepositories in internal/github/rest"},
+	{"issues/list-for-authenticated-user", "as issues/list, for the repositories the viewer owns or has a direct grant on; tested by TestUserIssuesAreOwnedAndDirectRepositories in internal/github/rest"},
+	{"issues/list-for-org", "GraphQL has no list of an organisation's issues; its rows are the repository list entity's and its members-only 404, page links and type filter are tested by TestOrgIssuesAreForMembers and TestIssueListsByType in internal/github/rest"},
 	// card 090
 	{"users/list-issue-types-for-authenticated-user", "403 to every user (captured); GraphQL's User.issueTypes is not implemented, its answer not recorded; tested by TestIssueTypesREST in internal/github/rest"},
 }
@@ -73,6 +77,8 @@ var gqlUnmatched = []reasoned{
 	{"Query.nodes", "compared by TestNodeIDsResolveToTheSameEntity"},
 	{"Query.repositoryOwner", "compared by TestNodeIDsResolveToTheSameEntity"},
 	{"Query.rateLimit", "compared with GET /rate_limit by TestRateLimitAgrees"},
+	// card 093
+	{"User.issues", "the issues a user wrote in the repositories the viewer can read: REST's lists across repositories cover only the viewer's own repositories, and pull requests too, so the rows are the repository issues entity's and the connection is tested by TestUserIssues in internal/github/graphql"},
 	// card 092
 	{"Repository.issueOrPullRequest", "GraphQL only: Repository.issue or pullRequest through a union, whose members the issue and pull request entities compare; tested in internal/github/graphql"},
 	// card 080

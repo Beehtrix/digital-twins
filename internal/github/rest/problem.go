@@ -149,7 +149,7 @@ type invalidField struct {
 
 // invalidParam is GitHub's 422 for a query parameter it rejects, with its
 // documentation URL for the case.
-func (x *exchange) invalidParam(resource, field, value, docs string) error {
+func (x *exchange) invalidParam(resource, field, value, docs string) error { //nolint:unparam // every list so far is an issue list; another would name its own resource
 	x.problem = &problem{
 		status: http.StatusUnprocessableEntity, message: "Validation Failed", docs: docs,
 		invalid: []invalidField{{Value: value, Resource: resource, Field: field, Code: codeInvalid}},

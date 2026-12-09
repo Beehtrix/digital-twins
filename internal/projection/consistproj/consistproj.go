@@ -44,9 +44,11 @@ func (Module) Schema() []string {
 			updated_at_delay INTEGER NOT NULL,
 			mergeable_delay INTEGER NOT NULL,
 			mergeable_push_delay INTEGER NOT NULL,
-			push_visibility_delay INTEGER NOT NULL
+			push_visibility_delay INTEGER NOT NULL,
+			-- 1 leaves pull requests out of REST's issue lists (card 093)
+			issue_lists_exclude_pulls INTEGER NOT NULL
 		) STRICT`,
-		`INSERT INTO consistency (id, updated_at_delay, mergeable_delay, mergeable_push_delay, push_visibility_delay) VALUES (1, 0, 0, 0, 0)`,
+		`INSERT INTO consistency (id, updated_at_delay, mergeable_delay, mergeable_push_delay, push_visibility_delay, issue_lists_exclude_pulls) VALUES (1, 0, 0, 0, 0, 0)`,
 	}
 }
 
@@ -61,8 +63,8 @@ func (Module) Apply(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 		return err
 	}
 	s = p.Apply(s)
-	if _, err := tx.ExecContext(ctx, `UPDATE consistency SET updated_at_delay = ?, mergeable_delay = ?, mergeable_push_delay = ?, push_visibility_delay = ? WHERE id = 1`,
-		s.UpdatedAtDelay, s.MergeableDelay, s.MergeablePushDelay, s.PushVisibilityDelay); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE consistency SET updated_at_delay = ?, mergeable_delay = ?, mergeable_push_delay = ?, push_visibility_delay = ?, issue_lists_exclude_pulls = ? WHERE id = 1`,
+		s.UpdatedAtDelay, s.MergeableDelay, s.MergeablePushDelay, s.PushVisibilityDelay, s.IssueListsExcludePulls); err != nil {
 		return fmt.Errorf("%w: %w", projection.ErrDatabase, err)
 	}
 	return nil
@@ -80,8 +82,8 @@ type rowQuerier interface {
 // Without this module in the projection it fails.
 func Load(ctx context.Context, q rowQuerier) (consistdomain.Settings, error) {
 	var s consistdomain.Settings
-	err := q.QueryRowContext(ctx, `SELECT updated_at_delay, mergeable_delay, mergeable_push_delay, push_visibility_delay FROM consistency WHERE id = 1`).
-		Scan(&s.UpdatedAtDelay, &s.MergeableDelay, &s.MergeablePushDelay, &s.PushVisibilityDelay)
+	err := q.QueryRowContext(ctx, `SELECT updated_at_delay, mergeable_delay, mergeable_push_delay, push_visibility_delay, issue_lists_exclude_pulls FROM consistency WHERE id = 1`).
+		Scan(&s.UpdatedAtDelay, &s.MergeableDelay, &s.MergeablePushDelay, &s.PushVisibilityDelay, &s.IssueListsExcludePulls)
 	if err != nil {
 		return s, fmt.Errorf("%w: consistency settings: %w", projection.ErrDatabase, err)
 	}

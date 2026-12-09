@@ -51,6 +51,16 @@ type Settings struct {
 	// mergeable, and no bump; then all of it at once, with updatedAt the
 	// moment it showed. Clones see the push at once. 0 applies it at once.
 	PushVisibilityDelay int `json:"push_visibility_delay"`
+	// IssueListsExcludePulls leaves pull requests out of REST's issue lists
+	// (issues/list-for-repo, issues/list, issues/list-for-authenticated-user
+	// and issues/list-for-org), which list them as issues, with a
+	// pull_request object: always, on GitHub (captured: every recording),
+	// and by default here. Unlike the delays, whose zero is consistent, its
+	// zero is GitHub's behaviour, so a harness that wants the lists
+	// GitHub's API doesn't give, plain issues only, turns it on (card 093,
+	// docs/consistency.md). A read at the clock's now sees the setting in
+	// force; issues/get of a pull request's number is unaffected.
+	IssueListsExcludePulls bool `json:"issue_lists_exclude_pulls"`
 }
 
 // ConsistencySet changes the settings. A field left out keeps its value.
@@ -59,6 +69,8 @@ type ConsistencySet struct {
 	MergeableDelay      *int `json:"mergeable_delay,omitempty"`
 	MergeablePushDelay  *int `json:"mergeable_push_delay,omitempty"`
 	PushVisibilityDelay *int `json:"push_visibility_delay,omitempty"`
+	// IssueListsExcludePulls is Settings'.
+	IssueListsExcludePulls *bool `json:"issue_lists_exclude_pulls,omitempty"`
 }
 
 // EventType implements eventlog.Payload.
@@ -94,13 +106,16 @@ func (c ConsistencySet) Apply(s Settings) Settings {
 			*f.setting = *f.v
 		}
 	}
+	if c.IssueListsExcludePulls != nil {
+		s.IssueListsExcludePulls = *c.IssueListsExcludePulls
+	}
 	return s
 }
 
 // Validate reports what is wrong with the event, wrapping eventlog.ErrInvalid.
 func (c ConsistencySet) Validate() error {
 	var s Settings
-	given := false
+	given := c.IssueListsExcludePulls != nil
 	for _, f := range c.fields(&s) {
 		if f.v == nil {
 			continue
@@ -111,7 +126,7 @@ func (c ConsistencySet) Validate() error {
 		}
 	}
 	if !given {
-		return fmt.Errorf("%w: consistency_set: give at least one of updated_at_delay, mergeable_delay, mergeable_push_delay and push_visibility_delay", eventlog.ErrInvalid)
+		return fmt.Errorf("%w: consistency_set: give at least one of updated_at_delay, mergeable_delay, mergeable_push_delay, push_visibility_delay and issue_lists_exclude_pulls", eventlog.ErrInvalid)
 	}
 	return nil
 }

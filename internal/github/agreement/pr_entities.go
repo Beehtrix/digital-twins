@@ -323,10 +323,10 @@ var issueDifferences = []difference{mergedIsClosed, bodyNullIsEmpty}
 // plainIssuesRESTOnly drops what REST's repository lists have of plain
 // issues (card 089): the issues themselves (an I_ node ID) and their
 // comments (a web URL under /issues/), which GraphQL's pullRequests, the
-// lists compared with, can't have. Cards 091 to 093 compare plain issues
-// against GraphQL's issues.
+// lists compared with, can't have. Plain issues are compared against GraphQL's
+// issues by the issue entities (cards 092 and 093).
 var plainIssuesRESTOnly = difference{
-	reason: "REST's issue and issue comment lists have plain issues' too; GraphQL's pullRequests has only pull requests (plain issues on GraphQL: card 093).",
+	reason: "REST's issue and issue comment lists have plain issues' too; GraphQL's pullRequests has only pull requests (plain issues are compared with GraphQL's Repository.issues by the repository plain issues entity, card 093).",
 	reconcile: func(_ situation, rest, _ *result) bool {
 		kept := rest.rows[:0:0]
 		for _, r := range rest.rows {

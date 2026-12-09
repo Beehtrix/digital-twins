@@ -36,6 +36,14 @@ const (
 	errIssuesSince       = "The since parameter needs to be in ISO 8601 format: YYYY-MM-DDTHH:MM:SSZ"
 )
 
+// msgRepoMentioned is why this list's mentioned parameter is not implemented.
+// GitHub answered it with no issues for ghtwin-admin, who the first issue's
+// body names (issues-rest 309 and 638, both versions), while GET /issues with
+// filter=mentioned and GraphQL's filterBy.mentioned listed that issue
+// (331, 657, and issues-graphql 131). The twin has the mention (and answers
+// those two with it), but no rule gives the per-repository list's answer.
+const msgRepoMentioned = "mentioned on a repository's issue list (GitHub listed no issue for a user an issue names, though the lists across repositories and GraphQL did: issues-rest 309)"
+
 // The issue list's cursor parameters.
 const (
 	paramAfter  = "after"
@@ -94,18 +102,20 @@ func (s *service) IssuesGet(ctx context.Context, params oas.IssuesGetParams) (oa
 //   - pages are numbered, and the Link header carries keyset cursors
 //     (after and before) as well: see issueLink.
 //
-// mentioned, type and issue_field_values aren't implemented: the twin
-// models no mentions, issue types or issue fields.
+// type is none, * or the name of an issue type (believed: no capture lists by
+// type). mentioned and issue_field_values aren't implemented: see
+// msgRepoMentioned, and the twin has no issue fields.
 func (s *service) IssuesListForRepo(ctx context.Context, params oas.IssuesListForRepoParams) (oas.IssuesListForRepoRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
 	r, err := s.repo(ctx, x, v, params.Owner, params.Repo)
 	if err != nil {
 		return nil, err
 	}
-	for name, set := range map[string]bool{"mentioned": params.Mentioned.Set, "type": params.Type.Set, "issue_field_values": params.IssueFieldValues.Set} {
-		if set {
-			return nil, x.notImplemented(name)
-		}
+	if params.Mentioned.Set {
+		return nil, x.notImplemented(msgRepoMentioned)
+	}
+	if params.IssueFieldValues.Set {
+		return nil, x.notImplemented("issue_field_values")
 	}
 	q, err := s.issueQuery(ctx, x, v, r.FullName(), params)
 	if err != nil {
@@ -139,19 +149,32 @@ func (s *service) IssuesListForRepo(ctx context.Context, params oas.IssuesListFo
 	return &oas.IssuesListForRepoOKHeaders{Link: optLink(link), Response: items}, nil
 }
 
-// issueQuery reads the list's filters and order.
-func (s *service) issueQuery(ctx context.Context, x *exchange, v auth.Viewer, repo string, params oas.IssuesListForRepoParams) (prproj.PullQuery, error) {
-	var q prproj.PullQuery
-	switch params.State.Value {
+// issueListParams are the parameters every issue list shares, which are
+// all text on the wire.
+type issueListParams struct {
+	state, labels, sort, direction, since string
+	// stateDocs is the documentation_url of a bad state or filter, and
+	// sinceDocs that of a bad since (observed on the repository's list; the
+	// lists across repositories send the first for a bad filter, captured,
+	// and are believed to send it for a bad state, and their operation's own
+	// documentation for a bad since).
+	stateDocs, sinceDocs string
+}
+
+// issueListQuery reads the states, order, since and labels of an issue list.
+func (x *exchange) issueListQuery(p issueListParams) (prproj.PullQuery, error) {
+	// A REST issue list has pull requests, unless the harness says not.
+	q := prproj.PullQuery{RESTList: true}
+	switch p.state {
 	case "", stateOpen:
 		q.States = []prdomain.State{prdomain.Open}
 	case stateClosed:
 		q.States = []prdomain.State{prdomain.Closed, prdomain.Merged}
 	case wordAll:
 	default:
-		return q, x.invalidParam("Issue", "state", params.State.Value, issuesValidationDocs)
+		return q, x.invalidParam("Issue", "state", p.state, p.stateDocs)
 	}
-	switch params.Sort.Value {
+	switch p.sort {
 	case sortUpdated:
 		q.Sort = prproj.SortUpdated
 	case "comments":
@@ -159,16 +182,34 @@ func (s *service) issueQuery(ctx context.Context, x *exchange, v auth.Viewer, re
 	default:
 		q.Sort = prproj.SortCreated
 	}
-	q.Descending = desc(params.Direction.Value, true)
-	if since := params.Since.Value; since != "" {
+	q.Descending = desc(p.direction, true)
+	if p.since != "" {
 		var c prproj.CommentQuery
-		if err := x.since(since, &c); err != nil {
-			return q, x.failDocs(x.problem.status, errIssuesSince, issuesListDocs)
+		if err := x.since(p.since, &c); err != nil {
+			return q, x.failDocs(x.problem.status, errIssuesSince, p.sinceDocs)
 		}
 		q.Since = c.Since
 	}
+	for l := range strings.SplitSeq(p.labels, ",") {
+		if l = strings.TrimSpace(l); l != "" {
+			q.AllLabels = append(q.AllLabels, l)
+		}
+	}
+	return q, nil
+}
+
+// issueQuery reads the repository list's filters and order.
+func (s *service) issueQuery(ctx context.Context, x *exchange, v auth.Viewer, repo string, params oas.IssuesListForRepoParams) (prproj.PullQuery, error) {
+	q, err := x.issueListQuery(issueListParams{
+		state: params.State.Value, labels: params.Labels.Value, sort: params.Sort.Value, direction: params.Direction.Value, since: params.Since.Value,
+		stateDocs: issuesValidationDocs, sinceDocs: issuesListDocs,
+	})
+	if err != nil {
+		return q, err
+	}
 	q.Creator = params.Creator.Value
 	q.Assignee = params.Assignee.Value
+	q.Type = params.Type.Value
 	if m := params.Milestone.Value; m != "" && m != prproj.FilterNone && m != prproj.FilterAny {
 		n, ok := wholeNumber(m)
 		if !ok {
@@ -181,17 +222,9 @@ func (s *service) issueQuery(ctx context.Context, x *exchange, v auth.Viewer, re
 		if !found {
 			return q, x.invalidParam("Issue", "milestone", m, issuesValidationDocs)
 		}
-		m = strconv.FormatInt(n, 10)
-		q.Milestone = m
+		q.Milestone = strconv.FormatInt(n, 10)
 	} else {
 		q.Milestone = m
-	}
-	if params.Labels.Set && params.Labels.Value != "" {
-		for l := range strings.SplitSeq(params.Labels.Value, ",") {
-			if l = strings.TrimSpace(l); l != "" {
-				q.AllLabels = append(q.AllLabels, l)
-			}
-		}
 	}
 	return q, nil
 }

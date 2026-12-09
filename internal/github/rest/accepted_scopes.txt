@@ -254,3 +254,9 @@ issues/create                                  |                                
 issues/update                                  |                                          | repo
 issues/lock                                    | public_repo, repo                        | repo
 issues/unlock                                  | public_repo, repo                        | -
+# Issue lists (card 093): captured (issues-rest 328 to 338, both versions):
+# no scope for the three, and the org list's 404 for a non-member sends the
+# same.
+issues/list                                    |                                          | -
+issues/list-for-authenticated-user             |                                          | -
+issues/list-for-org                            |                                          | =

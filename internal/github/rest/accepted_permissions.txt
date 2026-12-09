@@ -208,3 +208,10 @@ issues/create                                  | issues=write
 issues/update                                  | issues=write; pull_requests=write
 issues/lock                                    | issues=write; pull_requests=write
 issues/unlock                                  | issues=write; pull_requests=write
+# Issue lists (card 093), believed: issues=read for the organisation's list
+# (GitHub's page for it). The viewer's two take no installation token's: they
+# are user-to-server only, so an installation token's call is not
+# implemented rather than guessed (card 050 has no capture of one).
+issues/list                                    | issues=read
+issues/list-for-authenticated-user             | issues=read
+issues/list-for-org                            | issues=read

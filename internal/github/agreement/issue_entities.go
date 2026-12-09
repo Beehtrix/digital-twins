@@ -1,6 +1,7 @@
 package agreement
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
@@ -80,6 +81,25 @@ func repoOfURL(v any, present bool) (any, bool) {
 	return repo, true
 }
 
+// pullRequestsRESTOnly drops the pull requests from REST's issue list, which
+// has them as issues (the API's, with a PR_ node ID), where GraphQL's
+// Repository.issues lists plain issues only.
+var pullRequestsRESTOnly = difference{
+	reason: "REST's issue list has pull requests too, as issues; GraphQL's Repository.issues lists plain issues only (card 093).",
+	reconcile: func(_ situation, rest, _ *result) bool {
+		kept := rest.rows[:0:0]
+		for _, r := range rest.rows {
+			if id, _ := r["node_id"].(string); strings.HasPrefix(id, "PR_") {
+				continue
+			}
+			kept = append(kept, r)
+		}
+		dropped := len(kept) != len(rest.rows)
+		rest.rows = kept
+		return dropped
+	},
+}
+
 // bodyNullIsEmptyIssue is bodyNullIsEmpty for a plain issue.
 var bodyNullIsEmptyIssue = difference{
 	reason: "A plain issue without a body has body null on REST and \"\" on GraphQL, whose body is non-null.",
@@ -111,6 +131,36 @@ func plainIssueEntities() []entity {
 			return gqlManyIn(c, v, connection{root: root, field: "labels"}, inner, labelCols)
 		},
 	}
+	// Card 093: REST's list holds pull requests too (it always has: the API
+	// treats them as issues), where GraphQL's Repository.issues is plain
+	// issues only.
+	repoIssues := entity{
+		name: "repository plain issues", ops: []string{"issues/list-for-repo"}, nodeType: "Issue", gqlCovers: []string{"Repository.issues"},
+		columns: plainIssueCols, subjects: repos,
+		restOnly: slices.Concat(plainIssueOnlyREST, []reasoned{
+			{"pull_request", "only a pull request's issue has it, and those rows are dropped (pullRequestsRESTOnly)"},
+			{"draft", "only a pull request's issue has it, and those rows are dropped (pullRequestsRESTOnly)"},
+		}),
+		variants: []variant{
+			{name: "REST's default (open, newest first)", rest: "", gql: "states: [OPEN], orderBy: {field: CREATED_AT, direction: DESC}"},
+			{name: "every state, oldest first", rest: "state=all&direction=asc"},
+			{name: "closed", rest: "state=closed&direction=asc", gql: "states: [CLOSED]"},
+			{name: "updated asc", rest: "state=all&sort=updated&direction=asc", gql: "orderBy: {field: UPDATED_AT, direction: ASC}"},
+			{name: "updated desc", rest: "state=all&sort=updated", gql: "orderBy: {field: UPDATED_AT, direction: DESC}"},
+			{name: "comments desc", rest: "state=all&sort=comments", gql: "orderBy: {field: COMMENTS, direction: DESC}"},
+			{name: "comments asc", rest: "state=all&sort=comments&direction=asc", gql: "orderBy: {field: COMMENTS, direction: ASC}"},
+			{name: "created by dana", rest: "state=all&creator=dana", gql: "filterBy: {createdBy: \"dana\"}"},
+			{name: "assigned to bob", rest: "state=all&assignee=bob", gql: "filterBy: {assignee: \"bob\"}"},
+			{name: "labelled bug", rest: "state=all&labels=bug", gql: "filterBy: {labels: [\"bug\"]}"},
+		},
+		rest: func(c *client, v world.Viewer, s string, vr variant) result {
+			return restMany(c, v, "/repos/"+s+"/issues?"+vr.rest, plainIssueCols)
+		},
+		graphql: func(c *client, v world.Viewer, s string, vr variant) result {
+			return gqlMany(c, v, connection{root: gqlRepoRoot(s), field: "issues", args: vr.gql}, plainIssueCols)
+		},
+		differences: []difference{pullRequestsRESTOnly, bodyNullIsEmptyIssue},
+	}
 	return []entity{
 		{
 			name: "issue", ops: []string{"issues/get"}, nodeType: "Issue", gqlCovers: []string{"Repository.issue"},
@@ -125,5 +175,6 @@ func plainIssueEntities() []entity {
 			differences: []difference{bodyNullIsEmptyIssue},
 		},
 		labels,
+		repoIssues,
 	}
 }

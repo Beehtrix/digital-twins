@@ -13,9 +13,9 @@ import (
 // pull request's issue, edited, labelled, milestoned, assigned, closed,
 // reopened, locked and unlocked through the issues API, as the pull request
 // and its issue facet compare it. A plain issue's create, update and lock
-// read back through REST as the write meant; GraphQL serves no plain issue
-// until card 093, and the repository's issue list, which leaves plain
-// issues out until then (plainIssuesRESTOnly), still agrees.
+// read back through REST as the write meant, and through GraphQL's
+// Repository.issues as the repository plain issues entity compares it (card
+// 093).
 func TestIssueWritesReadBackAcrossAPIs(t *testing.T) {
 	t.Parallel()
 	w := newIssueWriter(t)
@@ -58,13 +58,14 @@ func newIssueWriter(t *testing.T) *issueWriter {
 }
 
 // agree compares acme/api#3 as a pull request and as an issue, and the
-// repository's issues, as each viewer.
+// repository's issues (both lists), as each viewer.
 func (w *issueWriter) agree() {
 	w.t.Helper()
 	who := []string{"owen", "alice", "dana", "erin", ""}
 	entityAgrees(w.t, w.en, entityNamed(w.t, "pull request"), "acme/api#3", who...)
 	entityAgrees(w.t, w.en, entityNamed(w.t, "pull request as an issue"), "acme/api#3", who...)
 	entityAgrees(w.t, w.en, entityNamed(w.t, "repository issues"), "acme/api", who...)
+	entityAgrees(w.t, w.en, entityNamed(w.t, "repository plain issues"), "acme/api", who...)
 }
 
 func (w *issueWriter) send(step, method, path, body string, status int) map[string]any {

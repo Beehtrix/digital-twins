@@ -890,7 +890,7 @@ UpdateRepositoryWebCommitSignoffSettingPayload.message
 UserStatus.emojiHTML
 
 # Issue types (card 090): an organisation's, its repositories' (enabled
-# only), and the three mutations. IssueType.issues is card 093's.
+# only), and the three mutations. IssueType.issues is card 093's (below).
 IssueType.id
 IssueType.name
 IssueType.description
@@ -981,3 +981,19 @@ DeleteIssuePayload.repository
 Mutation.transferIssue
 TransferIssuePayload.clientMutationId
 TransferIssuePayload.issue
+
+# The issue lists (card 093): a repository's, a user's, a label's, a
+# milestone's and an issue type's issues, and their connection. The
+# arguments filterBy.issueFieldValues and filterBy.viewerSubscribed answer not
+# implemented (docs/domain-issues.md#issue-lists).
+Repository.issues
+User.issues
+Label.issues
+Milestone.issues
+IssueType.issues
+IssueConnection.edges
+IssueConnection.nodes
+IssueConnection.pageInfo
+IssueConnection.totalCount
+IssueEdge.cursor
+IssueEdge.node

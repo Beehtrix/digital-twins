@@ -120,6 +120,8 @@ The pull request differences, each with its reason in the code:
 | A REST list's `pull-request-simple` has no `merged`, `mergeable`, `merged_by` or counts | `listWithoutCounts` |
 | A bot's login is `slug[bot]` on REST and `slug` on GraphQL | `botLogin` |
 
+Plain issues (`issue_entities.go`, shard `issues`): the issue (REST's `issues/get` against `Repository.issue`, card 092), its labels, and from card 093 the repository's plain issues (REST's `issues/list-for-repo` against `Repository.issues`) in every order and filter the two share: REST's default, every state oldest first, closed, `updated` and `comments` in both directions, and `creator`, `assignee` and `labels` against `createdBy`, `assignee` and `filterBy.labels`. One declared difference: REST's list has pull requests as issues, as GitHub's always does, where GraphQL's `Repository.issues` has plain issues only, so `pullRequestsRESTOnly` drops REST's `PR_` rows. The lists across repositories (`issues/list`, `/user/issues`, `/orgs/{org}/issues`) and `User.issues` are in `restUnmatched` and `gqlUnmatched` with their reasons: GraphQL has no counterpart of REST's scope (the repositories the viewer owns or belongs to, pull requests too), and they are tested in `internal/github/rest` and `internal/github/graphql`.
+
 Value mappings that aren't differences are `restMap`s on the columns: `mergeable`, file status, reaction content, lock reason. A review request's column is its `type`, because a column's path can't hold GraphQL's inline fragment. `PullRequest.reactionGroups` is in `gqlUnmatched`: REST's counterpart is the rollup of `GET /issues/{n}`, which isn't served yet; the comments' rollups are compared, as `rollupCols`, with GraphQL's `reactions(content:)` counts.
 
 ## Adding a domain

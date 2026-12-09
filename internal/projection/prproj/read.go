@@ -242,6 +242,25 @@ type PullQuery struct {
 	Assignee, Milestone string
 	// Since keeps pull requests updated at or after it, if set.
 	Since *time.Time
+	// Mentioned keeps issues and pull requests that mentioned the user with
+	// that login, ignoring case (apply_mentions.go): REST's filter=mentioned
+	// and GraphQL's filterBy.mentioned (card 093).
+	Mentioned string
+	// Type is FilterNone, FilterAny or the name of an issue type of the
+	// repository's owner, ignoring case. Empty keeps all. A pull request has
+	// no type.
+	Type string
+	// PlainOnly keeps plain issues: GraphQL's issue connections list no
+	// pull request.
+	PlainOnly bool
+	// RESTList says the query is one of REST's issue lists, which leave pull
+	// requests out when the consistency setting issue_lists_exclude_pulls
+	// says so (consistdomain.Settings), as of the read's now.
+	RESTList bool
+	// LabelID, MilestoneID and TypeID keep the issues with that label,
+	// milestone or type, by database ID (GraphQL's Label.issues,
+	// Milestone.issues and IssueType.issues); 0 keeps all.
+	LabelID, MilestoneID, TypeID int64
 }
 
 // pullColumns is the pulls row a read takes, in scanPull's order, from a query
@@ -612,6 +631,45 @@ func (q PullQuery) issueFilters() (conds []string, args []any) {
 	}
 	if q.Since != nil {
 		conds, args = append(conds, pullUpdatedAt+` >= ?`), append(args, projection.FormatTime(*q.Since))
+	}
+	c2, a2 := q.listFilters()
+	conds, args = append(conds, c2...), append(args, a2...)
+	return conds, args
+}
+
+// listFilters are the conditions the issue lists of card 093 add to
+// issueFilters': mentions, issue type, plain issues only, and the label,
+// milestone and type of GraphQL's Label.issues, Milestone.issues and
+// IssueType.issues.
+func (q PullQuery) listFilters() (conds []string, args []any) {
+	if q.Mentioned != "" {
+		conds = append(conds, `EXISTS (SELECT 1 FROM issue_mentions im JOIN actors ma ON ma.id = im.user_id WHERE im.issue_id = i.id AND ma.login_key = ?)`)
+		args = append(args, key(q.Mentioned))
+	}
+	switch q.Type {
+	case "":
+	case FilterNone:
+		conds = append(conds, `i.type_id IS NULL`)
+	case FilterAny:
+		conds = append(conds, `i.type_id IS NOT NULL`)
+	default:
+		conds = append(conds, `i.type_id IN (SELECT t.id FROM issue_types t WHERE t.org_id = r.owner_id AND t.name_key = ?)`)
+		args = append(args, key(q.Type))
+	}
+	if q.PlainOnly {
+		conds = append(conds, `i.pull_id IS NULL`)
+	}
+	if q.RESTList {
+		conds = append(conds, `(i.pull_id IS NULL OR NOT (SELECT issue_lists_exclude_pulls FROM consistency WHERE id = 1))`)
+	}
+	if q.LabelID != 0 {
+		conds, args = append(conds, `EXISTS (SELECT 1 FROM issue_labels il WHERE il.issue_id = i.id AND il.label_id = ?)`), append(args, q.LabelID)
+	}
+	if q.MilestoneID != 0 {
+		conds, args = append(conds, `i.milestone_id = ?`), append(args, q.MilestoneID)
+	}
+	if q.TypeID != 0 {
+		conds, args = append(conds, `i.type_id = ?`), append(args, q.TypeID)
 	}
 	return conds, args
 }
