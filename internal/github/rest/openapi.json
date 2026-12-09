@@ -5626,6 +5626,113 @@
         }
       }
     },
+    "/repos/{owner}/{repo}/issues/events": {
+      "get": {
+        "summary": "List issue events for a repository",
+        "description": "Lists events for a repository.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/list-events-for-repo",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/events#list-issue-events-for-a-repository"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "events"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/issues/events/{event_id}": {
+      "get": {
+        "summary": "Get an issue event",
+        "description": "Gets a single event by the event id.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/get-event",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/events#get-an-issue-event"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "410": {
+            "$ref": "#/components/responses/gone"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "events"
+        }
+      }
+    },
     "/repos/{owner}/{repo}/issues/{issue_number}": {
       "get": {
         "summary": "Get an issue",
@@ -6844,6 +6951,61 @@
         }
       }
     },
+    "/repos/{owner}/{repo}/issues/{issue_number}/events": {
+      "get": {
+        "summary": "List issue events",
+        "description": "Lists all events for an issue.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/list-events",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/events#list-issue-events"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/issue-number"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "410": {
+            "$ref": "#/components/responses/gone"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "events"
+        }
+      }
+    },
     "/repos/{owner}/{repo}/issues/{issue_number}/labels": {
       "get": {
         "summary": "List labels for an issue",
@@ -7807,6 +7969,70 @@
           "enabledForGitHubApps": true,
           "category": "issues",
           "subcategory": "sub-issues"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/issues/{issue_number}/timeline": {
+      "get": {
+        "summary": "List timeline events for an issue",
+        "description": "List all timeline events for an issue.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/list-events-for-timeline",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/timeline#list-timeline-events-for-an-issue"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/issue-number"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/issue-timeline-exclude"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "400": {
+            "$ref": "#/components/responses/bad_request"
+          },
+          "410": {
+            "$ref": "#/components/responses/gone"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "timeline"
         }
       }
     },
@@ -13865,6 +14091,14 @@
         "required": true,
         "schema": {
           "type": "integer"
+        }
+      },
+      "issue-timeline-exclude": {
+        "name": "exclude",
+        "in": "query",
+        "description": "A comma-separated list of timeline event names to exclude from the response.",
+        "schema": {
+          "type": "string"
         }
       },
       "issue-type-id": {

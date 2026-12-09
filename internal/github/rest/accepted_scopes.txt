@@ -329,3 +329,10 @@ issues/add-blocked-by-dependency               | repo                           
 issues/remove-dependency-blocked-by            |                                          | -
 issues/list-dependencies-blocked-by            |                                          | -
 issues/list-dependencies-blocking              |                                          | -
+# An issue's events and timeline, and a repository's (card 099): repo on a
+# 200 and, where captured, on a 404 (issues-rest 207 to 220: the single event's
+# and the issue's lists' 404s send repo too; the repository's list has no 404).
+issues/list-events                             | repo                                     | =
+issues/get-event                               | repo                                     | =
+issues/list-events-for-repo                    | repo                                     | -
+issues/list-events-for-timeline                | repo                                     | =

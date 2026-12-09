@@ -605,6 +605,15 @@ func (UnimplementedHandler) IssuesGetComment(ctx context.Context, params IssuesG
 	return r, ht.ErrNotImplemented
 }
 
+// IssuesGetEvent implements issues/get-event operation.
+//
+// Gets a single event by the event id.
+//
+// GET /repos/{owner}/{repo}/issues/events/{event_id}
+func (UnimplementedHandler) IssuesGetEvent(ctx context.Context, params IssuesGetEventParams) (r IssuesGetEventRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // IssuesGetLabel implements issues/get-label operation.
 //
 // Gets a label using the given name.
@@ -779,6 +788,33 @@ func (UnimplementedHandler) IssuesListDependenciesBlockedBy(ctx context.Context,
 //
 // [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
 func (UnimplementedHandler) IssuesListDependenciesBlocking(ctx context.Context, params IssuesListDependenciesBlockingParams) (r IssuesListDependenciesBlockingRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesListEvents implements issues/list-events operation.
+//
+// Lists all events for an issue.
+//
+// GET /repos/{owner}/{repo}/issues/{issue_number}/events
+func (UnimplementedHandler) IssuesListEvents(ctx context.Context, params IssuesListEventsParams) (r IssuesListEventsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesListEventsForRepo implements issues/list-events-for-repo operation.
+//
+// Lists events for a repository.
+//
+// GET /repos/{owner}/{repo}/issues/events
+func (UnimplementedHandler) IssuesListEventsForRepo(ctx context.Context, params IssuesListEventsForRepoParams) (r IssuesListEventsForRepoRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesListEventsForTimeline implements issues/list-events-for-timeline operation.
+//
+// List all timeline events for an issue.
+//
+// GET /repos/{owner}/{repo}/issues/{issue_number}/timeline
+func (UnimplementedHandler) IssuesListEventsForTimeline(ctx context.Context, params IssuesListEventsForTimelineParams) (r IssuesListEventsForTimelineRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

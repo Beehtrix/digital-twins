@@ -64,6 +64,10 @@ func omittedIn(doc *object, routes []route, ids []string, served map[string][]st
 		if err != nil {
 			return nil, err
 		}
+		if slices.Contains(anyResponses, r.id) {
+			table[r.id] = nil // the body is any JSON: nothing is left out of it
+			continue
+		}
 		names, err := responseSchemas(op, unserved)
 		if err != nil {
 			return nil, err

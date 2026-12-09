@@ -16,6 +16,6 @@ func milestone2Declarations() []Declared {
 	const plain = "the twin has no plain issues, comments, labels or milestones of a repository created in the capture (card 089); the throwaway repository's reads and writes differ from GitHub's"
 	return []Declared{
 		{Cause: causeM2, Reason: plain, Scenario: scIssuesGraphQL, NotSteps: slices.Concat(issueTypeGraphQLSteps, issueGraphQLSteps(), issueListGraphQLSteps, issueCommentGraphQLSteps, labelGraphQLSteps, peopleGraphQLSteps, linkGraphQLSteps, searchGraphQLSteps)},
-		{Cause: causeM2, Reason: plain, Scenario: scIssuesREST, NotRequest: issueTypeRequests + "|" + labelRequests + "|" + peopleRequests + "|" + linkRequests, NotSteps: slices.Concat(issueWriteSteps, issueListRESTSteps, issueCommentRESTSteps, peopleRESTSteps, linkRESTSteps, searchRESTSteps)},
+		{Cause: causeM2, Reason: plain, Scenario: scIssuesREST, NotRequest: issueTypeRequests + "|" + labelRequests + "|" + peopleRequests + "|" + linkRequests, NotSteps: slices.Concat(issueWriteSteps, issueListRESTSteps, issueCommentRESTSteps, peopleRESTSteps, linkRESTSteps, searchRESTSteps, eventRESTSteps)},
 	}
 }

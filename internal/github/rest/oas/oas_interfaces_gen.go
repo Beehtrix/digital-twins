@@ -101,6 +101,10 @@ type IssuesGetCommentRes interface {
 	issuesGetCommentRes()
 }
 
+type IssuesGetEventRes interface {
+	issuesGetEventRes()
+}
+
 type IssuesGetLabelRes interface {
 	issuesGetLabelRes()
 }
@@ -135,6 +139,18 @@ type IssuesListDependenciesBlockedByRes interface {
 
 type IssuesListDependenciesBlockingRes interface {
 	issuesListDependenciesBlockingRes()
+}
+
+type IssuesListEventsForRepoRes interface {
+	issuesListEventsForRepoRes()
+}
+
+type IssuesListEventsForTimelineRes interface {
+	issuesListEventsForTimelineRes()
+}
+
+type IssuesListEventsRes interface {
+	issuesListEventsRes()
 }
 
 type IssuesListForAuthenticatedUserRes interface {

@@ -272,3 +272,7 @@ issues/add-blocked-by-dependency               | issues=write
 issues/remove-dependency-blocked-by            | issues=write
 issues/list-dependencies-blocked-by            | issues=read
 issues/list-dependencies-blocking              | issues=read
+issues/list-events                             | issues=read; pull_requests=read
+issues/get-event                               | issues=read; pull_requests=read
+issues/list-events-for-repo                    | issues=read; pull_requests=read
+issues/list-events-for-timeline                | issues=read; pull_requests=read

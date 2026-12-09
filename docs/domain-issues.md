@@ -52,7 +52,7 @@ Events are in `internal/eventlog/prdomain/events_issue.go`; a later card adds it
 
 The facet events were `pr_labeled` and so on before card 089, and a reaction's subject `pull_request` is now `issue`. Events are fixtures, so the seeds were regenerated; payload decoding refuses unknown fields and event types, so a missed rename fails loudly.
 
-**Not modelled yet.** The issue's events and timeline (cards 099 and 100) and issue fields. `has_issues` off doesn't refuse `issue_opened` yet (open question).
+**Not modelled yet.** The GraphQL timeline (card 100) and issue fields. `has_issues` off doesn't refuse `issue_opened` yet (open question).
 
 ## Identifiers
 
@@ -230,6 +230,29 @@ Every answer is the issue as `GET` gives it **without `closed_by` and with its `
 - **GraphQL.** `addSubIssue` (`replaceParent`; `subIssueUrl` is not implemented), `removeSubIssue`, `reprioritizeSubIssue` (`afterId` or `beforeId`), `addBlockedBy`, `removeBlockedBy`, `pinIssue` and `unpinIssue`, with their payloads read after the change (captured: 100 to 112). A duplicate sub-issue, or one that has a parent, and a dependency twice are VALIDATION errors with a null payload (102, 108); someone without triage (links) or write (pins) is FORBIDDEN, after the IDs are found (104, 112). Believed, as REST's: a removal of what isn't there, a pin of a pinned issue and an unpin of one that isn't change nothing and answer as a write; a cycle, a limit, a fourth pin and an issue as its own sub-issue are NOT_IMPLEMENTED.
 - **Reads.** `Issue.parent`, `subIssues`, `subIssuesSummary`, `blockedBy` and `blocking` (with `orderBy`: newest added first by default, or by the other issue's creation), `issueDependenciesSummary` and `isPinned` (captured: `subIssuesSummary`, `parent`, `isPinned` and the lists read back through the payloads; the dependency summary, a plain page, `pinnedIssues` and `PinnedIssue` are believed, its node ID too), by position as a pull request's assignees are.
 - **Not implemented.** An App's installation token writes none of them (`botWrites`), `relates_to`, tracked issues (card 101), the timeline's sub-issue, parent, blocking and pin events (cards 099, 100), and `issues/list-dependencies-blocking` in `2026-03-10`, which no capture lists.
+
+## Events and the timeline
+
+Card 099: `issues/list-events`, `get-event`, `list-events-for-repo` and `list-events-for-timeline`, over the `issue_events` table (`schema_issue_events.go`). The projection writes the rows as it applies each cause (`apply_issue_events.go`, from `module.Apply`: what the cause is about to change is read first, the rows written after), never from the log: an event's ID is `ids.EventID(seq, i)` (the cause's sequence and its place among its events, above `ids.EventBase` so it is no other kind's ID), its node ID `<prefix>_[0, repo, issue, event]` (captured), and card 100 reads the same rows as timeline items. Reads: `read_issue_events.go`; REST: `service_issue_events.go`, `rep_issue_event.go` (bodies written past the encoder: the description's anyOf of thirty shapes is cut to any JSON, `anyResponses` in `gen/trim.go`).
+
+| Event | Cause | Evidence |
+| --- | --- | --- |
+| `labeled`, `unlabeled` (name and colour then) | `issue_labeled`, `issue_unlabeled`; a create's labels, in the order the labels were made, not the request's; `label_deleted`, one per issue, by the deleter | captured |
+| `milestoned`, `demilestoned` (title) | `issue_milestoned` (a `demilestoned` first if it had one), `issue_demilestoned`, a create's milestone; `milestone_deleted` | captured; the deletion believed |
+| `assigned`, `unassigned` (assignee, assigner) | `issue_assigned`, `issue_unassigned`, a create's assignees. The events list's `actor` is the assignee and the timeline's the assigner, which it leaves out | captured |
+| `closed` (`state_reason` null for completed, `intent` null), `reopened` | `issue_closed`, `issue_reason_changed` (another `closed`), `pr_closed`; `issue_reopened`, `pr_reopened` | captured |
+| `locked` (reason), `unlocked` | `issue_locked`, `issue_unlocked` | captured |
+| `renamed` (from, to) | `issue_edited` or `pr_edited` that changes the title | captured |
+| `mentioned`, `subscribed` | a body that names a user the issue hasn't recorded as mentioned (create and edit), the actor being that user; no `subscribed` for the author | captured for a create; believed for the rest (the documentation says only bodies) |
+| `comment_deleted`, `issue_comment_pinned`, `issue_comment_unpinned` | `issue_comment_deleted` (only for a comment someone else wrote: believed, captured one each way), `issue_comment_pinned`, `issue_comment_unpinned` | captured |
+| `issue_type_added`, `issue_type_changed`, `issue_type_removed` | `issue_type_changed` (and a create's type); deleting a type writes none | added and removed captured, changed believed |
+| `sub_issue_added`, `parent_issue_added`, `..._removed`, `blocking_added`, `blocked_by_added`, `..._removed` | the link causes: the parent's or blocker's event first, then the other issue's, each naming the other (`sub_issue` and `blocking` null) | captured |
+| `merged` (merge commit), `review_requested`, `review_request_removed`, `ready_for_review`, `convert_to_draft`, `head_ref_deleted`, `review_dismissed`, `pinned`, `unpinned` | `pr_merged` (then `closed`), `pr_review_requested`, `pr_review_request_removed`, `pr_ready_for_review`, `pr_converted_to_draft`, `head_ref_deleted`, `review_dismissed`, `issue_pinned`, `issue_unpinned` | `merged` captured, the rest believed from the description |
+| `transferred` | `issue_transferred` | recorded, answered not implemented (shape unknown) |
+
+**Not implemented.** `referenced` and `connected` (need a commit message and a linked pull request: milestone 3 and 4), `head_ref_force_pushed`, `marked_as_duplicate`, `unmarked_as_duplicate`, `unsubscribed` and subscriptions (card 101), `cross-referenced` (believed from a `#N` or URL; no capture; the timeline of an issue other text refers to is not detected yet), and the timeline of a pull request (its commits, reviews and line comments). An anonymous caller's lists of events are not implemented (only a single event's 404 and the timeline were captured). A single event is 404 to an anonymous caller. A list pages by offset with a `Link` over `/repositories/{id}/...`.
+
+**Declared differences** (`declarations_099_events.go`): GitHub stamps some events later than the write; the lists differ by bravo's refused writes' events and an `unsubscribed` by admin no request explains; admin's events are hidden from charlie and anonymous readers.
 
 ## Search
 

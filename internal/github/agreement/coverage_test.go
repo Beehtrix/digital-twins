@@ -20,6 +20,11 @@ import (
 // (fidelity's WriteEffects) needs no line: a writes test sends it and reads
 // back what it did, which everyWriteSent (main_test.go) checks.
 var restUnmatched = []reasoned{
+	// card 099
+	{"issues/list-events", "an issue's events as REST's event objects; GraphQL serves them as timeline items (card 100 adds the entity that compares them); tested by TestIssueEvents in internal/github/rest"},
+	{"issues/get-event", "one event with its issue: no GraphQL field reads one event by its REST ID (card 100's entity compares the events of an issue)"},
+	{"issues/list-events-for-repo", "a repository's events across issues: GraphQL has no such connection (tested by TestIssueEvents in internal/github/rest)"},
+	{"issues/list-events-for-timeline", "an issue's timeline, which GraphQL's Issue.timelineItems serves (card 100 adds the entity that compares them)"},
 	// card 097
 	{"issues/get-parent", "one issue, 404 \"No parent issue found\" without a parent, where GraphQL's Issue.parent is null; the sub-issues entity compares the parent of every sub-issue (parent_issue_url against parent.number) and TestSubIssueWritesReadBackAcrossAPIs reads it both ways"},
 	// card 096

@@ -284,3 +284,9 @@ issues/add-blocked-by-dependency
 issues/remove-dependency-blocked-by
 issues/list-dependencies-blocked-by
 issues/list-dependencies-blocking
+# An issue's events and timeline, and a repository's events (card 099): the
+# four reads of the event stream card 100 serves as GraphQL timeline items
+issues/list-events
+issues/get-event
+issues/list-events-for-repo
+issues/list-events-for-timeline

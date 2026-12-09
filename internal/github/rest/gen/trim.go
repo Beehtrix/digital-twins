@@ -125,8 +125,49 @@ func trimOperation(op any) error {
 	if o, ok := op.(*object); ok {
 		oneErrorBody(o)
 		anyBody(o)
+		anyResponse(o)
 	}
 	return defaultMedia(op)
+}
+
+// anyResponses are the operations whose successful body is a union of some
+// thirty event shapes GitHub's description lists as an anyOf of objects ogen
+// can't tell apart, and whose events carry fields the shapes leave out (card
+// 099: an event's `issue` object, and `intent` on only some). Their schema is
+// cut to "any JSON", which ogen generates as a raw value; the handlers write
+// the body past the encoder (docs/rest-codegen.md) from the event table.
+var anyResponses = []string{ //nolint:gochecknoglobals // a constant list
+	"issues/list-events", "issues/get-event", "issues/list-events-for-repo", "issues/list-events-for-timeline",
+}
+
+// anyResponse makes the successful body of one of anyResponses any JSON.
+func anyResponse(op *object) {
+	if !slices.Contains(anyResponses, op.str("operationId")) {
+		return
+	}
+	responses, err := op.child("responses")
+	if err != nil {
+		return
+	}
+	for _, code := range responses.keys {
+		if !strings.HasPrefix(code, "2") {
+			continue
+		}
+		resp, err := responses.child(code)
+		if err != nil {
+			continue
+		}
+		content, err := resp.child("content")
+		if err != nil {
+			continue
+		}
+		media, err := content.child("application/json")
+		if err != nil {
+			continue
+		}
+		media.set("schema", newObject())
+		media.del("examples")
+	}
 }
 
 // anyBodies are the operations whose request body GitHub takes in several

@@ -56,7 +56,14 @@ func (m *Module) Apply(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error
 	if !ok {
 		return fmt.Errorf("%w: %s", projection.ErrNoModule, ev.Type())
 	}
-	return h(ctx, tx, ev)
+	pre, err := preIssueEvents(ctx, tx, ev)
+	if err != nil {
+		return err
+	}
+	if err := h(ctx, tx, ev); err != nil {
+		return err
+	}
+	return recordIssueEvents(ctx, tx, ev, pre)
 }
 
 // Systems implements projection.Module. They run after the event is applied,

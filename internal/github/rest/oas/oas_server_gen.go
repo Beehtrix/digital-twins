@@ -482,6 +482,12 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/issues/comments/{comment_id}
 	IssuesGetComment(ctx context.Context, params IssuesGetCommentParams) (IssuesGetCommentRes, error)
+	// IssuesGetEvent implements issues/get-event operation.
+	//
+	// Gets a single event by the event id.
+	//
+	// GET /repos/{owner}/{repo}/issues/events/{event_id}
+	IssuesGetEvent(ctx context.Context, params IssuesGetEventParams) (IssuesGetEventRes, error)
 	// IssuesGetLabel implements issues/get-label operation.
 	//
 	// Gets a label using the given name.
@@ -631,6 +637,24 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocking
 	IssuesListDependenciesBlocking(ctx context.Context, params IssuesListDependenciesBlockingParams) (IssuesListDependenciesBlockingRes, error)
+	// IssuesListEvents implements issues/list-events operation.
+	//
+	// Lists all events for an issue.
+	//
+	// GET /repos/{owner}/{repo}/issues/{issue_number}/events
+	IssuesListEvents(ctx context.Context, params IssuesListEventsParams) (IssuesListEventsRes, error)
+	// IssuesListEventsForRepo implements issues/list-events-for-repo operation.
+	//
+	// Lists events for a repository.
+	//
+	// GET /repos/{owner}/{repo}/issues/events
+	IssuesListEventsForRepo(ctx context.Context, params IssuesListEventsForRepoParams) (IssuesListEventsForRepoRes, error)
+	// IssuesListEventsForTimeline implements issues/list-events-for-timeline operation.
+	//
+	// List all timeline events for an issue.
+	//
+	// GET /repos/{owner}/{repo}/issues/{issue_number}/timeline
+	IssuesListEventsForTimeline(ctx context.Context, params IssuesListEventsForTimelineParams) (IssuesListEventsForTimelineRes, error)
 	// IssuesListForAuthenticatedUser implements issues/list-for-authenticated-user operation.
 	//
 	// List issues across owned and member repositories assigned to the authenticated user.

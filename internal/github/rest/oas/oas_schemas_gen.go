@@ -7385,6 +7385,7 @@ func (*BasicError) issuesGetLabelRes()                              {}
 func (*BasicError) issuesGetMilestoneRes()                          {}
 func (*BasicError) issuesListAssigneesRes()                         {}
 func (*BasicError) issuesListCommentsForRepoRes()                   {}
+func (*BasicError) issuesListEventsRes()                            {}
 func (*BasicError) issuesListForAuthenticatedUserRes()              {}
 func (*BasicError) issuesListForOrgRes()                            {}
 func (*BasicError) issuesListLabelsForRepoRes()                     {}
@@ -13656,6 +13657,22 @@ type IssuesDeleteMilestoneNoContent struct{}
 
 func (*IssuesDeleteMilestoneNoContent) issuesDeleteMilestoneRes() {}
 
+type IssuesGetEventForbidden BasicError
+
+func (*IssuesGetEventForbidden) issuesGetEventRes() {}
+
+type IssuesGetEventGone BasicError
+
+func (*IssuesGetEventGone) issuesGetEventRes() {}
+
+type IssuesGetEventNotFound BasicError
+
+func (*IssuesGetEventNotFound) issuesGetEventRes() {}
+
+type IssuesGetEventOKApplicationJSON jx.Raw
+
+func (*IssuesGetEventOKApplicationJSON) issuesGetEventRes() {}
+
 type IssuesGetGone BasicError
 
 func (*IssuesGetGone) issuesGetRes() {}
@@ -13851,6 +13868,102 @@ func (s *IssuesListDependenciesBlockingOKHeaders) SetResponse(val []Issue) {
 }
 
 func (*IssuesListDependenciesBlockingOKHeaders) issuesListDependenciesBlockingRes() {}
+
+// IssuesListEventsForRepoOKHeaders wraps jx.Raw with response headers.
+type IssuesListEventsForRepoOKHeaders struct {
+	Link     OptString
+	Response jx.Raw
+}
+
+// GetLink returns the value of Link.
+func (s *IssuesListEventsForRepoOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *IssuesListEventsForRepoOKHeaders) GetResponse() jx.Raw {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *IssuesListEventsForRepoOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *IssuesListEventsForRepoOKHeaders) SetResponse(val jx.Raw) {
+	s.Response = val
+}
+
+func (*IssuesListEventsForRepoOKHeaders) issuesListEventsForRepoRes() {}
+
+type IssuesListEventsForTimelineApplicationJSONBadRequest BasicError
+
+func (*IssuesListEventsForTimelineApplicationJSONBadRequest) issuesListEventsForTimelineRes() {}
+
+type IssuesListEventsForTimelineGone BasicError
+
+func (*IssuesListEventsForTimelineGone) issuesListEventsForTimelineRes() {}
+
+type IssuesListEventsForTimelineNotFound BasicError
+
+func (*IssuesListEventsForTimelineNotFound) issuesListEventsForTimelineRes() {}
+
+// IssuesListEventsForTimelineOKHeaders wraps jx.Raw with response headers.
+type IssuesListEventsForTimelineOKHeaders struct {
+	Link     OptString
+	Response jx.Raw
+}
+
+// GetLink returns the value of Link.
+func (s *IssuesListEventsForTimelineOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *IssuesListEventsForTimelineOKHeaders) GetResponse() jx.Raw {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *IssuesListEventsForTimelineOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *IssuesListEventsForTimelineOKHeaders) SetResponse(val jx.Raw) {
+	s.Response = val
+}
+
+func (*IssuesListEventsForTimelineOKHeaders) issuesListEventsForTimelineRes() {}
+
+// IssuesListEventsOKHeaders wraps jx.Raw with response headers.
+type IssuesListEventsOKHeaders struct {
+	Link     OptString
+	Response jx.Raw
+}
+
+// GetLink returns the value of Link.
+func (s *IssuesListEventsOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *IssuesListEventsOKHeaders) GetResponse() jx.Raw {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *IssuesListEventsOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *IssuesListEventsOKHeaders) SetResponse(val jx.Raw) {
+	s.Response = val
+}
+
+func (*IssuesListEventsOKHeaders) issuesListEventsRes() {}
 
 // IssuesListForAuthenticatedUserOKHeaders wraps []Issue with response headers.
 type IssuesListForAuthenticatedUserOKHeaders struct {
@@ -47848,6 +47961,7 @@ func (s *ScimError) SetSchemas(val []string) {
 }
 
 func (*ScimError) issuesCreateRes()                    {}
+func (*ScimError) issuesListEventsForTimelineRes()     {}
 func (*ScimError) issuesRemoveDependencyBlockedByRes() {}
 func (*ScimError) issuesRemoveSubIssueRes()            {}
 func (*ScimError) reposCreateForAuthenticatedUserRes() {}
@@ -52695,6 +52809,7 @@ func (*ValidationError) issuesCreateLabelRes()                                  
 func (*ValidationError) issuesCreateMilestoneRes()                              {}
 func (*ValidationError) issuesCreateRes()                                       {}
 func (*ValidationError) issuesListCommentsForRepoRes()                          {}
+func (*ValidationError) issuesListEventsForRepoRes()                            {}
 func (*ValidationError) issuesListForRepoRes()                                  {}
 func (*ValidationError) issuesListRes()                                         {}
 func (*ValidationError) issuesLockRes()                                         {}

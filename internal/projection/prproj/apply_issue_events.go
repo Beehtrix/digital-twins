@@ -1,0 +1,644 @@
+package prproj
+
+import (
+	"cmp"
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+)
+
+// Card 099: the issue events the projection writes as it applies each cause
+// (docs/domain-issues.md#events-and-the-timeline). A cause is never stored as
+// its event: the events are derived here, in the order GitHub lists them for
+// the cause (captured: issues-rest 207 to 220 and 545 to 556), each with its
+// own ID, ids.Child of the cause's sequence and its place among the events
+// the cause made.
+
+// The REST names of the events the twin writes.
+const (
+	evClosed               = "closed"
+	evReopened             = "reopened"
+	evLabeled              = "labeled"
+	evUnlabeled            = "unlabeled"
+	evMilestoned           = "milestoned"
+	evDemilestoned         = "demilestoned"
+	evAssigned             = "assigned"
+	evUnassigned           = "unassigned"
+	evLocked               = "locked"
+	evUnlocked             = "unlocked"
+	evRenamed              = "renamed"
+	evMentioned            = "mentioned"
+	evSubscribed           = "subscribed"
+	evCommentDeleted       = "comment_deleted"
+	evCommentPinned        = "issue_comment_pinned"
+	evCommentUnpinned      = "issue_comment_unpinned"
+	evTypeAdded            = "issue_type_added"
+	evTypeChanged          = "issue_type_changed"
+	evTypeRemoved          = "issue_type_removed"
+	evBlockedByAdded       = "blocked_by_added"
+	evBlockedByRemoved     = "blocked_by_removed"
+	evBlockingAdded        = "blocking_added"
+	evBlockingRemoved      = "blocking_removed"
+	evSubIssueAdded        = "sub_issue_added"
+	evSubIssueRemoved      = "sub_issue_removed"
+	evParentIssueAdded     = "parent_issue_added"
+	evParentIssueRemoved   = "parent_issue_removed"
+	evMerged               = "merged"
+	evPinned               = "pinned"
+	evUnpinned             = "unpinned"
+	evReviewRequested      = "review_requested"
+	evReviewRequestRemoved = "review_request_removed"
+	evReadyForReview       = "ready_for_review"
+	evConvertToDraft       = "convert_to_draft"
+	evHeadRefDeleted       = "head_ref_deleted"
+	evReviewDismissed      = "review_dismissed"
+	evTransferred          = "transferred"
+)
+
+// eventPre is what an event's cause is about to change that its events name:
+// read before the cause is applied.
+type eventPre struct {
+	// issueID is the issue the cause is on, 0 when it makes one.
+	issueID int64
+	// title is the issue's title, milestone the title of its milestone ("" for
+	// none), typeID its type (0 for none), and parent the issue a sub-issue
+	// hangs from (0 for none).
+	title, milestone string
+	typeID, parent   int64
+	// commentAuthor is the author of the comment a cause deletes.
+	commentAuthor int64
+}
+
+// issueEventRow is one event to write.
+type issueEventRow struct {
+	issueID, actor, user, other int64
+	kind                        string
+	name, color, prev, reason   string
+	typeID, review              int64
+	sha                         string
+}
+
+// eventWriter writes the events of one cause.
+type eventWriter struct {
+	ctx context.Context //nolint:containedctx // a writer lives for one apply
+	tx  *sql.Tx
+	ev  eventlog.Event
+	n   int
+	// actor is the cause's actor, looked up when the first event needs it.
+	actor int64
+}
+
+// add writes the event after those the cause made already. An event without
+// an actor is the cause's actor's.
+func (w *eventWriter) add(r issueEventRow) error {
+	if r.actor == 0 {
+		if w.actor == 0 {
+			var err error
+			if w.actor, err = actorIDOf(w.ctx, w.tx, w.ev.Actor); err != nil {
+				return err
+			}
+		}
+		r.actor = w.actor
+	}
+	w.n++
+	return exec(w.ctx, w.tx, `INSERT INTO issue_events (id, seq, issue_id, kind, actor_id, created_at, user_id, other_id, name, color, prev, type_id, state_reason, commit_sha, review_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		ids.EventID(w.ev.Seq, w.n), w.ev.Seq, r.issueID, r.kind, r.actor, ts(w.ev), nullID(r.user), nullID(r.other),
+		null(r.name), null(r.color), null(r.prev), nullID(r.typeID), null(r.reason), null(r.sha), nullID(r.review))
+}
+
+func nullID(id int64) any {
+	if id == 0 {
+		return nil
+	}
+	return id
+}
+
+// preIssueEvents reads what the cause is about to change that its events
+// name. A cause that makes an issue has none.
+func preIssueEvents(ctx context.Context, tx *sql.Tx, ev eventlog.Event) (eventPre, error) {
+	var pre eventPre
+	p, ok := ev.Payload.(prdomain.IssueEvent)
+	if !ok {
+		return pre, nil
+	}
+	repo, number := p.Issue()
+	var err error
+	if pre.issueID, err = issueIDOf(ctx, tx, repo, number); err != nil {
+		return pre, err
+	}
+	if d, ok := ev.Payload.(prdomain.IssueCommentDeleted); ok {
+		if pre.commentAuthor, err = one[int64](ctx, tx, `SELECT author_id FROM issue_comments WHERE id = ?`, d.Comment); err != nil {
+			return pre, err
+		}
+	}
+	var milestone, typeID, parent sql.NullInt64
+	var title string
+	if err := tx.QueryRowContext(ctx, `SELECT title, milestone_id, type_id, (SELECT parent_id FROM sub_issues WHERE issue_id = issues.id) FROM issues WHERE id = ?`, pre.issueID).
+		Scan(&title, &milestone, &typeID, &parent); err != nil {
+		return pre, fmt.Errorf("issue events: %w", err)
+	}
+	pre.title, pre.typeID, pre.parent = title, typeID.Int64, parent.Int64
+	if milestone.Valid {
+		if pre.milestone, err = one[string](ctx, tx, `SELECT title FROM milestones WHERE id = ?`, milestone.Int64); err != nil {
+			return pre, err
+		}
+	}
+	return pre, nil
+}
+
+// recordIssueEvents writes the events the cause made, after it is applied.
+func recordIssueEvents(ctx context.Context, tx *sql.Tx, ev eventlog.Event, pre eventPre) error {
+	r := &eventRecorder{eventWriter: &eventWriter{ctx: ctx, tx: tx, ev: ev}, pre: pre}
+	for _, step := range []func() (bool, error){r.opening, r.lifecycle, r.facets, r.people, r.links, r.pullEvents, r.repoWide} {
+		done, err := step()
+		if err != nil || done {
+			return err
+		}
+	}
+	return nil
+}
+
+// eventRecorder writes the events of one cause: each method handles the
+// causes of a group and says whether the cause was one of them.
+type eventRecorder struct {
+	*eventWriter
+	pre eventPre
+}
+
+// own is an event of the cause's issue by the cause's actor.
+func (r *eventRecorder) own(kind string) issueEventRow {
+	return issueEventRow{issueID: r.pre.issueID, kind: kind}
+}
+
+// opening writes an opened issue's or pull request's events: its milestone,
+// assignees, labels and type as the create applied them, in the order GitHub
+// lists them (captured: issues-rest 211, the issue made with all of them),
+// then who its body mentions.
+func (r *eventRecorder) opening() (bool, error) {
+	var (
+		repo, body string
+		p          prdomain.IssueOpened
+	)
+	switch q := r.ev.Payload.(type) {
+	case prdomain.IssueOpened:
+		p, repo, body = q, q.Repo, q.Body
+	case prdomain.PROpened:
+		repo, body = q.Repo, q.Body
+	default:
+		return false, nil
+	}
+	id := ids.Child(r.ev.Seq, 1)
+	if p.Milestone != 0 {
+		title, err := one[string](r.ctx, r.tx, `SELECT m.title FROM milestones m JOIN repos r ON r.id = m.repo_id WHERE r.full_name_key = ? AND m.number = ?`, key(repo), p.Milestone)
+		if err != nil {
+			return true, err
+		}
+		if err := r.add(issueEventRow{issueID: id, kind: evMilestoned, name: title}); err != nil {
+			return true, err
+		}
+	}
+	for _, u := range p.Assignees {
+		user, err := actorIDOf(r.ctx, r.tx, u)
+		if err != nil {
+			return true, err
+		}
+		if err := r.add(issueEventRow{issueID: id, kind: evAssigned, user: user}); err != nil {
+			return true, err
+		}
+	}
+	labels, err := r.createdLabels(repo, p.Labels)
+	if err != nil {
+		return true, err
+	}
+	for _, l := range labels {
+		if err := r.labelEvent(id, evLabeled, repo, l); err != nil {
+			return true, err
+		}
+	}
+	if p.Type != "" {
+		if err := r.typeEvent(id, 0); err != nil {
+			return true, err
+		}
+	}
+	author, err := actorIDOf(r.ctx, r.tx, r.ev.Actor)
+	if err != nil {
+		return true, err
+	}
+	return true, r.mentions(id, author, body)
+}
+
+// createdLabels is the labels a create names, in the order GitHub applies
+// them: the order the labels were made in, not the order the request gave
+// (captured: new-repos 67 sent capture and bug, and GitHub labeled bug, the
+// repository's default, first).
+func (r *eventRecorder) createdLabels(repo string, names []string) ([]string, error) {
+	type label struct {
+		id   int64
+		name string
+	}
+	var all []label
+	for _, n := range names {
+		var l label
+		if err := r.tx.QueryRowContext(r.ctx, `SELECT l.id, l.name FROM labels l JOIN repos r ON r.id = l.repo_id WHERE r.full_name_key = ? AND l.name_key = ?`, key(repo), key(n)).
+			Scan(&l.id, &l.name); err != nil {
+			return nil, fmt.Errorf("%w: find the label: %w", projection.ErrApply, err)
+		}
+		all = append(all, l)
+	}
+	slices.SortFunc(all, func(a, b label) int { return cmp.Compare(a.id, b.id) })
+	out := make([]string, len(all))
+	for i, l := range all {
+		out[i] = l.name
+	}
+	return out, nil
+}
+
+// labelEvent writes a labeled or unlabeled event naming the label of the
+// repository, with its colour now.
+func (r *eventRecorder) labelEvent(issueID int64, kind, repo, label string) error {
+	name, color, err := labelOf(r.ctx, r.tx, `r.full_name_key = ? AND l.name_key = ?`, key(repo), key(label))
+	if err != nil {
+		return err
+	}
+	return r.add(issueEventRow{issueID: issueID, kind: kind, name: name, color: color})
+}
+
+func labelOf(ctx context.Context, tx *sql.Tx, cond string, args ...any) (name, color string, err error) {
+	if err := tx.QueryRowContext(ctx, `SELECT l.name, l.color FROM labels l JOIN repos r ON r.id = l.repo_id WHERE `+cond, args...).Scan(&name, &color); err != nil {
+		return "", "", fmt.Errorf("%w: find the label: %w", projection.ErrApply, err)
+	}
+	return name, color, nil
+}
+
+// typeEvent writes the event of an issue's type having changed from the one
+// it had (0 for none) to the one it has now (none included): added, changed
+// or removed, naming the type, its colour and its ID.
+func (r *eventRecorder) typeEvent(issueID, was int64) error {
+	var now sql.NullInt64
+	if err := r.tx.QueryRowContext(r.ctx, `SELECT type_id FROM issues WHERE id = ?`, issueID).Scan(&now); err != nil {
+		return fmt.Errorf("%w: find the issue's type: %w", projection.ErrApply, err)
+	}
+	row := issueEventRow{issueID: issueID, typeID: now.Int64}
+	switch {
+	case now.Int64 == was:
+		return nil
+	case was == 0:
+		row.kind = evTypeAdded
+	case now.Int64 == 0:
+		row.kind, row.typeID = evTypeRemoved, was
+	default:
+		row.kind = evTypeChanged
+	}
+	var err error
+	if row.name, row.color, err = r.typeOf(row.typeID); err != nil {
+		return err
+	}
+	if row.kind == evTypeChanged {
+		prev, _, err := r.typeOf(was)
+		if err != nil {
+			return err
+		}
+		row.prev = prev
+	}
+	return r.add(row)
+}
+
+// typeOf is an issue type's name and colour.
+func (r *eventRecorder) typeOf(id int64) (name, color string, err error) {
+	if err := r.tx.QueryRowContext(r.ctx, `SELECT name, color FROM issue_types WHERE id = ?`, id).Scan(&name, &color); err != nil {
+		return "", "", fmt.Errorf("%w: find the issue type: %w", projection.ErrApply, err)
+	}
+	return name, color, nil
+}
+
+// mentions writes who a body newly mentions: a mentioned event by each user
+// named that the issue hasn't recorded as mentioned, and a subscribed event
+// by each who isn't the author (believed: the documentation says only an
+// issue's body mentions; the one capture, issues-rest 211, shows both events
+// by the user the body named and none from a comment's mention of the
+// author, who is subscribed already).
+func (r *eventRecorder) mentions(issueID, author int64, text string) error {
+	for _, login := range mentionedLogins(text) {
+		var user int64
+		err := r.tx.QueryRowContext(r.ctx, `SELECT id FROM actors WHERE login_key = ? AND kind = 'User'`, key(login)).Scan(&user)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("%w: find the mentioned user: %w", projection.ErrApply, err)
+		}
+		var seen int
+		if err := r.tx.QueryRowContext(r.ctx, `SELECT COUNT(*) FROM issue_mentions WHERE issue_id = ? AND user_id = ?`, issueID, user).Scan(&seen); err != nil {
+			return fmt.Errorf("%w: find the mentions: %w", projection.ErrApply, err)
+		}
+		if seen > 0 {
+			continue
+		}
+		if err := r.add(issueEventRow{issueID: issueID, actor: user, kind: evMentioned}); err != nil {
+			return err
+		}
+		if user == author {
+			continue
+		}
+		if err := r.add(issueEventRow{issueID: issueID, actor: user, kind: evSubscribed}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// closeReason is a closed event's state_reason: GitHub leaves it null for a
+// close as completed (captured: issues-rest 211).
+func closeReason(reason prdomain.StateReason) string {
+	if reason == prdomain.Completed {
+		return ""
+	}
+	return string(reason)
+}
+
+// lifecycle writes the events of an issue or pull request opening and
+// closing, being renamed and merged.
+func (r *eventRecorder) lifecycle() (bool, error) {
+	var rows []issueEventRow
+	switch p := r.ev.Payload.(type) {
+	case prdomain.IssueClosed:
+		rows = []issueEventRow{r.closed(closeReason(p.ReasonOrDefault()))}
+	case prdomain.IssueReasonChanged:
+		rows = []issueEventRow{r.closed(closeReason(p.Reason))}
+	case prdomain.PRClosed:
+		rows = []issueEventRow{r.closed("")}
+	case prdomain.IssueReopened, prdomain.PRReopened:
+		row := r.own(evReopened)
+		row.reason = string(prdomain.Reopened)
+		rows = []issueEventRow{row}
+	case prdomain.IssueEdited:
+		return true, r.edited(p.Title, p.Body)
+	case prdomain.PREdited:
+		return true, r.edited(p.Title, p.Body)
+	default:
+		return false, nil
+	}
+	return true, r.addAll(rows)
+}
+
+func (r *eventRecorder) closed(reason string) issueEventRow {
+	row := r.own(evClosed)
+	row.reason = reason
+	return row
+}
+
+func (r *eventRecorder) addAll(rows []issueEventRow) error {
+	for _, row := range rows {
+		if err := r.add(row); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// edited writes a rename when the title changed, and the mentions a new body
+// makes.
+func (r *eventRecorder) edited(title, body *string) error {
+	if title != nil && *title != r.pre.title {
+		row := r.own(evRenamed)
+		row.name, row.prev = *title, r.pre.title
+		if err := r.add(row); err != nil {
+			return err
+		}
+	}
+	if body == nil {
+		return nil
+	}
+	author, err := one[int64](r.ctx, r.tx, `SELECT author_id FROM issues WHERE id = ?`, r.pre.issueID)
+	if err != nil {
+		return err
+	}
+	return r.mentions(r.pre.issueID, author, *body)
+}
+
+// facets writes the events of labels, milestones, the lock, the type, pins
+// and comments.
+func (r *eventRecorder) facets() (bool, error) {
+	switch p := r.ev.Payload.(type) {
+	case prdomain.IssueLabeled:
+		return true, r.labelEvent(r.pre.issueID, evLabeled, p.Repo, p.Label)
+	case prdomain.IssueUnlabeled:
+		return true, r.labelEvent(r.pre.issueID, evUnlabeled, p.Repo, p.Label)
+	case prdomain.IssueMilestoned:
+		return true, r.milestoned(p)
+	case prdomain.IssueDemilestoned:
+		row := r.own(evDemilestoned)
+		row.name = r.pre.milestone
+		return true, r.add(row)
+	case prdomain.IssueLocked:
+		row := r.own(evLocked)
+		row.name = string(p.Reason)
+		return true, r.add(row)
+	case prdomain.IssueUnlocked:
+		return true, r.add(r.own(evUnlocked))
+	case prdomain.IssueTypeChanged:
+		return true, r.typeEvent(r.pre.issueID, r.pre.typeID)
+	case prdomain.IssueCommentPinned:
+		return true, r.add(r.own(evCommentPinned))
+	case prdomain.IssueCommentUnpinned:
+		return true, r.add(r.own(evCommentUnpinned))
+	case prdomain.IssueCommentDeleted:
+		// Believed: only a comment someone else wrote leaves an event, as
+		// GitHub's page shows "deleted a comment from" for a moderator's
+		// removal and nothing for an author's own; captured: bravo's removal
+		// of admin's comment did (issues-rest 211), charlie's of its own
+		// (133) left none.
+		actor, err := actorIDOf(r.ctx, r.tx, r.ev.Actor)
+		if err != nil || actor == r.pre.commentAuthor {
+			return true, err
+		}
+		return true, r.add(r.own(evCommentDeleted))
+	case prdomain.IssuePinned:
+		return true, r.add(r.own(evPinned))
+	case prdomain.IssueUnpinned:
+		return true, r.add(r.own(evUnpinned))
+	case prdomain.IssueTransferred:
+		return true, r.add(r.own(evTransferred))
+	}
+	return false, nil
+}
+
+// milestoned writes a demilestoned event for the milestone the issue leaves,
+// when it had one, and a milestoned event for the one it enters (captured:
+// issues-rest 211, bravo's move from milestone one to two).
+func (r *eventRecorder) milestoned(p prdomain.IssueMilestoned) error {
+	title, err := one[string](r.ctx, r.tx, `SELECT m.title FROM milestones m JOIN repos r ON r.id = m.repo_id WHERE r.full_name_key = ? AND m.number = ?`, key(p.Repo), p.Milestone)
+	if err != nil {
+		return err
+	}
+	if r.pre.milestone != "" {
+		row := r.own(evDemilestoned)
+		row.name = r.pre.milestone
+		if err := r.add(row); err != nil {
+			return err
+		}
+	}
+	row := r.own(evMilestoned)
+	row.name = title
+	return r.add(row)
+}
+
+// people writes the events of assignees and review requests.
+func (r *eventRecorder) people() (bool, error) {
+	var kind, login string
+	switch p := r.ev.Payload.(type) {
+	case prdomain.IssueAssigned:
+		kind, login = evAssigned, p.User
+	case prdomain.IssueUnassigned:
+		kind, login = evUnassigned, p.User
+	case prdomain.PRReviewRequested:
+		kind, login = evReviewRequested, p.Reviewer
+	case prdomain.PRReviewRequestRemoved:
+		kind, login = evReviewRequestRemoved, p.Reviewer
+	default:
+		return false, nil
+	}
+	user, err := actorIDOf(r.ctx, r.tx, login)
+	if err != nil {
+		return true, err
+	}
+	row := r.own(kind)
+	row.user = user
+	return true, r.add(row)
+}
+
+// links writes the events of sub-issues and dependencies: one on each issue
+// of the link, the parent's or the blocker's first (captured: issues-rest
+// 548, where each pair has the same second and the parent's or blocker's
+// event the lower ID).
+func (r *eventRecorder) links() (bool, error) {
+	switch p := r.ev.Payload.(type) {
+	case prdomain.SubIssueAdded:
+		sub, err := issueIDOf(r.ctx, r.tx, p.SubRepo, p.SubNumber)
+		if err != nil {
+			return true, err
+		}
+		if r.pre.parent != 0 {
+			if err := r.pair(r.pre.parent, sub, evSubIssueRemoved, evParentIssueRemoved); err != nil {
+				return true, err
+			}
+		}
+		return true, r.pair(r.pre.issueID, sub, evSubIssueAdded, evParentIssueAdded)
+	case prdomain.SubIssueRemoved:
+		sub, err := issueIDOf(r.ctx, r.tx, p.SubRepo, p.SubNumber)
+		if err != nil {
+			return true, err
+		}
+		return true, r.pair(r.pre.issueID, sub, evSubIssueRemoved, evParentIssueRemoved)
+	case prdomain.BlockedByAdded:
+		blocker, err := issueIDOf(r.ctx, r.tx, p.BlockerRepo, p.BlockerNumber)
+		if err != nil {
+			return true, err
+		}
+		return true, r.pair(blocker, r.pre.issueID, evBlockingAdded, evBlockedByAdded)
+	case prdomain.BlockedByRemoved:
+		blocker, err := issueIDOf(r.ctx, r.tx, p.BlockerRepo, p.BlockerNumber)
+		if err != nil {
+			return true, err
+		}
+		return true, r.pair(blocker, r.pre.issueID, evBlockingRemoved, evBlockedByRemoved)
+	}
+	return false, nil
+}
+
+// pair writes the two events of a link: first on the issue that has the
+// other as its sub-issue or that blocks it, then on the other, each naming
+// the other issue.
+func (r *eventRecorder) pair(first, second int64, firstKind, secondKind string) error {
+	if err := r.add(issueEventRow{issueID: first, kind: firstKind, other: second}); err != nil {
+		return err
+	}
+	return r.add(issueEventRow{issueID: second, kind: secondKind, other: first})
+}
+
+// pullEvents writes a pull request's own: merged (with the merge commit),
+// ready for review, back to a draft, its head branch deleted and a review
+// dismissed. The shapes of all but merged are GitHub's description's, not
+// captured.
+func (r *eventRecorder) pullEvents() (bool, error) {
+	switch p := r.ev.Payload.(type) {
+	case prdomain.PRMerged:
+		sha, err := one[string](r.ctx, r.tx, `SELECT merge_commit_sha FROM pulls WHERE id = (SELECT pull_id FROM issues WHERE id = ?)`, r.pre.issueID)
+		if err != nil {
+			return true, err
+		}
+		row := r.own(evMerged)
+		row.sha = sha
+		return true, r.addAll([]issueEventRow{row, r.closed("")})
+	case prdomain.PRReadyForReview:
+		return true, r.add(r.own(evReadyForReview))
+	case prdomain.PRConvertedToDraft:
+		return true, r.add(r.own(evConvertToDraft))
+	case prdomain.HeadRefDeleted:
+		return true, r.add(r.own(evHeadRefDeleted))
+	case prdomain.ReviewDismissed:
+		state, err := one[string](r.ctx, r.tx, `SELECT state FROM reviews WHERE id = ?`, p.Review)
+		if err != nil {
+			return true, err
+		}
+		row := r.own(evReviewDismissed)
+		row.review, row.reason, row.name = p.Review, state, p.Message
+		return true, r.add(row)
+	}
+	return false, nil
+}
+
+// repoWide writes the events a label or a milestone deleted makes on each
+// issue that had it: unlabeled (captured: new-repos 75, the deleter as the
+// actor) and demilestoned (believed).
+func (r *eventRecorder) repoWide() (bool, error) {
+	switch p := r.ev.Payload.(type) {
+	case prdomain.LabelDeleted:
+		type held struct {
+			issue       int64
+			name, color string
+		}
+		rows, err := queryAll(r.ctx, r.tx, func(rows *sql.Rows) (held, error) {
+			var h held
+			return h, scanErr(rows.Scan(&h.issue, &h.name, &h.color))
+		}, `SELECT il.issue_id, l.name, l.color FROM issue_labels il JOIN labels l ON l.id = il.label_id JOIN repos r ON r.id = l.repo_id
+			WHERE r.full_name_key = ? AND l.name_key = ? ORDER BY il.issue_id`, key(p.Repo), key(p.Label))
+		if err != nil {
+			return true, err
+		}
+		for _, h := range rows {
+			if err := r.add(issueEventRow{issueID: h.issue, kind: evUnlabeled, name: h.name, color: h.color}); err != nil {
+				return true, err
+			}
+		}
+		return true, nil
+	case prdomain.MilestoneDeleted:
+		type held struct {
+			issue int64
+			title string
+		}
+		rows, err := queryAll(r.ctx, r.tx, func(rows *sql.Rows) (held, error) {
+			var h held
+			return h, scanErr(rows.Scan(&h.issue, &h.title))
+		}, `SELECT i.id, m.title FROM issues i JOIN milestones m ON m.id = i.milestone_id JOIN repos r ON r.id = m.repo_id
+			WHERE r.full_name_key = ? AND m.number = ? ORDER BY i.id`, key(p.Repo), p.Number)
+		if err != nil {
+			return true, err
+		}
+		for _, h := range rows {
+			if err := r.add(issueEventRow{issueID: h.issue, kind: evDemilestoned, name: h.title}); err != nil {
+				return true, err
+			}
+		}
+		return true, nil
+	}
+	return false, nil
+}
