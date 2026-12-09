@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/go-faster/errors"
+	"github.com/go-faster/jx"
 	ht "github.com/ogen-go/ogen/http"
 	"github.com/ogen-go/ogen/middleware"
 	"github.com/ogen-go/ogen/ogenerrors"
@@ -2266,6 +2267,113 @@ func (s *Server) handleAppsRevokeInstallationAccessTokenRequest(args [0]string, 
 	}
 }
 
+// handleIssuesAddLabelsRequest handles issues/add-labels operation.
+//
+// Adds labels to an issue.
+//
+// POST /repos/{owner}/{repo}/issues/{issue_number}/labels
+func (s *Server) handleIssuesAddLabelsRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesAddLabelsOperation,
+			ID:   "issues/add-labels",
+		}
+	)
+	params, err := decodeIssuesAddLabelsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeIssuesAddLabelsRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response IssuesAddLabelsRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesAddLabelsOperation,
+			OperationSummary: "Add labels to an issue",
+			OperationID:      "issues/add-labels",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = jx.Raw
+			Params   = IssuesAddLabelsParams
+			Response = IssuesAddLabelsRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesAddLabelsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesAddLabels(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesAddLabels(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesAddLabelsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleIssuesCreateRequest handles issues/create operation.
 //
 // Any user with pull access to a repository can create an issue. If
@@ -2519,6 +2627,215 @@ func (s *Server) handleIssuesCreateCommentRequest(args [3]string, argsEscaped bo
 	}
 }
 
+// handleIssuesCreateLabelRequest handles issues/create-label operation.
+//
+// Creates a label for the specified repository with the given name and color. The name and color
+// parameters are required. The color must be a valid [hexadecimal color code].
+//
+// POST /repos/{owner}/{repo}/labels
+//
+// [hexadecimal color code]: http://www.color-hex.com/
+func (s *Server) handleIssuesCreateLabelRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesCreateLabelOperation,
+			ID:   "issues/create-label",
+		}
+	)
+	params, err := decodeIssuesCreateLabelParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeIssuesCreateLabelRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response IssuesCreateLabelRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesCreateLabelOperation,
+			OperationSummary: "Create a label",
+			OperationID:      "issues/create-label",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = *IssuesCreateLabelReq
+			Params   = IssuesCreateLabelParams
+			Response = IssuesCreateLabelRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesCreateLabelParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesCreateLabel(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesCreateLabel(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesCreateLabelResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesCreateMilestoneRequest handles issues/create-milestone operation.
+//
+// Creates a milestone.
+//
+// POST /repos/{owner}/{repo}/milestones
+func (s *Server) handleIssuesCreateMilestoneRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesCreateMilestoneOperation,
+			ID:   "issues/create-milestone",
+		}
+	)
+	params, err := decodeIssuesCreateMilestoneParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeIssuesCreateMilestoneRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response IssuesCreateMilestoneRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesCreateMilestoneOperation,
+			OperationSummary: "Create a milestone",
+			OperationID:      "issues/create-milestone",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = *IssuesCreateMilestoneReq
+			Params   = IssuesCreateMilestoneParams
+			Response = IssuesCreateMilestoneRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesCreateMilestoneParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesCreateMilestone(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesCreateMilestone(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesCreateMilestoneResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleIssuesDeleteCommentRequest handles issues/delete-comment operation.
 //
 // You can use the REST API to delete comments on issues and pull requests. Every pull request is an
@@ -2604,6 +2921,190 @@ func (s *Server) handleIssuesDeleteCommentRequest(args [3]string, argsEscaped bo
 	}
 
 	if err := encodeIssuesDeleteCommentResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesDeleteLabelRequest handles issues/delete-label operation.
+//
+// Deletes a label using the given label name.
+//
+// DELETE /repos/{owner}/{repo}/labels/{name}
+func (s *Server) handleIssuesDeleteLabelRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesDeleteLabelOperation,
+			ID:   "issues/delete-label",
+		}
+	)
+	params, err := decodeIssuesDeleteLabelParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *IssuesDeleteLabelNoContent
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesDeleteLabelOperation,
+			OperationSummary: "Delete a label",
+			OperationID:      "issues/delete-label",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "name",
+					In:   "path",
+				}: params.Name,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesDeleteLabelParams
+			Response = *IssuesDeleteLabelNoContent
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesDeleteLabelParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				err = s.h.IssuesDeleteLabel(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		err = s.h.IssuesDeleteLabel(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesDeleteLabelResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesDeleteMilestoneRequest handles issues/delete-milestone operation.
+//
+// Deletes a milestone using the given milestone number.
+//
+// DELETE /repos/{owner}/{repo}/milestones/{milestone_number}
+func (s *Server) handleIssuesDeleteMilestoneRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesDeleteMilestoneOperation,
+			ID:   "issues/delete-milestone",
+		}
+	)
+	params, err := decodeIssuesDeleteMilestoneParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesDeleteMilestoneRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesDeleteMilestoneOperation,
+			OperationSummary: "Delete a milestone",
+			OperationID:      "issues/delete-milestone",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "milestone_number",
+					In:   "path",
+				}: params.MilestoneNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesDeleteMilestoneParams
+			Response = IssuesDeleteMilestoneRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesDeleteMilestoneParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesDeleteMilestone(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesDeleteMilestone(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesDeleteMilestoneResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -2922,6 +3423,98 @@ func (s *Server) handleIssuesGetLabelRequest(args [3]string, argsEscaped bool, w
 	}
 
 	if err := encodeIssuesGetLabelResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesGetMilestoneRequest handles issues/get-milestone operation.
+//
+// Gets a milestone using the given milestone number.
+//
+// GET /repos/{owner}/{repo}/milestones/{milestone_number}
+func (s *Server) handleIssuesGetMilestoneRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesGetMilestoneOperation,
+			ID:   "issues/get-milestone",
+		}
+	)
+	params, err := decodeIssuesGetMilestoneParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesGetMilestoneRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesGetMilestoneOperation,
+			OperationSummary: "Get a milestone",
+			OperationID:      "issues/get-milestone",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "milestone_number",
+					In:   "path",
+				}: params.MilestoneNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesGetMilestoneParams
+			Response = IssuesGetMilestoneRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesGetMilestoneParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesGetMilestone(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesGetMilestone(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesGetMilestoneResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -3760,6 +4353,106 @@ func (s *Server) handleIssuesListForRepoRequest(args [2]string, argsEscaped bool
 	}
 }
 
+// handleIssuesListLabelsForMilestoneRequest handles issues/list-labels-for-milestone operation.
+//
+// Lists labels for issues in a milestone.
+//
+// GET /repos/{owner}/{repo}/milestones/{milestone_number}/labels
+func (s *Server) handleIssuesListLabelsForMilestoneRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesListLabelsForMilestoneOperation,
+			ID:   "issues/list-labels-for-milestone",
+		}
+	)
+	params, err := decodeIssuesListLabelsForMilestoneParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *IssuesListLabelsForMilestoneOKHeaders
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesListLabelsForMilestoneOperation,
+			OperationSummary: "List labels for issues in a milestone",
+			OperationID:      "issues/list-labels-for-milestone",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "milestone_number",
+					In:   "path",
+				}: params.MilestoneNumber,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesListLabelsForMilestoneParams
+			Response = *IssuesListLabelsForMilestoneOKHeaders
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesListLabelsForMilestoneParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesListLabelsForMilestone(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesListLabelsForMilestone(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesListLabelsForMilestoneResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleIssuesListLabelsForRepoRequest handles issues/list-labels-for-repo operation.
 //
 // Lists all labels for a repository.
@@ -3848,6 +4541,214 @@ func (s *Server) handleIssuesListLabelsForRepoRequest(args [2]string, argsEscape
 	}
 
 	if err := encodeIssuesListLabelsForRepoResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesListLabelsOnIssueRequest handles issues/list-labels-on-issue operation.
+//
+// Lists all labels for an issue.
+//
+// GET /repos/{owner}/{repo}/issues/{issue_number}/labels
+func (s *Server) handleIssuesListLabelsOnIssueRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesListLabelsOnIssueOperation,
+			ID:   "issues/list-labels-on-issue",
+		}
+	)
+	params, err := decodeIssuesListLabelsOnIssueParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesListLabelsOnIssueRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesListLabelsOnIssueOperation,
+			OperationSummary: "List labels for an issue",
+			OperationID:      "issues/list-labels-on-issue",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesListLabelsOnIssueParams
+			Response = IssuesListLabelsOnIssueRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesListLabelsOnIssueParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesListLabelsOnIssue(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesListLabelsOnIssue(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesListLabelsOnIssueResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesListMilestonesRequest handles issues/list-milestones operation.
+//
+// Lists milestones for a repository.
+//
+// GET /repos/{owner}/{repo}/milestones
+func (s *Server) handleIssuesListMilestonesRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesListMilestonesOperation,
+			ID:   "issues/list-milestones",
+		}
+	)
+	params, err := decodeIssuesListMilestonesParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesListMilestonesRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesListMilestonesOperation,
+			OperationSummary: "List milestones",
+			OperationID:      "issues/list-milestones",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "state",
+					In:   "query",
+				}: params.State,
+				{
+					Name: "sort",
+					In:   "query",
+				}: params.Sort,
+				{
+					Name: "direction",
+					In:   "query",
+				}: params.Direction,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesListMilestonesParams
+			Response = IssuesListMilestonesRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesListMilestonesParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesListMilestones(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesListMilestones(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesListMilestonesResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -4065,6 +4966,302 @@ func (s *Server) handleIssuesPinCommentRequest(args [3]string, argsEscaped bool,
 	}
 
 	if err := encodeIssuesPinCommentResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesRemoveAllLabelsRequest handles issues/remove-all-labels operation.
+//
+// Removes all labels from an issue.
+//
+// DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels
+func (s *Server) handleIssuesRemoveAllLabelsRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesRemoveAllLabelsOperation,
+			ID:   "issues/remove-all-labels",
+		}
+	)
+	params, err := decodeIssuesRemoveAllLabelsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesRemoveAllLabelsRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesRemoveAllLabelsOperation,
+			OperationSummary: "Remove all labels from an issue",
+			OperationID:      "issues/remove-all-labels",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesRemoveAllLabelsParams
+			Response = IssuesRemoveAllLabelsRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesRemoveAllLabelsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesRemoveAllLabels(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesRemoveAllLabels(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesRemoveAllLabelsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesRemoveLabelRequest handles issues/remove-label operation.
+//
+// Removes the specified label from the issue, and returns the remaining labels on the issue. This
+// endpoint returns a `404 Not Found` status if the label does not exist.
+//
+// DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}
+func (s *Server) handleIssuesRemoveLabelRequest(args [4]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesRemoveLabelOperation,
+			ID:   "issues/remove-label",
+		}
+	)
+	params, err := decodeIssuesRemoveLabelParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesRemoveLabelRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesRemoveLabelOperation,
+			OperationSummary: "Remove a label from an issue",
+			OperationID:      "issues/remove-label",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+				{
+					Name: "name",
+					In:   "path",
+				}: params.Name,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesRemoveLabelParams
+			Response = IssuesRemoveLabelRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesRemoveLabelParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesRemoveLabel(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesRemoveLabel(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesRemoveLabelResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesSetLabelsRequest handles issues/set-labels operation.
+//
+// Removes any previous labels and sets the new labels for an issue.
+//
+// PUT /repos/{owner}/{repo}/issues/{issue_number}/labels
+func (s *Server) handleIssuesSetLabelsRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesSetLabelsOperation,
+			ID:   "issues/set-labels",
+		}
+	)
+	params, err := decodeIssuesSetLabelsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeIssuesSetLabelsRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response IssuesSetLabelsRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesSetLabelsOperation,
+			OperationSummary: "Set labels for an issue",
+			OperationID:      "issues/set-labels",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = jx.Raw
+			Params   = IssuesSetLabelsParams
+			Response = IssuesSetLabelsRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesSetLabelsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesSetLabels(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesSetLabels(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesSetLabelsResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -4490,6 +5687,220 @@ func (s *Server) handleIssuesUpdateCommentRequest(args [3]string, argsEscaped bo
 	}
 
 	if err := encodeIssuesUpdateCommentResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesUpdateLabelRequest handles issues/update-label operation.
+//
+// Updates a label using the given label name.
+//
+// PATCH /repos/{owner}/{repo}/labels/{name}
+func (s *Server) handleIssuesUpdateLabelRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesUpdateLabelOperation,
+			ID:   "issues/update-label",
+		}
+	)
+	params, err := decodeIssuesUpdateLabelParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeIssuesUpdateLabelRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response *Label
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesUpdateLabelOperation,
+			OperationSummary: "Update a label",
+			OperationID:      "issues/update-label",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "name",
+					In:   "path",
+				}: params.Name,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptIssuesUpdateLabelReq
+			Params   = IssuesUpdateLabelParams
+			Response = *Label
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesUpdateLabelParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesUpdateLabel(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesUpdateLabel(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesUpdateLabelResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesUpdateMilestoneRequest handles issues/update-milestone operation.
+//
+// Update a milestone.
+//
+// PATCH /repos/{owner}/{repo}/milestones/{milestone_number}
+func (s *Server) handleIssuesUpdateMilestoneRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesUpdateMilestoneOperation,
+			ID:   "issues/update-milestone",
+		}
+	)
+	params, err := decodeIssuesUpdateMilestoneParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeIssuesUpdateMilestoneRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response *Milestone
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesUpdateMilestoneOperation,
+			OperationSummary: "Update a milestone",
+			OperationID:      "issues/update-milestone",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "milestone_number",
+					In:   "path",
+				}: params.MilestoneNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptIssuesUpdateMilestoneReq
+			Params   = IssuesUpdateMilestoneParams
+			Response = *Milestone
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesUpdateMilestoneParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesUpdateMilestone(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesUpdateMilestone(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesUpdateMilestoneResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

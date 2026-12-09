@@ -129,6 +129,8 @@ func prSafe() []string {
 		// Card 094: a comment pinned or minimized changes nothing a
 		// repository reads.
 		"issue_comment_pinned", "issue_comment_unpinned", "comment_minimized", "comment_unminimized",
+		// Card 095: a milestone deleted is a row of the projection.
+		"milestone_deleted",
 	}
 }
 

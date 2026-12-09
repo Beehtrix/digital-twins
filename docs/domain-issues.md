@@ -37,7 +37,8 @@ Events are in `internal/eventlog/prdomain/events_issue.go`; a later card adds it
 | `issue_reason_changed` (reason, `duplicate_of`; card 091) | As `issue_closed` | A closed plain issue's `state_reason` (and `duplicate_of`), closed again with another reason. `closed_at` and `closed_by` stay (captured: `issues-rest` 063) |
 | `issue_type_changed` (type, `""` to clear; card 091) | Triage | A plain issue's type, by the name of one of the repository owner's enabled types (captured: `issues-rest` 259 and 263). Deleting the type clears it from its issues (`prproj`'s `issue_types_cleared` system); the domain reads a deleted type as none (`typeOf`), so clearing it again is refused |
 | `issue_labeled`, `issue_unlabeled` (label) | Triage | The labels. On a plain issue or a pull request |
-| `issue_milestoned`, `issue_demilestoned` (milestone) | Triage | The milestone |
+| `issue_milestoned`, `issue_demilestoned` (milestone) | Triage | The milestone, and the `updated_at` of the milestone it leaves and the one it enters (card 095) |
+| `label_created`, `label_changed`, `label_deleted`, `milestone_created`, `milestone_changed`, `milestone_deleted` (card 095) | Triage | A repository's labels and milestones: [below](#labels-and-milestones) |
 | `issue_assigned`, `issue_unassigned` (user) | Triage; the assignee must be assignable: a user who can read the repository and has triage on it or is an active member of its organisation (`checkAssignable`; captured: charlie, outside the organisation, refused on bravo's repository, and admin refused, `issues-rest` 015 and 040, the latter unexplained) | The assignees |
 | `issue_locked`, `issue_unlocked` (reason) | Write | `locked`, `active_lock_reason`. A locked issue takes comments only from write (captured: charlie's comment refused, bravo's accepted) |
 | `issue_deleted` (card 092) | Admin (believed, from GitHub's docs; captured: bravo, with write, and charlie got NOT_FOUND, `issues-graphql` 166 and 167) | The plain issue is gone, with its labels, assignees, comments and reactions; its number stays used (`gone_issues`) and its number and node ID are not found (captured, 168 to 170). A pull request can't be deleted |
@@ -68,7 +69,7 @@ An issue is visible exactly when its repository is: every read joins `issues` to
 
 | Cause | Bumps the issue's `updatedAt` | Status |
 | --- | --- | --- |
-| `issue_opened` | Sets it to `created_at`; labels given at creation don't move it | **Captured** (`new-repos` 068) |
+| `issue_opened` | Sets it to `created_at`; labels given at creation don't move it. A milestone given at creation moves the milestone's own | **Captured** (`new-repos` 068; the milestone's, `issues-rest` 012) |
 | `issue_edited` | Yes, at once | **Captured** (`issues-rest` 031 to 045) |
 | `issue_closed` | Yes, at once | **Captured** (`issues-rest` 054) |
 | `issue_reopened` | Yes, at once | **Captured** (`issues-rest` 065) |
@@ -76,6 +77,7 @@ An issue is visible exactly when its repository is: every read joins `issues` to
 | `issue_type_changed` | Yes, at once, set or cleared | **Captured** (`issues-rest` 259, 263) |
 | `issue_deleted` | Nothing left to bump | Believed |
 | `issue_transferred` | The issue, at its new number in the target, at once | Believed |
+| `milestone_deleted` | Every issue and pull request in it, as `issue_demilestoned` does | Believed (no capture read an issue after its milestone was deleted: GitHub's timeline shows a demilestoned event, which bumps) |
 | The facet events, comments, reactions, a label renamed or deleted | As on a pull request ([updatedAt](domain-pull-requests.md#updatedat)) | Captured on pull requests, believed on plain issues |
 
 ## REST
@@ -163,10 +165,29 @@ Card 092, in `internal/github/graphql/mutation_issue.go`. Each is the domain eve
 
 An App's installation writes none of them yet (`auth.BotUnmodelled`: it would need `issues=write`, or `pull_requests=write` for a pull request's lock, believed). The scopes are `repo` or `public_repo`, as REST's.
 
+## Labels and milestones
+
+Card 095: a repository's labels and milestones, and an issue's labels, over REST and GraphQL. A repository's labels are `label_created`, `label_changed` (a rename, a colour or a description) and `label_deleted`; its milestones `milestone_created`, `milestone_changed` (title, description, due date, state) and `milestone_deleted`; an issue's labels and milestone are the facet events above (`issue_labeled` and so on). All by triage (a reader who can see the repository is told 404 on a label or milestone write, captured, and 403 "Must have admin rights to Repository." on an issue's labels, captured).
+
+| Operation | Events | Notes |
+| --- | --- | --- |
+| `issues/create-label`, `update-label`, `delete-label` | `label_created`, `label_changed`, `label_deleted` | 201 with `Location`; a name taken in any case is 422 `already_exists` on `name`, a colour that isn't six hex digits 422 `invalid` on `color` (captured). A create with no colour, `archived`, and a description past 100 characters are not implemented (no capture). Deleting takes the label off every issue and pull request, bumping them |
+| `issues/add-labels`, `set-labels`, `remove-label`, `remove-all-labels` | `label_created` (a label the repository lacks, grey: as an issue's create does), `issue_labeled`, `issue_unlabeled` in one batch | The 200s answer the issue's labels (and carry an ETag and `Cache-Control`, as a create's 201); `{"labels": [...]}`, the list itself, and for set one name. `{"labels": "bug"}` is GitHub's schema 422 (captured). `remove-label` of a label the issue lacks is 404 "Label does not exist". Written by a reader who sees the issue: 403, anonymous 401 |
+| `issues/list-labels-on-issue` |  | An anonymous caller gets GitHub's 422 "Could not resolve to a node with the global id of 'I_...'" (captured, both versions, a public repository too); `Last-Modified` is the issue's `updated_at` (believed) |
+| `issues/create-milestone`, `update-milestone`, `delete-milestone` | `milestone_created` (and `milestone_changed` for a milestone made closed), `milestone_changed`, `milestone_deleted` | A title is unique in the repository (422 `already_exists`, captured); a `due_on` that isn't a date is 422 "Invalid request.\n\nbogus is not a valid date-time." (captured). **A create stores the day its `due_on` falls on in the creator's zone** (`2027-01-31T00:00:00Z` was stored as `2027-01-30T00:00:00Z` in both versions, an update's `2027-02-28T00:00:00Z` was kept): the twin takes it at UTC-8, which one datum can't tell from other zones (believed). The numbers are the repository's counter and only rise (captured: the second version's milestones were 3 and 4 after the first deleted 2) |
+| `issues/list-milestones`, `get-milestone`, `list-labels-for-milestone` |  | The open ones by default, `state` `closed` or `all`, `sort` `due_on` (default) or `completeness`, `direction`: ascending puts a milestone with no due date first, ties break by number, and descending reverses the whole key (captured: 267 to 269). `get` sends `Last-Modified` the milestone's `updated_at` (captured), the lists none. A milestone's labels are those of the issues and pull requests in it, by name (believed: only an empty list was captured) |
+
+- **Order.** REST's `GET /repos/{o}/{r}/labels` is by name, ignoring case (captured: GitHub's ten defaults and the repository's own interleave); GraphQL's `Repository.labels` is by creation unless `orderBy` says (and an issue's labels, in both, by creation: believed).
+- **Counts and the milestone's `updated_at`.** `open_issues` and `closed_issues` count plain issues and pull requests by state. Putting an issue in a milestone, taking it out, or opening it in one moves the `updated_at` of the milestone it leaves and the one it enters (captured: issues-rest 012, 042 and 044; GitHub bumped the one an issue left a second after the issue's own bump in one capture, declared `causeMilestoneLeftLate`). Closing an issue or merging a pull request in a milestone moves nothing (no capture shows either).
+- **Deleting.** `milestone_deleted` marks the row and the `deleted_milestones` system purges it in the same tick, taking the milestone off the issues in it (`ON DELETE SET NULL`), after the `updated_at` system has bumped them; the number stays in `gone_milestones`. `issues?milestone=N` of a deleted number is then GitHub's 422 (captured: `issues` 31).
+- **GraphQL.** `createLabel` (a taken name is UNPROCESSABLE "Name has already been taken" beside a payload of nulls, captured), `updateLabel`, `deleteLabel` (a label that is gone is NOT_FOUND "Could not resolve to a node with the global id of 'LA_...'.", captured), `addLabelsToLabelable`, `removeLabelsFromLabelable` and `clearLabelsFromLabelable` (an issue's or a pull request's; the payload's `labelable` as it reads now; no triage is FORBIDDEN "<login> does not have the correct permissions to execute `<Mutation>`", captured, even when nothing would change). `labels` with rationales or suggestions is not implemented. `Repository.label(name:)` and `milestone(number:)` answer NOT_FOUND for what isn't there (believed, as `issue(number:)`'s captured), `Repository.milestones(states, orderBy)` by position (default: every state, by number; `query` is not implemented), and a milestone has `openIssueCount`, `closedIssueCount` (as REST's counts, believed), `progressPercentage` (100 x closed / all, `0.0` for none, captured; a whole number is written with a `.0`, as GitHub writes it, `scalar.Float`), `descriptionHTML` (null for none, a `div` for plain words, believed), `repository`, `viewerCanClose` and `viewerCanReopen` (triage, and open or closed: believed).
+- **Not implemented.** An App's installation token writes none of them (`botWrites`), the label search (card 098), and the timeline's label and milestone events (cards 099, 100).
+
 ## Open questions
 
 - Does `has_issues: false` refuse opening an issue, and hide the existing ones from REST's reads? Believed yes; not captured. REST's writes answer 410 (card 091); the domain doesn't refuse, so card 092's mutations need their own answer.
 - Why did GitHub refuse bravo (write) closing admin's issues (`issues-rest` 062 and 402, 404) and assigning admin (040, 422)? Unexplained; the twin allows both (declarations_091_issues.go).
+- Does closing an issue, or merging a pull request, in a milestone move the milestone's `updated_at`? Does deleting a milestone bump the issues in it (believed yes, as a demilestoning)? What does GitHub store for a milestone's `due_on` a create is given, and in whose zone? What does `POST /labels` without a colour make, and does a label of another repository on `addLabelsToLabelable` answer NOT_FOUND?
 - What moves an open issue's `status` between Backlog and Todo: the first assignment, or any assignee at read time?
 - Does a triager closing someone else's issue, or an App's token with `issues=write`, get the same answers as a writer?
 

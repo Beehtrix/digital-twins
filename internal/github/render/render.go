@@ -22,10 +22,12 @@ func Plain(body string) bool {
 	if body == "" || strings.Contains(body, "  ") || strings.TrimSpace(body) != body {
 		return false
 	}
-	for _, r := range body {
+	runes := []rune(body)
+	for i, r := range runes {
 		switch {
 		case unicode.IsLetter(r) || unicode.IsDigit(r) || r == ' ':
 		case strings.ContainsRune(".,!?;()%", r):
+		case r == '-' && i > 0 && i < len(runes)-1 && isWord(runes[i-1]) && isWord(runes[i+1]):
 		default:
 			return false
 		}
@@ -34,6 +36,8 @@ func Plain(body string) bool {
 	digits := strings.TrimLeft(body, "0123456789")
 	return digits == body || !strings.HasPrefix(digits, ".") && !strings.HasPrefix(digits, ")")
 }
+
+func isWord(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
 
 // HTML is the body's rendering as GitHub's body_html and bodyHTML give it,
 // for a Plain body (captured: media-types 54 and 55).

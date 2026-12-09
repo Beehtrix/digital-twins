@@ -18,7 +18,6 @@ const (
 	causeSortLag      = "GitHub's sort key lags updatedAt for a few seconds"
 	causeLatestOrder  = "GitHub's latestReviews order sometimes follows no rule"
 	causeCountTie     = "GitHub's order among issues with the same comment count follows no rule"
-	causeMilestones   = "milestone deletion is not modelled"
 	causeGitData      = "the Git Data API is not implemented"
 	causeFlagged      = "charlie's account is flagged by GitHub"
 	causeLegacyNode   = "GitHub gives a commit with an old date a legacy node ID"
@@ -68,6 +67,9 @@ func Declarations() []Declared {
 		// card 094: declarations_094_comments.go, before card 050's
 		// scenario-wide cause
 		issueCommentDeclarations(),
+		// card 095: declarations_095_labels.go, before card 050's
+		// scenario-wide cause
+		labelDeclarations(),
 		// card 050: declarations_050_milestone2.go
 		milestone2Declarations(),
 		// card 051: declarations_051_milestone3.go
@@ -148,15 +150,11 @@ func pullDeclarations() []Declared {
 		// (issues 012, 013). The twin breaks ties by ID in the direction.
 		Declared{Cause: causeCountTie, Reason: "on GET /repos/{o}/{r}/issues?sort=comments, issues with the same count come back in an order that is by ID in one pair and not reversed by direction in another; the twin breaks ties by ID in the sort's direction, as its other keyset orders do",
 			Scenario: scIssues, Steps: []int{13}, Where: "body*"},
-		// The lab can't delete pr-bumps' milestone #1, which GitHub deleted
-		// in its cleanup, so milestone=1 still finds it.
 		// review-decision 127 and 135: admin's approval (03:52:48) came before
 		// bravo's (03:53:28), though every other latestReviews and every
 		// latestOpinionatedReviews read was newest first.
 		Declared{Cause: causeLatestOrder, Reason: "latestReviews twice put an older review first (review-decision 127 and 135), where its other reads and every latestOpinionatedReviews read were newest first by submission; the twin orders newest first (prproj.LatestReviews)",
 			Scenario: scReviewDecision, Steps: []int{127, 135}, Where: "body.data.repository.pullRequest.latestReviews.nodes*"},
-		Declared{Cause: causeMilestones, Reason: "the twin has no milestone_deleted event, so a milestone GitHub deleted (pr-bumps' cleanup) still exists in the lab world and milestone=1 is a 200, not GitHub's 422 (card 095)",
-			Scenario: scIssues, Steps: []int{31}, Where: "status|body|header cache-control|header etag|header vary"},
 	)
 }
 

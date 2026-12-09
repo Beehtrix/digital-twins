@@ -30,6 +30,10 @@ skip_mod_tidy: true
 # (docs/graphql-codegen.md "Implementing a field"). Keep this list short: every
 # change regenerates the exec package.
 models:
+  # GitHub writes a Float that is a whole number with a ".0" (card 095).
+  Float:
+    model:
+      - github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/scalar.Float
   Organization:
     fields:
       avatarUrl: { resolver: true }
@@ -154,13 +158,24 @@ models:
       issueOrPullRequest: { resolver: true }
       # Card 093: the lists.
       issues: { resolver: true }
+      # Card 095: a label and a milestone by name and number, and the milestones.
+      label: { resolver: true }
+      milestone: { resolver: true }
+      milestones: { resolver: true }
   # Card 093: the issues a label, a milestone and an issue type are on.
   Label:
     fields:
       issues: { resolver: true }
+      # Card 095: the repository it is in.
+      repository: { resolver: true }
   Milestone:
     fields:
       issues: { resolver: true }
+      # Card 095: the repository it is in, and what the viewer may do to it.
+      repository: { resolver: true }
+      descriptionHTML: { resolver: true }
+      viewerCanClose: { resolver: true }
+      viewerCanReopen: { resolver: true }
   IssueType:
     fields:
       issues: { resolver: true }

@@ -22,9 +22,10 @@ func (x *exchange) labelObj(l prproj.Label) *obj {
 }
 
 // IssuesListLabelsForRepo is GET /repos/{owner}/{repo}/labels: the
-// repository's labels in creation order, which puts GitHub's ten defaults
-// first in their names' order (captured; the order of labels made later is
-// believed).
+// repository's labels by name, ignoring case (captured: issues-rest 160 and
+// 161, where the default labels and the capture's own interleave, as
+// accessibility, bug, cap-a-a, cap-b-a, cap-new-a, ...; new-repos' lists of
+// only the defaults agree). No Last-Modified.
 func (s *service) IssuesListLabelsForRepo(ctx context.Context, params oas.IssuesListLabelsForRepoParams) (oas.IssuesListLabelsForRepoRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
 	r, err := s.repo(ctx, x, v, params.Owner, params.Repo)
@@ -35,7 +36,7 @@ func (s *service) IssuesListLabelsForRepo(ctx context.Context, params oas.Issues
 	if err != nil {
 		return nil, err
 	}
-	page, err := s.pulls.RepoLabels(ctx, v, r.FullName(), prproj.LabelsByCreated, false, pg.args())
+	page, err := s.pulls.RepoLabels(ctx, v, r.FullName(), prproj.LabelsByName, false, pg.args())
 	if err != nil {
 		return nil, fmt.Errorf("labels: %w", err)
 	}
@@ -52,7 +53,8 @@ func (s *service) IssuesListLabelsForRepo(ctx context.Context, params oas.Issues
 }
 
 // IssuesGetLabel is GET /repos/{owner}/{repo}/labels/{name}, by name ignoring
-// case. A deleted label is a 404 (captured).
+// case, with Last-Modified the label's updated_at (captured: issues-rest 156
+// and 157). A deleted label is a 404 (captured).
 func (s *service) IssuesGetLabel(ctx context.Context, params oas.IssuesGetLabelParams) (oas.IssuesGetLabelRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
 	r, err := s.repo(ctx, x, v, params.Owner, params.Repo)
@@ -66,6 +68,7 @@ func (s *service) IssuesGetLabel(ctx context.Context, params oas.IssuesGetLabelP
 	if err != nil {
 		return nil, fmt.Errorf("label: %w", err)
 	}
+	x.lastModified = l.UpdatedAt
 	var out oas.Label
 	if err := decodeInto(x.labelObj(l), &out); err != nil {
 		return nil, err

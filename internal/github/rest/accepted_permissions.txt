@@ -223,3 +223,21 @@ issues/update-comment                          | issues=write; pull_requests=wri
 issues/delete-comment                          | issues=write; pull_requests=write
 issues/pin-comment                             | issues=write
 issues/unpin-comment                           | issues=write
+# Labels and milestones (card 095), believed: GitHub's "Permissions required
+# for GitHub Apps" lists the label and milestone writes under issues and
+# pull requests (they work on a pull request's too), and the reads under
+# issues and pull requests as the other issue reads.
+issues/create-label                            | issues=write; pull_requests=write
+issues/update-label                            | issues=write; pull_requests=write
+issues/delete-label                            | issues=write; pull_requests=write
+issues/list-labels-on-issue                    | issues=read; pull_requests=read
+issues/add-labels                              | issues=write; pull_requests=write
+issues/set-labels                              | issues=write; pull_requests=write
+issues/remove-label                            | issues=write; pull_requests=write
+issues/remove-all-labels                       | issues=write; pull_requests=write
+issues/list-labels-for-milestone               | issues=read; pull_requests=read
+issues/list-milestones                         | issues=read; pull_requests=read
+issues/get-milestone                           | issues=read; pull_requests=read
+issues/create-milestone                        | issues=write; pull_requests=write
+issues/update-milestone                        | issues=write; pull_requests=write
+issues/delete-milestone                        | issues=write; pull_requests=write

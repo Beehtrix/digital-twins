@@ -5,6 +5,7 @@ package oas
 import (
 	"context"
 
+	"github.com/go-faster/jx"
 	ht "github.com/ogen-go/ogen/http"
 )
 
@@ -335,6 +336,15 @@ func (UnimplementedHandler) AppsRevokeInstallationAccessToken(ctx context.Contex
 	return ht.ErrNotImplemented
 }
 
+// IssuesAddLabels implements issues/add-labels operation.
+//
+// Adds labels to an issue.
+//
+// POST /repos/{owner}/{repo}/issues/{issue_number}/labels
+func (UnimplementedHandler) IssuesAddLabels(ctx context.Context, req jx.Raw, params IssuesAddLabelsParams) (r IssuesAddLabelsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // IssuesCreate implements issues/create operation.
 //
 // Any user with pull access to a repository can create an issue. If
@@ -396,6 +406,27 @@ func (UnimplementedHandler) IssuesCreateComment(ctx context.Context, req *Issues
 	return r, ht.ErrNotImplemented
 }
 
+// IssuesCreateLabel implements issues/create-label operation.
+//
+// Creates a label for the specified repository with the given name and color. The name and color
+// parameters are required. The color must be a valid [hexadecimal color code].
+//
+// POST /repos/{owner}/{repo}/labels
+//
+// [hexadecimal color code]: http://www.color-hex.com/
+func (UnimplementedHandler) IssuesCreateLabel(ctx context.Context, req *IssuesCreateLabelReq, params IssuesCreateLabelParams) (r IssuesCreateLabelRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesCreateMilestone implements issues/create-milestone operation.
+//
+// Creates a milestone.
+//
+// POST /repos/{owner}/{repo}/milestones
+func (UnimplementedHandler) IssuesCreateMilestone(ctx context.Context, req *IssuesCreateMilestoneReq, params IssuesCreateMilestoneParams) (r IssuesCreateMilestoneRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // IssuesDeleteComment implements issues/delete-comment operation.
 //
 // You can use the REST API to delete comments on issues and pull requests. Every pull request is an
@@ -404,6 +435,24 @@ func (UnimplementedHandler) IssuesCreateComment(ctx context.Context, req *Issues
 // DELETE /repos/{owner}/{repo}/issues/comments/{comment_id}
 func (UnimplementedHandler) IssuesDeleteComment(ctx context.Context, params IssuesDeleteCommentParams) error {
 	return ht.ErrNotImplemented
+}
+
+// IssuesDeleteLabel implements issues/delete-label operation.
+//
+// Deletes a label using the given label name.
+//
+// DELETE /repos/{owner}/{repo}/labels/{name}
+func (UnimplementedHandler) IssuesDeleteLabel(ctx context.Context, params IssuesDeleteLabelParams) error {
+	return ht.ErrNotImplemented
+}
+
+// IssuesDeleteMilestone implements issues/delete-milestone operation.
+//
+// Deletes a milestone using the given milestone number.
+//
+// DELETE /repos/{owner}/{repo}/milestones/{milestone_number}
+func (UnimplementedHandler) IssuesDeleteMilestone(ctx context.Context, params IssuesDeleteMilestoneParams) (r IssuesDeleteMilestoneRes, _ error) {
+	return r, ht.ErrNotImplemented
 }
 
 // IssuesGet implements issues/get operation.
@@ -472,6 +521,15 @@ func (UnimplementedHandler) IssuesGetComment(ctx context.Context, params IssuesG
 //
 // GET /repos/{owner}/{repo}/labels/{name}
 func (UnimplementedHandler) IssuesGetLabel(ctx context.Context, params IssuesGetLabelParams) (r IssuesGetLabelRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesGetMilestone implements issues/get-milestone operation.
+//
+// Gets a milestone using the given milestone number.
+//
+// GET /repos/{owner}/{repo}/milestones/{milestone_number}
+func (UnimplementedHandler) IssuesGetMilestone(ctx context.Context, params IssuesGetMilestoneParams) (r IssuesGetMilestoneRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -647,12 +705,39 @@ func (UnimplementedHandler) IssuesListForRepo(ctx context.Context, params Issues
 	return r, ht.ErrNotImplemented
 }
 
+// IssuesListLabelsForMilestone implements issues/list-labels-for-milestone operation.
+//
+// Lists labels for issues in a milestone.
+//
+// GET /repos/{owner}/{repo}/milestones/{milestone_number}/labels
+func (UnimplementedHandler) IssuesListLabelsForMilestone(ctx context.Context, params IssuesListLabelsForMilestoneParams) (r *IssuesListLabelsForMilestoneOKHeaders, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // IssuesListLabelsForRepo implements issues/list-labels-for-repo operation.
 //
 // Lists all labels for a repository.
 //
 // GET /repos/{owner}/{repo}/labels
 func (UnimplementedHandler) IssuesListLabelsForRepo(ctx context.Context, params IssuesListLabelsForRepoParams) (r IssuesListLabelsForRepoRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesListLabelsOnIssue implements issues/list-labels-on-issue operation.
+//
+// Lists all labels for an issue.
+//
+// GET /repos/{owner}/{repo}/issues/{issue_number}/labels
+func (UnimplementedHandler) IssuesListLabelsOnIssue(ctx context.Context, params IssuesListLabelsOnIssueParams) (r IssuesListLabelsOnIssueRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesListMilestones implements issues/list-milestones operation.
+//
+// Lists milestones for a repository.
+//
+// GET /repos/{owner}/{repo}/milestones
+func (UnimplementedHandler) IssuesListMilestones(ctx context.Context, params IssuesListMilestonesParams) (r IssuesListMilestonesRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -689,6 +774,34 @@ func (UnimplementedHandler) IssuesLock(ctx context.Context, req OptNilIssuesLock
 //
 // [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
 func (UnimplementedHandler) IssuesPinComment(ctx context.Context, params IssuesPinCommentParams) (r IssuesPinCommentRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesRemoveAllLabels implements issues/remove-all-labels operation.
+//
+// Removes all labels from an issue.
+//
+// DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels
+func (UnimplementedHandler) IssuesRemoveAllLabels(ctx context.Context, params IssuesRemoveAllLabelsParams) (r IssuesRemoveAllLabelsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesRemoveLabel implements issues/remove-label operation.
+//
+// Removes the specified label from the issue, and returns the remaining labels on the issue. This
+// endpoint returns a `404 Not Found` status if the label does not exist.
+//
+// DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}
+func (UnimplementedHandler) IssuesRemoveLabel(ctx context.Context, params IssuesRemoveLabelParams) (r IssuesRemoveLabelRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesSetLabels implements issues/set-labels operation.
+//
+// Removes any previous labels and sets the new labels for an issue.
+//
+// PUT /repos/{owner}/{repo}/issues/{issue_number}/labels
+func (UnimplementedHandler) IssuesSetLabels(ctx context.Context, req jx.Raw, params IssuesSetLabelsParams) (r IssuesSetLabelsRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -752,6 +865,24 @@ func (UnimplementedHandler) IssuesUpdate(ctx context.Context, req OptIssuesUpdat
 //
 // [Media types]: https://docs.github.com/rest/using-the-rest-api/getting-started-with-the-rest-api#media-types
 func (UnimplementedHandler) IssuesUpdateComment(ctx context.Context, req *IssuesUpdateCommentReq, params IssuesUpdateCommentParams) (r IssuesUpdateCommentRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesUpdateLabel implements issues/update-label operation.
+//
+// Updates a label using the given label name.
+//
+// PATCH /repos/{owner}/{repo}/labels/{name}
+func (UnimplementedHandler) IssuesUpdateLabel(ctx context.Context, req OptIssuesUpdateLabelReq, params IssuesUpdateLabelParams) (r *Label, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesUpdateMilestone implements issues/update-milestone operation.
+//
+// Update a milestone.
+//
+// PATCH /repos/{owner}/{repo}/milestones/{milestone_number}
+func (UnimplementedHandler) IssuesUpdateMilestone(ctx context.Context, req OptIssuesUpdateMilestoneReq, params IssuesUpdateMilestoneParams) (r *Milestone, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

@@ -4,6 +4,8 @@ package oas
 
 import (
 	"context"
+
+	"github.com/go-faster/jx"
 )
 
 // Handler handles operations described by OpenAPI v3 specification.
@@ -257,6 +259,12 @@ type Handler interface {
 	//
 	// DELETE /installation/token
 	AppsRevokeInstallationAccessToken(ctx context.Context) error
+	// IssuesAddLabels implements issues/add-labels operation.
+	//
+	// Adds labels to an issue.
+	//
+	// POST /repos/{owner}/{repo}/issues/{issue_number}/labels
+	IssuesAddLabels(ctx context.Context, req jx.Raw, params IssuesAddLabelsParams) (IssuesAddLabelsRes, error)
 	// IssuesCreate implements issues/create operation.
 	//
 	// Any user with pull access to a repository can create an issue. If
@@ -312,6 +320,21 @@ type Handler interface {
 	//
 	// POST /repos/{owner}/{repo}/issues/{issue_number}/comments
 	IssuesCreateComment(ctx context.Context, req *IssuesCreateCommentReq, params IssuesCreateCommentParams) (IssuesCreateCommentRes, error)
+	// IssuesCreateLabel implements issues/create-label operation.
+	//
+	// Creates a label for the specified repository with the given name and color. The name and color
+	// parameters are required. The color must be a valid [hexadecimal color code].
+	//
+	// [hexadecimal color code]: http://www.color-hex.com/
+	//
+	// POST /repos/{owner}/{repo}/labels
+	IssuesCreateLabel(ctx context.Context, req *IssuesCreateLabelReq, params IssuesCreateLabelParams) (IssuesCreateLabelRes, error)
+	// IssuesCreateMilestone implements issues/create-milestone operation.
+	//
+	// Creates a milestone.
+	//
+	// POST /repos/{owner}/{repo}/milestones
+	IssuesCreateMilestone(ctx context.Context, req *IssuesCreateMilestoneReq, params IssuesCreateMilestoneParams) (IssuesCreateMilestoneRes, error)
 	// IssuesDeleteComment implements issues/delete-comment operation.
 	//
 	// You can use the REST API to delete comments on issues and pull requests. Every pull request is an
@@ -319,6 +342,18 @@ type Handler interface {
 	//
 	// DELETE /repos/{owner}/{repo}/issues/comments/{comment_id}
 	IssuesDeleteComment(ctx context.Context, params IssuesDeleteCommentParams) error
+	// IssuesDeleteLabel implements issues/delete-label operation.
+	//
+	// Deletes a label using the given label name.
+	//
+	// DELETE /repos/{owner}/{repo}/labels/{name}
+	IssuesDeleteLabel(ctx context.Context, params IssuesDeleteLabelParams) error
+	// IssuesDeleteMilestone implements issues/delete-milestone operation.
+	//
+	// Deletes a milestone using the given milestone number.
+	//
+	// DELETE /repos/{owner}/{repo}/milestones/{milestone_number}
+	IssuesDeleteMilestone(ctx context.Context, params IssuesDeleteMilestoneParams) (IssuesDeleteMilestoneRes, error)
 	// IssuesGet implements issues/get operation.
 	//
 	// The API returns a [301 Moved Permanently status] if the issue was [transferred] to another
@@ -378,6 +413,12 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/labels/{name}
 	IssuesGetLabel(ctx context.Context, params IssuesGetLabelParams) (IssuesGetLabelRes, error)
+	// IssuesGetMilestone implements issues/get-milestone operation.
+	//
+	// Gets a milestone using the given milestone number.
+	//
+	// GET /repos/{owner}/{repo}/milestones/{milestone_number}
+	IssuesGetMilestone(ctx context.Context, params IssuesGetMilestoneParams) (IssuesGetMilestoneRes, error)
 	// IssuesList implements issues/list operation.
 	//
 	// List issues assigned to the authenticated user across all visible repositories including owned
@@ -528,12 +569,30 @@ type Handler interface {
 	//
 	// GET /repos/{owner}/{repo}/issues
 	IssuesListForRepo(ctx context.Context, params IssuesListForRepoParams) (IssuesListForRepoRes, error)
+	// IssuesListLabelsForMilestone implements issues/list-labels-for-milestone operation.
+	//
+	// Lists labels for issues in a milestone.
+	//
+	// GET /repos/{owner}/{repo}/milestones/{milestone_number}/labels
+	IssuesListLabelsForMilestone(ctx context.Context, params IssuesListLabelsForMilestoneParams) (*IssuesListLabelsForMilestoneOKHeaders, error)
 	// IssuesListLabelsForRepo implements issues/list-labels-for-repo operation.
 	//
 	// Lists all labels for a repository.
 	//
 	// GET /repos/{owner}/{repo}/labels
 	IssuesListLabelsForRepo(ctx context.Context, params IssuesListLabelsForRepoParams) (IssuesListLabelsForRepoRes, error)
+	// IssuesListLabelsOnIssue implements issues/list-labels-on-issue operation.
+	//
+	// Lists all labels for an issue.
+	//
+	// GET /repos/{owner}/{repo}/issues/{issue_number}/labels
+	IssuesListLabelsOnIssue(ctx context.Context, params IssuesListLabelsOnIssueParams) (IssuesListLabelsOnIssueRes, error)
+	// IssuesListMilestones implements issues/list-milestones operation.
+	//
+	// Lists milestones for a repository.
+	//
+	// GET /repos/{owner}/{repo}/milestones
+	IssuesListMilestones(ctx context.Context, params IssuesListMilestonesParams) (IssuesListMilestonesRes, error)
 	// IssuesLock implements issues/lock operation.
 	//
 	// Users with push access can lock an issue or pull request's conversation.
@@ -564,6 +623,25 @@ type Handler interface {
 	//
 	// PUT /repos/{owner}/{repo}/issues/comments/{comment_id}/pin
 	IssuesPinComment(ctx context.Context, params IssuesPinCommentParams) (IssuesPinCommentRes, error)
+	// IssuesRemoveAllLabels implements issues/remove-all-labels operation.
+	//
+	// Removes all labels from an issue.
+	//
+	// DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels
+	IssuesRemoveAllLabels(ctx context.Context, params IssuesRemoveAllLabelsParams) (IssuesRemoveAllLabelsRes, error)
+	// IssuesRemoveLabel implements issues/remove-label operation.
+	//
+	// Removes the specified label from the issue, and returns the remaining labels on the issue. This
+	// endpoint returns a `404 Not Found` status if the label does not exist.
+	//
+	// DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}
+	IssuesRemoveLabel(ctx context.Context, params IssuesRemoveLabelParams) (IssuesRemoveLabelRes, error)
+	// IssuesSetLabels implements issues/set-labels operation.
+	//
+	// Removes any previous labels and sets the new labels for an issue.
+	//
+	// PUT /repos/{owner}/{repo}/issues/{issue_number}/labels
+	IssuesSetLabels(ctx context.Context, req jx.Raw, params IssuesSetLabelsParams) (IssuesSetLabelsRes, error)
 	// IssuesUnlock implements issues/unlock operation.
 	//
 	// Users with push access can unlock an issue's conversation.
@@ -615,6 +693,18 @@ type Handler interface {
 	//
 	// PATCH /repos/{owner}/{repo}/issues/comments/{comment_id}
 	IssuesUpdateComment(ctx context.Context, req *IssuesUpdateCommentReq, params IssuesUpdateCommentParams) (IssuesUpdateCommentRes, error)
+	// IssuesUpdateLabel implements issues/update-label operation.
+	//
+	// Updates a label using the given label name.
+	//
+	// PATCH /repos/{owner}/{repo}/labels/{name}
+	IssuesUpdateLabel(ctx context.Context, req OptIssuesUpdateLabelReq, params IssuesUpdateLabelParams) (*Label, error)
+	// IssuesUpdateMilestone implements issues/update-milestone operation.
+	//
+	// Update a milestone.
+	//
+	// PATCH /repos/{owner}/{repo}/milestones/{milestone_number}
+	IssuesUpdateMilestone(ctx context.Context, req OptIssuesUpdateMilestoneReq, params IssuesUpdateMilestoneParams) (*Milestone, error)
 	// MetaGet implements meta/get operation.
 	//
 	// Returns meta information about GitHub, including a list of GitHub's IP addresses. For more

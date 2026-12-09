@@ -53,6 +53,7 @@ func tellStory(step time.Duration) *story.World {
 	ops.Branch("secret").From("main").Push(story.Commit("A secret").File("s.txt", "s\n"))
 	ops.OpenPR("bob", "A secret").Head("secret")
 	movedIssues(api)
+	deletedMilestone(api)
 
 	// A repository with a pull request, reviewed and labelled, deleted.
 	acme.Repo("scratch").AutoInit().Collaborator("bob", orgdomain.Write)
@@ -107,6 +108,17 @@ func movedIssues(api *story.RepoRef) {
 	moving := api.OpenIssue("alice", "Moving").WithLabels("question").InMilestone(1)
 	moving.Number()
 	moving.By("alice").TransferTo("acme/ops").Comment("Moved here.")
+}
+
+// deletedMilestone is card 095's: an issue opened in a milestone that is then
+// deleted, which takes the issue out of it and frees no number (the milestone
+// made after it is the next one).
+func deletedMilestone(api *story.RepoRef) {
+	v2 := api.Milestone("v2")
+	planned := api.OpenIssue("alice", "Planned").InMilestone(v2.Number())
+	planned.Number()
+	v2.Delete()
+	api.Milestone("v3")
 }
 
 // firstPull is PR 1: bob's feature, reviewed, replied to, resolved, outdated by

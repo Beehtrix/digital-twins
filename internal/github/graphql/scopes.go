@@ -140,6 +140,13 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		"Mutation.updateIssueIssueType":   repoScopes,
 		"Mutation.deleteIssue":            repoScopes,
 		"Mutation.transferIssue":          repoScopes,
+		// Card 095: the label mutations, as the issue ones (believed).
+		"Mutation.createLabel":               repoScopes,
+		"Mutation.updateLabel":               repoScopes,
+		"Mutation.deleteLabel":               repoScopes,
+		"Mutation.addLabelsToLabelable":      repoScopes,
+		"Mutation.removeLabelsFromLabelable": repoScopes,
+		"Mutation.clearLabelsFromLabelable":  repoScopes,
 	}
 }
 

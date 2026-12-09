@@ -181,6 +181,28 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	"Mutation.unpinIssueComment":  {prdomain.TypeIssueCommentUnpinned},
 	"Mutation.minimizeComment":    {prdomain.TypeCommentMinimized},
 	"Mutation.unminimizeComment":  {prdomain.TypeCommentUnminimized},
+
+	// Card 095: a repository's labels and milestones, and an issue's labels,
+	// over REST. add-labels and set-labels also make the labels the
+	// repository lacks (as an issue's create does).
+	"issues/create-label":      {prdomain.TypeLabelCreated},
+	"issues/update-label":      {prdomain.TypeLabelChanged},
+	"issues/delete-label":      {prdomain.TypeLabelDeleted},
+	"issues/add-labels":        {prdomain.TypeLabelCreated, prdomain.TypeIssueLabeled},
+	"issues/set-labels":        {prdomain.TypeLabelCreated, prdomain.TypeIssueLabeled, prdomain.TypeIssueUnlabeled},
+	"issues/remove-label":      {prdomain.TypeIssueUnlabeled},
+	"issues/remove-all-labels": {prdomain.TypeIssueUnlabeled},
+	"issues/create-milestone":  {prdomain.TypeMilestoneCreated, prdomain.TypeMilestoneChanged},
+	"issues/update-milestone":  {prdomain.TypeMilestoneChanged},
+	"issues/delete-milestone":  {prdomain.TypeMilestoneDeleted},
+	// The mutations: addLabelsToLabelable and the others make the issue
+	// facets' events.
+	"Mutation.createLabel":               {prdomain.TypeLabelCreated},
+	"Mutation.updateLabel":               {prdomain.TypeLabelChanged},
+	"Mutation.deleteLabel":               {prdomain.TypeLabelDeleted},
+	"Mutation.addLabelsToLabelable":      {prdomain.TypeIssueLabeled},
+	"Mutation.removeLabelsFromLabelable": {prdomain.TypeIssueUnlabeled},
+	"Mutation.clearLabelsFromLabelable":  {prdomain.TypeIssueUnlabeled},
 }
 
 // sent is effects narrowed to the write operations a recording sends: a REST

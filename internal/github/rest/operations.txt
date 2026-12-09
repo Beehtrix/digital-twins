@@ -236,3 +236,20 @@ issues/update-comment
 issues/delete-comment
 issues/pin-comment
 issues/unpin-comment
+# Labels and milestones (card 095): a repository's labels and milestones made,
+# changed and deleted, an issue's labels added, set, removed and cleared, and
+# the lists that hang off them
+issues/create-label
+issues/update-label
+issues/delete-label
+issues/list-labels-on-issue
+issues/add-labels
+issues/set-labels
+issues/remove-label
+issues/remove-all-labels
+issues/list-labels-for-milestone
+issues/list-milestones
+issues/get-milestone
+issues/create-milestone
+issues/update-milestone
+issues/delete-milestone

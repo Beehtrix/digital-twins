@@ -32,8 +32,11 @@ type repoState struct {
 	prs        map[int]*pull
 	labels     map[string]*label // by lowercase name
 	milestones map[int]*milestone
-	rules      map[string]ReviewRule // by branch
-	store      *gitmodel.Store       // built on first use
+	// nextMilestone is the last milestone number given: it only rises, so a
+	// deleted milestone's number isn't used again.
+	nextMilestone int
+	rules         map[string]ReviewRule // by branch
+	store         *gitmodel.Store       // built on first use
 }
 
 type label struct{ name string }
@@ -255,7 +258,7 @@ type payload interface {
 // Payloads implements eventlog.Domain.
 func (*Domain) Payloads() []eventlog.Payload {
 	return []eventlog.Payload{
-		LabelCreated{}, LabelChanged{}, LabelDeleted{}, MilestoneCreated{}, MilestoneChanged{}, ReviewRuleSet{}, CommitsPushed{},
+		LabelCreated{}, LabelChanged{}, LabelDeleted{}, MilestoneCreated{}, MilestoneChanged{}, MilestoneDeleted{}, ReviewRuleSet{}, CommitsPushed{},
 		IssueOpened{}, IssueEdited{}, IssueClosed{}, IssueReopened{}, IssueReasonChanged{}, IssueTypeChanged{},
 		IssueLabeled{}, IssueUnlabeled{}, IssueMilestoned{}, IssueDemilestoned{}, IssueAssigned{}, IssueUnassigned{},
 		IssueLocked{}, IssueUnlocked{}, IssueDeleted{}, IssueTransferred{},

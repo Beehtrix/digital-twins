@@ -1064,3 +1064,41 @@ PinIssueCommentPayload.issueComment
 Mutation.unpinIssueComment
 UnpinIssueCommentPayload.clientMutationId
 UnpinIssueCommentPayload.issueComment
+# Labels and milestones (card 095): a repository's labels made, changed and
+# deleted, an issue's or pull request's labels added, removed and cleared, a
+# repository's label, milestone and milestones, and the rest of a milestone's
+# fields.
+Mutation.createLabel
+CreateLabelPayload.clientMutationId
+CreateLabelPayload.label
+Mutation.updateLabel
+UpdateLabelPayload.clientMutationId
+UpdateLabelPayload.label
+Mutation.deleteLabel
+DeleteLabelPayload.clientMutationId
+Mutation.addLabelsToLabelable
+AddLabelsToLabelablePayload.clientMutationId
+AddLabelsToLabelablePayload.labelable
+Mutation.removeLabelsFromLabelable
+RemoveLabelsFromLabelablePayload.clientMutationId
+RemoveLabelsFromLabelablePayload.labelable
+Mutation.clearLabelsFromLabelable
+ClearLabelsFromLabelablePayload.clientMutationId
+ClearLabelsFromLabelablePayload.labelable
+Repository.label
+Repository.milestone
+Repository.milestones
+MilestoneConnection.edges
+MilestoneConnection.nodes
+MilestoneConnection.pageInfo
+MilestoneConnection.totalCount
+MilestoneEdge.cursor
+MilestoneEdge.node
+Label.repository
+Milestone.closedIssueCount
+Milestone.openIssueCount
+Milestone.progressPercentage
+Milestone.descriptionHTML
+Milestone.repository
+Milestone.viewerCanClose
+Milestone.viewerCanReopen

@@ -21,6 +21,6 @@ func reviewExtrasDeclarations() []Declared {
 		{Cause: causeReviewCount, Reason: count, Scenario: scReviewExtras, Steps: []int{8, 39}, Where: "body.review_comments", Kind: DivValue},
 		{Cause: causeAsync, Reason: late, Scenario: scReviewExtras, Steps: []int{50}, Where: "body.data.repository.pullRequest.updatedAt", Kind: DivOrder},
 		{Cause: causeLatestOrder, Reason: order, Scenario: scReviewExtras, Steps: []int{99, 105, 112, 118}, Where: "body.data.repository.pullRequest.latestReviews.nodes*"},
-		{Cause: causeNodeMessage, Reason: message, Scenario: scReviewExtras, Steps: []int{21}, Where: "body.errors[0].message", Kind: DivValue},
+		{Cause: causeNodeMessage, Reason: message, Scenario: scReviewExtras, Steps: []int{21}, Where: whereFirstMessage, Kind: DivValue},
 	}
 }

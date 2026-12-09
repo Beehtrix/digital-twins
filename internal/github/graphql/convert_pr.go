@@ -10,6 +10,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/scalar"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/orgproj"
 	"github.com/jay-aye-see-kay/digital-twins/internal/projection/prproj"
 )
@@ -180,7 +181,20 @@ func milestoneModel(ms prproj.Milestone) *model.Milestone {
 		DueOn: optionalTimestamp(ms.DueOn), ClosedAt: optionalTimestamp(ms.ClosedAt),
 		CreatedAt: timestamp(ms.CreatedAt), UpdatedAt: timestamp(ms.UpdatedAt), Creator: actorModel(ms.Creator),
 		URL: webURL + strings.TrimPrefix(path, "/"), ResourcePath: path,
+		OpenIssueCount: ms.OpenIssues, ClosedIssueCount: ms.ClosedIssues, ProgressPercentage: scalar.Float(progress(ms)),
 	}
+}
+
+// progress is the share of a milestone's issues that are closed, as a
+// percentage, 0 for one with none (captured: 0.0, issues-graphql 153; the
+// formula is believed). It counts what REST's open_issues and closed_issues
+// do, pull requests included (believed).
+func progress(ms prproj.Milestone) float64 {
+	total := ms.OpenIssues + ms.ClosedIssues
+	if total == 0 {
+		return 0
+	}
+	return 100 * float64(ms.ClosedIssues) / float64(total)
 }
 
 func labelModel(l prproj.Label) *model.Label {

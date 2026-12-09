@@ -268,3 +268,23 @@ issues/update-comment                          |                                
 issues/delete-comment                          |                                          | repo
 issues/pin-comment                             |                                          | -
 issues/unpin-comment                           |                                          | -
+# Labels and milestones (card 095), captured (issues-rest, both versions;
+# pr-bumps; new-repos): every write sends no scope on every answer, but a
+# 404 for a missing issue (add-labels, which sends repo). The reads send repo
+# on a 200 and, where one was captured, on a 404; a list's 404 wasn't.
+# remove-label's 404 was for a label (no scope); a missing issue's isn't
+# captured.
+issues/create-label                            |                                          | =
+issues/update-label                            |                                          | -
+issues/delete-label                            |                                          | =
+issues/list-labels-on-issue                    | repo                                     | -
+issues/add-labels                              |                                          | repo
+issues/set-labels                              |                                          | -
+issues/remove-label                            |                                          | =
+issues/remove-all-labels                       |                                          | -
+issues/list-labels-for-milestone               | repo                                     | -
+issues/list-milestones                         | repo                                     | -
+issues/get-milestone                           | repo                                     | =
+issues/create-milestone                        |                                          | =
+issues/update-milestone                        |                                          | -
+issues/delete-milestone                        |                                          | =

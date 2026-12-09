@@ -28,7 +28,9 @@ func TestRepositoryLabels(t *testing.T) {
 			defaults++
 		}
 	}
-	want := []string{"accessibility", "bug", "documentation", "duplicate", "enhancement", "good first issue", "help wanted", "invalid", "question", "wontfix", "feature", "docs", "wip", "release"}
+	// By name, ignoring case (captured: issues-rest 160 and 161), the defaults
+	// and the repository's own interleaved.
+	want := []string{"accessibility", "bug", "docs", "documentation", "duplicate", "enhancement", "feature", "good first issue", "help wanted", "invalid", "question", "release", "wip", "wontfix"}
 	if !slices.Equal(names, want) || defaults != 10 {
 		t.Errorf("labels %q (%d default), want %q (10 default)", names, defaults, want)
 	}

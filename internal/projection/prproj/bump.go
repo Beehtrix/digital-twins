@@ -153,6 +153,7 @@ func repoBumpRules() map[eventlog.Type]rule {
 			},
 		},
 		prdomain.TypeMilestoneCreated: none(projection.Believed, "creation sets it"),
+		prdomain.TypeMilestoneDeleted: milestoneDeletedRule(),
 		prdomain.TypeMilestoneChanged: {
 			Bumps: "the milestone, not its pull requests", Status: projection.Believed,
 			Source: "domain-pull-requests.md updatedAt: children (a milestone's own is its last change)",
@@ -170,6 +171,40 @@ func repoBumpRules() map[eventlog.Type]rule {
 	}
 }
 
+// milestoneDeletedRule is card 095's. Believed: GitHub gives each issue in a
+// deleted milestone a demilestoned event (its timeline shows one), which
+// bumps it as issue_demilestoned does; no capture read an issue after its
+// milestone was deleted (issues-rest's milestones had none left in them by
+// then).
+func milestoneDeletedRule() rule {
+	return rule{
+		Bumps: "the issues and pull requests in it", Status: projection.Believed,
+		Source: "domain-issues.md updatedAt: milestone_deleted",
+		rows: func(ctx context.Context, tx *sql.Tx, p eventlog.Payload) ([]bump, error) {
+			d, ok := p.(prdomain.MilestoneDeleted)
+			if !ok {
+				return nil, fmt.Errorf("%w: %T", ErrPayload, p)
+			}
+			// The milestone is still there, marked deleted, until the
+			// deleted_milestones system runs after this one.
+			numbers, err := queryAll(ctx, tx, func(r *sql.Rows) (int, error) {
+				var n int
+				return n, scanErr(r.Scan(&n))
+			}, `SELECT i.number FROM issues i JOIN milestones m ON m.id = i.milestone_id
+				WHERE m.deleted = 1 AND m.repo_id = (SELECT id FROM repos WHERE full_name_key = ?) AND m.number = ?
+				ORDER BY i.number`, key(d.Repo), d.Number)
+			if err != nil {
+				return nil, err
+			}
+			out := make([]bump, len(numbers))
+			for i, n := range numbers {
+				out[i] = pullBump(d.Repo, n)
+			}
+			return out, nil
+		},
+	}
+}
+
 // issueBumpRules are the rules for a plain issue's own life, and for the
 // facets an issue and a pull request share: each bumps the issue's
 // updated_at, plain issue or pull request alike. The pull request rows are
@@ -178,7 +213,7 @@ func repoBumpRules() map[eventlog.Type]rule {
 // them, believed (the pull request's rule) elsewhere.
 func issueBumpRules() map[eventlog.Type]rule {
 	return map[eventlog.Type]rule{
-		prdomain.TypeIssueOpened:        none(projection.Captured, "domain-issues.md updatedAt: issue_opened sets it to createdAt, labels given included (new-repos 068)"),
+		prdomain.TypeIssueOpened:        none(projection.Captured, "domain-issues.md updatedAt: issue_opened sets it to createdAt, labels given included (new-repos 068); a milestone given moves its updated_at (issues-rest 012)"),
 		prdomain.TypeIssueEdited:        issue("domain-issues.md updatedAt: issue_edited (issues-rest 031 to 045)"),
 		prdomain.TypeIssueClosed:        issue("domain-issues.md updatedAt: issue_closed (issues-rest 054)"),
 		prdomain.TypeIssueReopened:      issue("domain-issues.md updatedAt: issue_reopened (issues-rest 065)"),
@@ -186,13 +221,21 @@ func issueBumpRules() map[eventlog.Type]rule {
 		prdomain.TypeIssueTypeChanged:   issue("domain-issues.md updatedAt: issue_type_changed (issues-rest 259 and 263)"),
 		prdomain.TypeIssueLabeled:       pull(false, "issue_labeled"),
 		prdomain.TypeIssueUnlabeled:     pull(false, "issue_unlabeled"),
-		prdomain.TypeIssueMilestoned:    pull(false, "issue_milestoned"),
-		prdomain.TypeIssueDemilestoned:  pull(false, "issue_demilestoned"),
+		prdomain.TypeIssueMilestoned:    milestoning(pull(false, "issue_milestoned")),
+		prdomain.TypeIssueDemilestoned:  milestoning(pull(false, "issue_demilestoned")),
 		prdomain.TypeIssueAssigned:      pull(false, "issue_assigned"),
 		prdomain.TypeIssueUnassigned:    pull(false, "issue_unassigned"),
 		prdomain.TypeIssueLocked:        pull(false, "issue_locked"),
 		prdomain.TypeIssueUnlocked:      pull(false, "issue_unlocked"),
 	}
+}
+
+// milestoning is a rule that also moves the updated_at of the milestone the
+// event takes the issue out of and of the one it puts it in, which
+// setMilestone does when it applies the event (captured, card 095).
+func milestoning(r rule) rule {
+	r.Bumps += " and the milestones it leaves and enters"
+	return r
 }
 
 // pullBumpRules are the rules for what is done to the pull request itself.

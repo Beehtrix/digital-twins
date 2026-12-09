@@ -14,6 +14,7 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/introspection"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/scalar"
 	gqlparser "github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 )
@@ -6539,7 +6540,7 @@ type ComplexityRoot struct {
 		RepositoryOwner                          func(childComplexity int, login string) int
 		Resource                                 func(childComplexity int, url string) int
 		Search                                   func(childComplexity int, after *string, before *string, first *int, last *int, query string, typeArg model.SearchType) int
-		SecurityAdvisories                       func(childComplexity int, after *string, before *string, classifications []model.SecurityAdvisoryClassification, epssPercentage *float64, epssPercentile *float64, first *int, identifier *model.SecurityAdvisoryIdentifierFilter, isWithdrawn *bool, last *int, orderBy *model.SecurityAdvisoryOrder, publishedSince *string, severities []model.SecurityAdvisorySeverity, updatedSince *string) int
+		SecurityAdvisories                       func(childComplexity int, after *string, before *string, classifications []model.SecurityAdvisoryClassification, epssPercentage *scalar.Float, epssPercentile *scalar.Float, first *int, identifier *model.SecurityAdvisoryIdentifierFilter, isWithdrawn *bool, last *int, orderBy *model.SecurityAdvisoryOrder, publishedSince *string, severities []model.SecurityAdvisorySeverity, updatedSince *string) int
 		SecurityAdvisory                         func(childComplexity int, ghsaID string) int
 		SecurityVulnerabilities                  func(childComplexity int, after *string, before *string, classifications []model.SecurityAdvisoryClassification, ecosystem *model.SecurityAdvisoryEcosystem, first *int, last *int, orderBy *model.SecurityVulnerabilityOrder, packageArg *string, severities []model.SecurityAdvisorySeverity) int
 		Sponsorables                             func(childComplexity int, after *string, before *string, dependencyEcosystem *model.SecurityAdvisoryEcosystem, ecosystem *model.DependencyGraphEcosystem, first *int, last *int, onlyDependencies *bool, orderBy *model.SponsorableOrder, orgLoginForDependencies *string) int
@@ -9953,9 +9954,18 @@ type IssueTypeResolver interface {
 }
 type LabelResolver interface {
 	Issues(ctx context.Context, obj *model.Label, after *string, before *string, filterBy *model.IssueFilters, first *int, labels []string, last *int, orderBy *model.IssueOrder, states []model.IssueState) (*model.IssueConnection, error)
+
+	Repository(ctx context.Context, obj *model.Label) (*model.Repository, error)
 }
 type MilestoneResolver interface {
+	DescriptionHTML(ctx context.Context, obj *model.Milestone) (*string, error)
+
 	Issues(ctx context.Context, obj *model.Milestone, after *string, before *string, filterBy *model.IssueFilters, first *int, labels []string, last *int, orderBy *model.IssueOrder, states []model.IssueState) (*model.IssueConnection, error)
+
+	Repository(ctx context.Context, obj *model.Milestone) (*model.Repository, error)
+
+	ViewerCanClose(ctx context.Context, obj *model.Milestone) (bool, error)
+	ViewerCanReopen(ctx context.Context, obj *model.Milestone) (bool, error)
 }
 type MutationResolver interface {
 	AbortQueuedMigrations(ctx context.Context, input model.AbortQueuedMigrationsInput) (*model.AbortQueuedMigrationsPayload, error)
@@ -10353,7 +10363,7 @@ type QueryResolver interface {
 	RepositoryOwner(ctx context.Context, login string) (model.RepositoryOwner, error)
 	Resource(ctx context.Context, url string) (model.UniformResourceLocatable, error)
 	Search(ctx context.Context, after *string, before *string, first *int, last *int, query string, typeArg model.SearchType) (*model.SearchResultItemConnection, error)
-	SecurityAdvisories(ctx context.Context, after *string, before *string, classifications []model.SecurityAdvisoryClassification, epssPercentage *float64, epssPercentile *float64, first *int, identifier *model.SecurityAdvisoryIdentifierFilter, isWithdrawn *bool, last *int, orderBy *model.SecurityAdvisoryOrder, publishedSince *string, severities []model.SecurityAdvisorySeverity, updatedSince *string) (*model.SecurityAdvisoryConnection, error)
+	SecurityAdvisories(ctx context.Context, after *string, before *string, classifications []model.SecurityAdvisoryClassification, epssPercentage *scalar.Float, epssPercentile *scalar.Float, first *int, identifier *model.SecurityAdvisoryIdentifierFilter, isWithdrawn *bool, last *int, orderBy *model.SecurityAdvisoryOrder, publishedSince *string, severities []model.SecurityAdvisorySeverity, updatedSince *string) (*model.SecurityAdvisoryConnection, error)
 	SecurityAdvisory(ctx context.Context, ghsaID string) (*model.SecurityAdvisory, error)
 	SecurityVulnerabilities(ctx context.Context, after *string, before *string, classifications []model.SecurityAdvisoryClassification, ecosystem *model.SecurityAdvisoryEcosystem, first *int, last *int, orderBy *model.SecurityVulnerabilityOrder, packageArg *string, severities []model.SecurityAdvisorySeverity) (*model.SecurityVulnerabilityConnection, error)
 	Sponsorables(ctx context.Context, after *string, before *string, dependencyEcosystem *model.SecurityAdvisoryEcosystem, ecosystem *model.DependencyGraphEcosystem, first *int, last *int, onlyDependencies *bool, orderBy *model.SponsorableOrder, orgLoginForDependencies *string) (*model.SponsorableItemConnection, error)
@@ -10387,10 +10397,13 @@ type RepositoryResolver interface {
 	IssueType(ctx context.Context, obj *model.Repository, name string) (*model.IssueType, error)
 	IssueTypes(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.IssueTypeOrder) (*model.IssueTypeConnection, error)
 	Issues(ctx context.Context, obj *model.Repository, after *string, before *string, filterBy *model.IssueFilters, first *int, labels []string, last *int, orderBy *model.IssueOrder, states []model.IssueState) (*model.IssueConnection, error)
-
+	Label(ctx context.Context, obj *model.Repository, name string) (*model.Label, error)
 	Labels(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder, query *string) (*model.LabelConnection, error)
 
 	MentionableUsers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, query *string) (*model.UserConnection, error)
+
+	Milestone(ctx context.Context, obj *model.Repository, number int) (*model.Milestone, error)
+	Milestones(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.MilestoneOrder, query *string, states []model.MilestoneState) (*model.MilestoneConnection, error)
 
 	Owner(ctx context.Context, obj *model.Repository) (model.RepositoryOwner, error)
 
@@ -40798,7 +40811,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.SecurityAdvisories(childComplexity, args["after"].(*string), args["before"].(*string), args["classifications"].([]model.SecurityAdvisoryClassification), args["epssPercentage"].(*float64), args["epssPercentile"].(*float64), args["first"].(*int), args["identifier"].(*model.SecurityAdvisoryIdentifierFilter), args["isWithdrawn"].(*bool), args["last"].(*int), args["orderBy"].(*model.SecurityAdvisoryOrder), args["publishedSince"].(*string), args["severities"].([]model.SecurityAdvisorySeverity), args["updatedSince"].(*string)), true
+		return e.ComplexityRoot.Query.SecurityAdvisories(childComplexity, args["after"].(*string), args["before"].(*string), args["classifications"].([]model.SecurityAdvisoryClassification), args["epssPercentage"].(*scalar.Float), args["epssPercentile"].(*scalar.Float), args["first"].(*int), args["identifier"].(*model.SecurityAdvisoryIdentifierFilter), args["isWithdrawn"].(*bool), args["last"].(*int), args["orderBy"].(*model.SecurityAdvisoryOrder), args["publishedSince"].(*string), args["severities"].([]model.SecurityAdvisorySeverity), args["updatedSince"].(*string)), true
 	case "Query.securityAdvisory":
 		if e.ComplexityRoot.Query.SecurityAdvisory == nil {
 			break
@@ -162696,16 +162709,16 @@ func (ec *executionContext) field_Query_securityAdvisories_args(ctx context.Cont
 	}
 	args["classifications"] = arg2
 	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "epssPercentage",
-		func(ctx context.Context, v any) (*float64, error) {
-			return ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+		func(ctx context.Context, v any) (*scalar.Float, error) {
+			return ec.unmarshalOFloat2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
 	args["epssPercentage"] = arg3
 	arg4, err := graphql.ProcessArgField(ctx, rawArgs, "epssPercentile",
-		func(ctx context.Context, v any) (*float64, error) {
-			return ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+		func(ctx context.Context, v any) (*scalar.Float, error) {
+			return ec.unmarshalOFloat2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -178005,8 +178018,8 @@ func (ec *executionContext) _CVSS_score(ctx context.Context, field graphql.Colle
 			return obj.Score, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
-			return ec.marshalNFloat2float64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v scalar.Float) graphql.Marshaler {
+			return ec.marshalNFloat2githubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		true,
@@ -181596,8 +181609,8 @@ func (ec *executionContext) _CodeCoverageParameters_maxCoverageDrop(ctx context.
 			return obj.MaxCoverageDrop, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
-			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *scalar.Float) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		false,
@@ -181619,8 +181632,8 @@ func (ec *executionContext) _CodeCoverageParameters_minimumCoverage(ctx context.
 			return obj.MinimumCoverage, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
-			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *scalar.Float) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		false,
@@ -202352,8 +202365,8 @@ func (ec *executionContext) _EPSS_percentage(ctx context.Context, field graphql.
 			return obj.Percentage, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
-			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *scalar.Float) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		false,
@@ -202375,8 +202388,8 @@ func (ec *executionContext) _EPSS_percentile(ctx context.Context, field graphql.
 			return obj.Percentile, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
-			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *scalar.Float) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		false,
@@ -204137,8 +204150,8 @@ func (ec *executionContext) _EnterpriseBillingInfo_bandwidthQuota(ctx context.Co
 			return obj.BandwidthQuota, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
-			return ec.marshalNFloat2float64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v scalar.Float) graphql.Marshaler {
+			return ec.marshalNFloat2githubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		true,
@@ -204160,8 +204173,8 @@ func (ec *executionContext) _EnterpriseBillingInfo_bandwidthUsage(ctx context.Co
 			return obj.BandwidthUsage, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
-			return ec.marshalNFloat2float64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v scalar.Float) graphql.Marshaler {
+			return ec.marshalNFloat2githubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		true,
@@ -204206,8 +204219,8 @@ func (ec *executionContext) _EnterpriseBillingInfo_storageQuota(ctx context.Cont
 			return obj.StorageQuota, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
-			return ec.marshalNFloat2float64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v scalar.Float) graphql.Marshaler {
+			return ec.marshalNFloat2githubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		true,
@@ -204229,8 +204242,8 @@ func (ec *executionContext) _EnterpriseBillingInfo_storageUsage(ctx context.Cont
 			return obj.StorageUsage, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
-			return ec.marshalNFloat2float64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v scalar.Float) graphql.Marshaler {
+			return ec.marshalNFloat2githubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		true,
@@ -221682,8 +221695,8 @@ func (ec *executionContext) _IssueFieldNumberValue_value(ctx context.Context, fi
 			return obj.Value, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
-			return ec.marshalNFloat2float64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v scalar.Float) graphql.Marshaler {
+			return ec.marshalNFloat2githubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		true,
@@ -224862,7 +224875,7 @@ func (ec *executionContext) _Label_repository(ctx context.Context, field graphql
 			return ec.fieldContext_Label_repository(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Repository, nil
+			return ec.Resolvers.Label().Repository(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Repository) graphql.Marshaler {
@@ -224876,8 +224889,8 @@ func (ec *executionContext) fieldContext_Label_repository(_ context.Context, fie
 	fc = &graphql.FieldContext{
 		Object:     "Label",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Repository(ctx, field)
 		},
@@ -232658,7 +232671,7 @@ func (ec *executionContext) _Milestone_descriptionHTML(ctx context.Context, fiel
 			return ec.fieldContext_Milestone_descriptionHTML(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.DescriptionHTML, nil
+			return ec.Resolvers.Milestone().DescriptionHTML(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
@@ -232669,7 +232682,7 @@ func (ec *executionContext) _Milestone_descriptionHTML(ctx context.Context, fiel
 	)
 }
 func (ec *executionContext) fieldContext_Milestone_descriptionHTML(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Milestone", field, false, false, "String")
+	return graphql.NewScalarFieldContext("Milestone", field, true, true, "String")
 }
 
 func (ec *executionContext) _Milestone_dueOn(ctx context.Context, field graphql.CollectedField, obj *model.Milestone) (ret graphql.Marshaler) {
@@ -232820,8 +232833,8 @@ func (ec *executionContext) _Milestone_progressPercentage(ctx context.Context, f
 			return obj.ProgressPercentage, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
-			return ec.marshalNFloat2float64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v scalar.Float) graphql.Marshaler {
+			return ec.marshalNFloat2githubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		true,
@@ -232883,7 +232896,7 @@ func (ec *executionContext) _Milestone_repository(ctx context.Context, field gra
 			return ec.fieldContext_Milestone_repository(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Repository, nil
+			return ec.Resolvers.Milestone().Repository(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Repository) graphql.Marshaler {
@@ -232897,8 +232910,8 @@ func (ec *executionContext) fieldContext_Milestone_repository(_ context.Context,
 	fc = &graphql.FieldContext{
 		Object:     "Milestone",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Repository(ctx, field)
 		},
@@ -233030,7 +233043,7 @@ func (ec *executionContext) _Milestone_viewerCanClose(ctx context.Context, field
 			return ec.fieldContext_Milestone_viewerCanClose(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerCanClose, nil
+			return ec.Resolvers.Milestone().ViewerCanClose(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -233041,7 +233054,7 @@ func (ec *executionContext) _Milestone_viewerCanClose(ctx context.Context, field
 	)
 }
 func (ec *executionContext) fieldContext_Milestone_viewerCanClose(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Milestone", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("Milestone", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _Milestone_viewerCanReopen(ctx context.Context, field graphql.CollectedField, obj *model.Milestone) (ret graphql.Marshaler) {
@@ -233053,7 +233066,7 @@ func (ec *executionContext) _Milestone_viewerCanReopen(ctx context.Context, fiel
 			return ec.fieldContext_Milestone_viewerCanReopen(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ViewerCanReopen, nil
+			return ec.Resolvers.Milestone().ViewerCanReopen(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -233064,7 +233077,7 @@ func (ec *executionContext) _Milestone_viewerCanReopen(ctx context.Context, fiel
 	)
 }
 func (ec *executionContext) fieldContext_Milestone_viewerCanReopen(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Milestone", field, false, false, "Boolean")
+	return graphql.NewScalarFieldContext("Milestone", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _MilestoneConnection_edges(ctx context.Context, field graphql.CollectedField, obj *model.MilestoneConnection) (ret graphql.Marshaler) {
@@ -279425,8 +279438,8 @@ func (ec *executionContext) _ProjectProgress_donePercentage(ctx context.Context,
 			return obj.DonePercentage, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
-			return ec.marshalNFloat2float64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v scalar.Float) graphql.Marshaler {
+			return ec.marshalNFloat2githubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		true,
@@ -279494,8 +279507,8 @@ func (ec *executionContext) _ProjectProgress_inProgressPercentage(ctx context.Co
 			return obj.InProgressPercentage, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
-			return ec.marshalNFloat2float64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v scalar.Float) graphql.Marshaler {
+			return ec.marshalNFloat2githubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		true,
@@ -279540,8 +279553,8 @@ func (ec *executionContext) _ProjectProgress_todoPercentage(ctx context.Context,
 			return obj.TodoPercentage, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
-			return ec.marshalNFloat2float64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v scalar.Float) graphql.Marshaler {
+			return ec.marshalNFloat2githubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		true,
@@ -282862,8 +282875,8 @@ func (ec *executionContext) _ProjectV2ItemFieldNumberValue_number(ctx context.Co
 			return obj.Number, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
-			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *scalar.Float) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, selections, v)
 		},
 		true,
 		false,
@@ -298870,7 +298883,7 @@ func (ec *executionContext) _Query_securityAdvisories(ctx context.Context, field
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().SecurityAdvisories(ctx, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["classifications"].([]model.SecurityAdvisoryClassification), fc.Args["epssPercentage"].(*float64), fc.Args["epssPercentile"].(*float64), fc.Args["first"].(*int), fc.Args["identifier"].(*model.SecurityAdvisoryIdentifierFilter), fc.Args["isWithdrawn"].(*bool), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.SecurityAdvisoryOrder), fc.Args["publishedSince"].(*string), fc.Args["severities"].([]model.SecurityAdvisorySeverity), fc.Args["updatedSince"].(*string))
+			return ec.Resolvers.Query().SecurityAdvisories(ctx, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["classifications"].([]model.SecurityAdvisoryClassification), fc.Args["epssPercentage"].(*scalar.Float), fc.Args["epssPercentile"].(*scalar.Float), fc.Args["first"].(*int), fc.Args["identifier"].(*model.SecurityAdvisoryIdentifierFilter), fc.Args["isWithdrawn"].(*bool), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.SecurityAdvisoryOrder), fc.Args["publishedSince"].(*string), fc.Args["severities"].([]model.SecurityAdvisorySeverity), fc.Args["updatedSince"].(*string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.SecurityAdvisoryConnection) graphql.Marshaler {
@@ -318067,7 +318080,8 @@ func (ec *executionContext) _Repository_label(ctx context.Context, field graphql
 			return ec.fieldContext_Repository_label(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Label, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().Label(ctx, obj, fc.Args["name"].(string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Label) graphql.Marshaler {
@@ -318081,8 +318095,8 @@ func (ec *executionContext) fieldContext_Repository_label(ctx context.Context, f
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Label(ctx, field)
 		},
@@ -318440,7 +318454,8 @@ func (ec *executionContext) _Repository_milestone(ctx context.Context, field gra
 			return ec.fieldContext_Repository_milestone(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Milestone, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().Milestone(ctx, obj, fc.Args["number"].(int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Milestone) graphql.Marshaler {
@@ -318454,8 +318469,8 @@ func (ec *executionContext) fieldContext_Repository_milestone(ctx context.Contex
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Milestone(ctx, field)
 		},
@@ -318483,7 +318498,8 @@ func (ec *executionContext) _Repository_milestones(ctx context.Context, field gr
 			return ec.fieldContext_Repository_milestones(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Milestones, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Repository().Milestones(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.MilestoneOrder), fc.Args["query"].(*string), fc.Args["states"].([]model.MilestoneState))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.MilestoneConnection) graphql.Marshaler {
@@ -318497,8 +318513,8 @@ func (ec *executionContext) fieldContext_Repository_milestones(ctx context.Conte
 	fc = &graphql.FieldContext{
 		Object:     "Repository",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_MilestoneConnection(ctx, field)
 		},
@@ -365949,14 +365965,14 @@ func (ec *executionContext) unmarshalInputCodeCoverageParametersInput(ctx contex
 		switch k {
 		case "maxCoverageDrop":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("maxCoverageDrop"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			data, err := ec.unmarshalOFloat2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.MaxCoverageDrop = data
 		case "minimumCoverage":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("minimumCoverage"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			data, err := ec.unmarshalOFloat2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -376721,7 +376737,7 @@ func (ec *executionContext) unmarshalInputIssueFieldCreateOrUpdateInput(ctx cont
 			it.MultiSelectOptionIds = data
 		case "numberValue":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("numberValue"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			data, err := ec.unmarshalOFloat2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -377082,7 +377098,7 @@ func (ec *executionContext) unmarshalInputIssueFieldValueFilter(ctx context.Cont
 			it.MultiSelectOptionValues = data
 		case "numberValue":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("numberValue"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			data, err := ec.unmarshalOFloat2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -380872,7 +380888,7 @@ func (ec *executionContext) unmarshalInputProjectV2FieldValue(ctx context.Contex
 			it.MultiSelectOptionIds = data
 		case "number":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("number"))
-			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			data, err := ec.unmarshalOFloat2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -429032,10 +429048,11 @@ func (ec *executionContext) _Label(ctx context.Context, sel ast.SelectionSet, ob
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "repository":
-			out.Values[i] = ec._Label_repository(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Label_repository(ctx, field, obj)
+				})
 		case "resourcePath":
 			out.Values[i] = ec._Label_resourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -431855,10 +431872,11 @@ func (ec *executionContext) _Milestone(ctx context.Context, sel ast.SelectionSet
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "descriptionHTML":
-			out.Values[i] = ec._Milestone_descriptionHTML(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Milestone_descriptionHTML(ctx, field, obj)
+				})
 		case "dueOn":
 			out.Values[i] = ec._Milestone_dueOn(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -431896,10 +431914,11 @@ func (ec *executionContext) _Milestone(ctx context.Context, sel ast.SelectionSet
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "repository":
-			out.Values[i] = ec._Milestone_repository(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Milestone_repository(ctx, field, obj)
+				})
 		case "resourcePath":
 			out.Values[i] = ec._Milestone_resourcePath(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -431926,15 +431945,17 @@ func (ec *executionContext) _Milestone(ctx context.Context, sel ast.SelectionSet
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerCanClose":
-			out.Values[i] = ec._Milestone_viewerCanClose(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Milestone_viewerCanClose(ctx, field, obj)
+				})
 		case "viewerCanReopen":
-			out.Values[i] = ec._Milestone_viewerCanReopen(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Milestone_viewerCanReopen(ctx, field, obj)
+				})
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -454765,10 +454786,11 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 					return ec._Repository_issues(ctx, field, obj)
 				})
 		case "label":
-			out.Values[i] = ec._Repository_label(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_label(ctx, field, obj)
+				})
 		case "labels":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, false,
@@ -454822,15 +454844,17 @@ func (ec *executionContext) _Repository(ctx context.Context, sel ast.SelectionSe
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "milestone":
-			out.Values[i] = ec._Repository_milestone(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_milestone(ctx, field, obj)
+				})
 		case "milestones":
-			out.Values[i] = ec._Repository_milestones(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Repository_milestones(ctx, field, obj)
+				})
 		case "mirrorUrl":
 			out.Values[i] = ec._Repository_mirrorUrl(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -473219,18 +473243,18 @@ func (ec *executionContext) marshalNFileViewedState2githubᚗcomᚋjayᚑayeᚑs
 	return v
 }
 
-func (ec *executionContext) unmarshalNFloat2float64(ctx context.Context, v any) (float64, error) {
-	res, err := graphql.UnmarshalFloatContext(ctx, v)
+func (ec *executionContext) unmarshalNFloat2githubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx context.Context, v any) (scalar.Float, error) {
+	res, err := scalar.UnmarshalFloat(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNFloat2float64(ctx context.Context, sel ast.SelectionSet, v float64) graphql.Marshaler {
+func (ec *executionContext) marshalNFloat2githubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx context.Context, sel ast.SelectionSet, v scalar.Float) graphql.Marshaler {
 	_ = sel
-	res := graphql.MarshalFloatContext(v)
+	res := scalar.MarshalFloat(v)
 	if res == graphql.Null {
 		graphql.AddInvalidNullFromMarshaler(ctx, "Float!")
 	}
-	return graphql.WrapContextMarshaler(ctx, res)
+	return res
 }
 
 func (ec *executionContext) unmarshalNFollowOrganizationInput2githubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋmodelᚐFollowOrganizationInput(ctx context.Context, v any) (model.FollowOrganizationInput, error) {
@@ -482039,21 +482063,22 @@ func (ec *executionContext) unmarshalOFilePathRestrictionParametersInput2ᚖgith
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalOFloat2ᚖfloat64(ctx context.Context, v any) (*float64, error) {
+func (ec *executionContext) unmarshalOFloat2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx context.Context, v any) (*scalar.Float, error) {
 	if v == nil {
 		return nil, nil
 	}
-	res, err := graphql.UnmarshalFloatContext(ctx, v)
+	res, err := scalar.UnmarshalFloat(v)
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOFloat2ᚖfloat64(ctx context.Context, sel ast.SelectionSet, v *float64) graphql.Marshaler {
+func (ec *executionContext) marshalOFloat2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋscalarᚐFloat(ctx context.Context, sel ast.SelectionSet, v *scalar.Float) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	_ = sel
-	res := graphql.MarshalFloatContext(*v)
-	return graphql.WrapContextMarshaler(ctx, res)
+	_ = ctx
+	res := scalar.MarshalFloat(*v)
+	return res
 }
 
 func (ec *executionContext) marshalOFollowOrganizationPayload2ᚖgithubᚗcomᚋjayᚑayeᚑseeᚑkayᚋdigitalᚑtwinsᚋinternalᚋgithubᚋgraphqlᚋmodelᚐFollowOrganizationPayload(ctx context.Context, sel ast.SelectionSet, v *model.FollowOrganizationPayload) graphql.Marshaler {

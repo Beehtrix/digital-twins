@@ -153,6 +153,14 @@ const DefaultLabelColor = "ededed"
 
 func fold(s string) string { return strings.ToLower(s) }
 
+// ValidLabelColor says whether c is a label's colour: six hex digits, without
+// the leading "#" (captured: a colour of "nothex" is a 422 on its field).
+func ValidLabelColor(c string) bool { return colorPattern.MatchString(c) }
+
+// MaxLabelDescription is GitHub's limit on a label's description, in
+// characters (from its docs: "100 characters or fewer").
+const MaxLabelDescription = 100
+
 func validBranch(name string) error {
 	if !branchPattern.MatchString(name) || strings.HasPrefix(name, "/") || strings.HasSuffix(name, "/") ||
 		strings.Contains(name, "//") || strings.Contains(name, "..") || strings.HasSuffix(name, ".lock") {

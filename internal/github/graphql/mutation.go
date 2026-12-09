@@ -174,6 +174,14 @@ var mutationWrites = map[string]struct { //nolint:gochecknoglobals // a constant
 	"unminimizeComment":  {auth.BotUnmodelled, issuesOrPullsWrite},
 	"pinIssueComment":    {auth.BotUnmodelled, issuesWrite},
 	"unpinIssueComment":  {auth.BotUnmodelled, issuesWrite},
+	// Card 095: the label mutations, as REST's botWrites for the label
+	// writes (a pull request's labels need pull_requests=write too).
+	"createLabel":               {auth.BotUnmodelled, issuesOrPullsWrite},
+	"updateLabel":               {auth.BotUnmodelled, issuesOrPullsWrite},
+	"deleteLabel":               {auth.BotUnmodelled, issuesOrPullsWrite},
+	"addLabelsToLabelable":      {auth.BotUnmodelled, issuesOrPullsWrite},
+	"removeLabelsFromLabelable": {auth.BotUnmodelled, issuesOrPullsWrite},
+	"clearLabelsFromLabelable":  {auth.BotUnmodelled, issuesOrPullsWrite},
 }
 
 var (

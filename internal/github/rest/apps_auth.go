@@ -262,6 +262,16 @@ issues/update-comment                           unmodelled
 issues/delete-comment                           unmodelled
 issues/pin-comment                              unmodelled
 issues/unpin-comment                            unmodelled
+issues/create-label                             unmodelled
+issues/update-label                             unmodelled
+issues/delete-label                             unmodelled
+issues/add-labels                               unmodelled
+issues/set-labels                               unmodelled
+issues/remove-label                             unmodelled
+issues/remove-all-labels                        unmodelled
+issues/create-milestone                         unmodelled
+issues/update-milestone                         unmodelled
+issues/delete-milestone                         unmodelled
 repos/create-for-authenticated-user             refused
 repos/accept-invitation-for-authenticated-user  refused
 repos/decline-invitation-for-authenticated-user refused

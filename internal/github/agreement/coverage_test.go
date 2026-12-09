@@ -20,6 +20,8 @@ import (
 // (fidelity's WriteEffects) needs no line: a writes test sends it and reads
 // back what it did, which everyWriteSent (main_test.go) checks.
 var restUnmatched = []reasoned{
+	// card 095
+	{"issues/list-labels-for-milestone", "GraphQL has no list of the labels of a milestone's issues: tested by TestMilestoneLabels in internal/github/rest"},
 	{"apps/get-authenticated", "REST only: the App's JWT, which GraphQL doesn't take (TestAnAppAuthenticatesAndReads in internal/github/rest)"},
 	{"apps/list-installations", "REST only: the App's JWT (TestAnAppAuthenticatesAndReads in internal/github/rest)"},
 	{"apps/get-installation", "REST only: the App's JWT (TestAnAppAuthenticatesAndReads in internal/github/rest)"},
@@ -73,6 +75,8 @@ var restUnmatched = []reasoned{
 
 // gqlUnmatched are served GraphQL fields no entity compares, and why.
 var gqlUnmatched = []reasoned{
+	// card 095
+	{"Repository.label", "the by-name read of one row of the labels the repository labels entities compare: tested by TestRepositoryLabelByName in internal/github/graphql"},
 	{"Query.node", "compared by TestNodeIDsResolveToTheSameEntity"},
 	{"Query.nodes", "compared by TestNodeIDsResolveToTheSameEntity"},
 	{"Query.repositoryOwner", "compared by TestNodeIDsResolveToTheSameEntity"},

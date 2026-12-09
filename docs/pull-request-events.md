@@ -33,7 +33,8 @@ The actor is always recorded and must exist and be able to see the repository (a
 | `commits_pushed` (repo, branch, from, force, commits) | write | commits carry their files' content, and optional author and committer (name, email, date) |
 | `label_created`, `label_changed` | triage | colour six hex digits; renaming follows the label onto every pull request |
 | `label_deleted` (repo, label) | triage | the label leaves the repository and every pull request; its pull requests' bump is delayed |
-| `milestone_created`, `milestone_changed` | triage | numbered per repository; due date and state |
+| `milestone_created`, `milestone_changed` | triage | numbered per repository (a number is never used again); due date and state; a title is unique in the repository |
+| `milestone_deleted` (repo, number; card 095) | triage | every issue and pull request in it leaves it; the projection tombstones the number (`gone_milestones`) and the `deleted_milestones` system purges the row |
 | `review_rule_set` (branch, required approvals, dismiss stale) | admin | read by the `reviews` system (`reviewDecision`, stale approvals) |
 | `pr_opened` (base, head, title, body, draft) | write (the head is in the repository) | the head must have commits the base hasn't (`No commits between`), and no open pull request may join the two |
 | `pr_edited` (title, body, base) | author or write |  |

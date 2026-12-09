@@ -46,7 +46,6 @@ func issueWriteDeclarations() []Declared {
 		bravo   = "bravo has write on the repository, yet GitHub answered bravo's close of admin's issue 404 (062, 402) and bravo's assigning admin 422 (040, 380), where the twin closes and assigns. No capture shows why (a block, a hidden rule?), and a guessed rule wasn't recorded; the issue reads after them show the assignment the twin made (backlog: issue-write-unknowns)"
 		hidden  = "charlie's create in private-sandbox, a repository it can't see, sent X-Accepted-OAuth-Scopes \"\" with its 404, where a 404 for a repository that doesn't exist sent repo (030, 370), as the twin does for both (accepted_scopes.txt)"
 		created = "bravo's issue, opened with labels, an assignee and a milestone, answered the create with updated_at its created_at (012, 352), and read 17 seconds later with updated_at a second after it (019, 359); one issue per version shows it, and nothing in the create says which part moved it (the labels given at creation didn't in new-repos 068), so the twin keeps the created_at (backlog: issue-write-unknowns)"
-		bump    = "GitHub's milestone.updated_at moved when an issue was opened in it or added to it; the twin's milestone keeps its creation time (card 095)"
 	)
 	assigned := slices.Concat(stepRange(41, 45), []int{49, 76, 81, 83, 86}, stepRange(381, 385), []int{389, 416, 421, 423, 426})
 	return []Declared{
@@ -56,6 +55,5 @@ func issueWriteDeclarations() []Declared {
 		{Cause: causeBravoRefused, Reason: bravo, Scenario: scIssuesREST, Steps: []int{41, 381}, Where: whereUpdated, Kind: DivOrder},
 		{Cause: causeCreateBump, Reason: created, Scenario: scIssuesREST, Steps: []int{19, 359}, Where: whereUpdated, Kind: DivOrder},
 		{Cause: causeOAuthScopes404, Reason: hidden, Scenario: scIssuesREST, Steps: []int{28, 368}, Where: "header x-accepted-oauth-scopes", Kind: DivValue},
-		{Cause: causeMilestoneBump, Reason: bump, Scenario: scIssuesREST, Steps: issueWriteSteps, Where: "body.milestone.updated_at", Kind: DivOrder},
 	}
 }

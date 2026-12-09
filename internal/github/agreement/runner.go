@@ -27,6 +27,9 @@ type cast struct {
 	// transferred one at its new number too (card 092): the issue entities
 	// compare them.
 	issues []string
+	// milestones are "owner/name#number", each milestone made (card 095), a
+	// deleted one too: it reads as missing.
+	milestones []string
 }
 
 // missingPulls are pull requests that don't exist: a number past the last in
@@ -37,7 +40,8 @@ func readCast(e *env) cast {
 	e.t.Helper()
 	c := cast{users: []string{missingUser}, orgs: []string{missingOrg}, repos: []string{missingRepo},
 		teams: []string{missingTeam}, pulls: append([]string{}, missingPulls...)}
-	numbers := map[string]int{} // the last number of each repository: plain issues and pull requests share it
+	numbers := map[string]int{}    // the last number of each repository: plain issues and pull requests share it
+	milestones := map[string]int{} // the last milestone number of each repository
 	for line := range strings.SplitSeq(e.control("GET", "/_twin/events", "").raw, "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
@@ -73,6 +77,9 @@ func readCast(e *env) cast {
 		case "issue_opened":
 			numbers[ev.Payload.Repo]++
 			c.issues = append(c.issues, fmt.Sprintf("%s#%d", ev.Payload.Repo, numbers[ev.Payload.Repo]))
+		case "milestone_created":
+			milestones[ev.Payload.Repo]++
+			c.milestones = append(c.milestones, fmt.Sprintf("%s#%d", ev.Payload.Repo, milestones[ev.Payload.Repo]))
 		case "issue_transferred":
 			numbers[ev.Payload.To]++
 			c.issues = append(c.issues, fmt.Sprintf("%s#%d", ev.Payload.To, numbers[ev.Payload.To]))

@@ -7375,12 +7375,17 @@ func (s *BasicError) SetStatus(val OptString) {
 func (*BasicError) activityGetRepoSubscriptionRes()                 {}
 func (*BasicError) activityGetStargazerCountForRepoRes()            {}
 func (*BasicError) appsGetInstallationRes()                         {}
+func (*BasicError) issuesCreateLabelRes()                           {}
+func (*BasicError) issuesCreateMilestoneRes()                       {}
+func (*BasicError) issuesDeleteMilestoneRes()                       {}
 func (*BasicError) issuesGetCommentRes()                            {}
 func (*BasicError) issuesGetLabelRes()                              {}
+func (*BasicError) issuesGetMilestoneRes()                          {}
 func (*BasicError) issuesListCommentsForRepoRes()                   {}
 func (*BasicError) issuesListForAuthenticatedUserRes()              {}
 func (*BasicError) issuesListForOrgRes()                            {}
 func (*BasicError) issuesListLabelsForRepoRes()                     {}
+func (*BasicError) issuesListMilestonesRes()                        {}
 func (*BasicError) issuesListRes()                                  {}
 func (*BasicError) metaGetAllVersionsRes()                          {}
 func (*BasicError) orgsCancelInvitationRes()                        {}
@@ -12031,6 +12036,22 @@ func (s *IssueTypeRequestColor) UnmarshalText(data []byte) error {
 	}
 }
 
+type IssuesAddLabelsGone BasicError
+
+func (*IssuesAddLabelsGone) issuesAddLabelsRes() {}
+
+type IssuesAddLabelsMovedPermanently BasicError
+
+func (*IssuesAddLabelsMovedPermanently) issuesAddLabelsRes() {}
+
+type IssuesAddLabelsNotFound BasicError
+
+func (*IssuesAddLabelsNotFound) issuesAddLabelsRes() {}
+
+type IssuesAddLabelsOKApplicationJSON []Label
+
+func (*IssuesAddLabelsOKApplicationJSON) issuesAddLabelsRes() {}
+
 type IssuesCreateApplicationJSONBadRequest BasicError
 
 func (*IssuesCreateApplicationJSONBadRequest) issuesCreateRes() {}
@@ -12069,6 +12090,147 @@ func (*IssuesCreateForbidden) issuesCreateRes() {}
 type IssuesCreateGone BasicError
 
 func (*IssuesCreateGone) issuesCreateRes() {}
+
+type IssuesCreateLabelReq struct {
+	// The name of the label. Emoji can be added to label names, using either native emoji or colon-style
+	// markup. For example, typing `:strawberry:` will render the emoji [:strawberry:]. For a full list of
+	// available emoji and codes, see "[Emoji cheat sheet].".
+	//
+	// [:strawberry:]: https://github.githubassets.com/images/icons/emoji/unicode/1f353.png
+	// [Emoji cheat sheet]: https://github.com/ikatyang/emoji-cheat-sheet
+	Name string `json:"name"`
+	// The [hexadecimal color code] for the label, without the leading `#`.
+	//
+	// [hexadecimal color code]: http://www.color-hex.com/
+	Color OptString `json:"color"`
+	// A short description of the label. Must be 100 characters or fewer.
+	Description OptString `json:"description"`
+}
+
+// GetName returns the value of Name.
+func (s *IssuesCreateLabelReq) GetName() string {
+	return s.Name
+}
+
+// GetColor returns the value of Color.
+func (s *IssuesCreateLabelReq) GetColor() OptString {
+	return s.Color
+}
+
+// GetDescription returns the value of Description.
+func (s *IssuesCreateLabelReq) GetDescription() OptString {
+	return s.Description
+}
+
+// SetName sets the value of Name.
+func (s *IssuesCreateLabelReq) SetName(val string) {
+	s.Name = val
+}
+
+// SetColor sets the value of Color.
+func (s *IssuesCreateLabelReq) SetColor(val OptString) {
+	s.Color = val
+}
+
+// SetDescription sets the value of Description.
+func (s *IssuesCreateLabelReq) SetDescription(val OptString) {
+	s.Description = val
+}
+
+type IssuesCreateMilestoneReq struct {
+	// The title of the milestone.
+	Title string `json:"title"`
+	// The state of the milestone. Either `open` or `closed`.
+	State OptIssuesCreateMilestoneReqState `json:"state"`
+	// A description of the milestone.
+	Description OptString `json:"description"`
+	// The milestone due date. This is a timestamp in [ISO 8601] format: `YYYY-MM-DDTHH:MM:SSZ`.
+	//
+	// [ISO 8601]: https://en.wikipedia.org/wiki/ISO_8601
+	DueOn OptDateTime `json:"due_on"`
+}
+
+// GetTitle returns the value of Title.
+func (s *IssuesCreateMilestoneReq) GetTitle() string {
+	return s.Title
+}
+
+// GetState returns the value of State.
+func (s *IssuesCreateMilestoneReq) GetState() OptIssuesCreateMilestoneReqState {
+	return s.State
+}
+
+// GetDescription returns the value of Description.
+func (s *IssuesCreateMilestoneReq) GetDescription() OptString {
+	return s.Description
+}
+
+// GetDueOn returns the value of DueOn.
+func (s *IssuesCreateMilestoneReq) GetDueOn() OptDateTime {
+	return s.DueOn
+}
+
+// SetTitle sets the value of Title.
+func (s *IssuesCreateMilestoneReq) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetState sets the value of State.
+func (s *IssuesCreateMilestoneReq) SetState(val OptIssuesCreateMilestoneReqState) {
+	s.State = val
+}
+
+// SetDescription sets the value of Description.
+func (s *IssuesCreateMilestoneReq) SetDescription(val OptString) {
+	s.Description = val
+}
+
+// SetDueOn sets the value of DueOn.
+func (s *IssuesCreateMilestoneReq) SetDueOn(val OptDateTime) {
+	s.DueOn = val
+}
+
+// The state of the milestone. Either `open` or `closed`.
+type IssuesCreateMilestoneReqState string
+
+const (
+	IssuesCreateMilestoneReqStateOpen   IssuesCreateMilestoneReqState = "open"
+	IssuesCreateMilestoneReqStateClosed IssuesCreateMilestoneReqState = "closed"
+)
+
+// AllValues returns all IssuesCreateMilestoneReqState values.
+func (IssuesCreateMilestoneReqState) AllValues() []IssuesCreateMilestoneReqState {
+	return []IssuesCreateMilestoneReqState{
+		IssuesCreateMilestoneReqStateOpen,
+		IssuesCreateMilestoneReqStateClosed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesCreateMilestoneReqState) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesCreateMilestoneReqStateOpen:
+		return []byte(s), nil
+	case IssuesCreateMilestoneReqStateClosed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesCreateMilestoneReqState) UnmarshalText(data []byte) error {
+	switch IssuesCreateMilestoneReqState(data) {
+	case IssuesCreateMilestoneReqStateOpen:
+		*s = IssuesCreateMilestoneReqStateOpen
+		return nil
+	case IssuesCreateMilestoneReqStateClosed:
+		*s = IssuesCreateMilestoneReqStateClosed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 type IssuesCreateNotFound BasicError
 
@@ -12580,6 +12742,14 @@ func NewIntIssuesCreateReqTitle(v int) IssuesCreateReqTitle {
 // IssuesDeleteCommentNoContent is response for IssuesDeleteComment operation.
 type IssuesDeleteCommentNoContent struct{}
 
+// IssuesDeleteLabelNoContent is response for IssuesDeleteLabel operation.
+type IssuesDeleteLabelNoContent struct{}
+
+// IssuesDeleteMilestoneNoContent is response for IssuesDeleteMilestone operation.
+type IssuesDeleteMilestoneNoContent struct{}
+
+func (*IssuesDeleteMilestoneNoContent) issuesDeleteMilestoneRes() {}
+
 type IssuesGetGone BasicError
 
 func (*IssuesGetGone) issuesGetRes() {}
@@ -12748,6 +12918,32 @@ func (s *IssuesListForRepoOKHeaders) SetResponse(val []Issue) {
 
 func (*IssuesListForRepoOKHeaders) issuesListForRepoRes() {}
 
+// IssuesListLabelsForMilestoneOKHeaders wraps []Label with response headers.
+type IssuesListLabelsForMilestoneOKHeaders struct {
+	Link     OptString
+	Response []Label
+}
+
+// GetLink returns the value of Link.
+func (s *IssuesListLabelsForMilestoneOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *IssuesListLabelsForMilestoneOKHeaders) GetResponse() []Label {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *IssuesListLabelsForMilestoneOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *IssuesListLabelsForMilestoneOKHeaders) SetResponse(val []Label) {
+	s.Response = val
+}
+
 // IssuesListLabelsForRepoOKHeaders wraps []Label with response headers.
 type IssuesListLabelsForRepoOKHeaders struct {
 	Link     OptString
@@ -12775,6 +12971,74 @@ func (s *IssuesListLabelsForRepoOKHeaders) SetResponse(val []Label) {
 }
 
 func (*IssuesListLabelsForRepoOKHeaders) issuesListLabelsForRepoRes() {}
+
+type IssuesListLabelsOnIssueGone BasicError
+
+func (*IssuesListLabelsOnIssueGone) issuesListLabelsOnIssueRes() {}
+
+type IssuesListLabelsOnIssueMovedPermanently BasicError
+
+func (*IssuesListLabelsOnIssueMovedPermanently) issuesListLabelsOnIssueRes() {}
+
+type IssuesListLabelsOnIssueNotFound BasicError
+
+func (*IssuesListLabelsOnIssueNotFound) issuesListLabelsOnIssueRes() {}
+
+// IssuesListLabelsOnIssueOKHeaders wraps []Label with response headers.
+type IssuesListLabelsOnIssueOKHeaders struct {
+	Link     OptString
+	Response []Label
+}
+
+// GetLink returns the value of Link.
+func (s *IssuesListLabelsOnIssueOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *IssuesListLabelsOnIssueOKHeaders) GetResponse() []Label {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *IssuesListLabelsOnIssueOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *IssuesListLabelsOnIssueOKHeaders) SetResponse(val []Label) {
+	s.Response = val
+}
+
+func (*IssuesListLabelsOnIssueOKHeaders) issuesListLabelsOnIssueRes() {}
+
+// IssuesListMilestonesOKHeaders wraps []Milestone with response headers.
+type IssuesListMilestonesOKHeaders struct {
+	Link     OptString
+	Response []Milestone
+}
+
+// GetLink returns the value of Link.
+func (s *IssuesListMilestonesOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *IssuesListMilestonesOKHeaders) GetResponse() []Milestone {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *IssuesListMilestonesOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *IssuesListMilestonesOKHeaders) SetResponse(val []Milestone) {
+	s.Response = val
+}
+
+func (*IssuesListMilestonesOKHeaders) issuesListMilestonesRes() {}
 
 // IssuesListOKHeaders wraps []Issue with response headers.
 type IssuesListOKHeaders struct {
@@ -12920,6 +13184,55 @@ type IssuesPinCommentUnauthorized BasicError
 
 func (*IssuesPinCommentUnauthorized) issuesPinCommentRes() {}
 
+type IssuesRemoveAllLabelsGone BasicError
+
+func (*IssuesRemoveAllLabelsGone) issuesRemoveAllLabelsRes() {}
+
+type IssuesRemoveAllLabelsMovedPermanently BasicError
+
+func (*IssuesRemoveAllLabelsMovedPermanently) issuesRemoveAllLabelsRes() {}
+
+// IssuesRemoveAllLabelsNoContent is response for IssuesRemoveAllLabels operation.
+type IssuesRemoveAllLabelsNoContent struct{}
+
+func (*IssuesRemoveAllLabelsNoContent) issuesRemoveAllLabelsRes() {}
+
+type IssuesRemoveAllLabelsNotFound BasicError
+
+func (*IssuesRemoveAllLabelsNotFound) issuesRemoveAllLabelsRes() {}
+
+type IssuesRemoveLabelGone BasicError
+
+func (*IssuesRemoveLabelGone) issuesRemoveLabelRes() {}
+
+type IssuesRemoveLabelMovedPermanently BasicError
+
+func (*IssuesRemoveLabelMovedPermanently) issuesRemoveLabelRes() {}
+
+type IssuesRemoveLabelNotFound BasicError
+
+func (*IssuesRemoveLabelNotFound) issuesRemoveLabelRes() {}
+
+type IssuesRemoveLabelOKApplicationJSON []Label
+
+func (*IssuesRemoveLabelOKApplicationJSON) issuesRemoveLabelRes() {}
+
+type IssuesSetLabelsGone BasicError
+
+func (*IssuesSetLabelsGone) issuesSetLabelsRes() {}
+
+type IssuesSetLabelsMovedPermanently BasicError
+
+func (*IssuesSetLabelsMovedPermanently) issuesSetLabelsRes() {}
+
+type IssuesSetLabelsNotFound BasicError
+
+func (*IssuesSetLabelsNotFound) issuesSetLabelsRes() {}
+
+type IssuesSetLabelsOKApplicationJSON []Label
+
+func (*IssuesSetLabelsOKApplicationJSON) issuesSetLabelsRes() {}
+
 type IssuesUnlockForbidden BasicError
 
 func (*IssuesUnlockForbidden) issuesUnlockRes() {}
@@ -12976,6 +13289,162 @@ func (*IssuesUpdateForbidden) issuesUpdateRes() {}
 type IssuesUpdateGone BasicError
 
 func (*IssuesUpdateGone) issuesUpdateRes() {}
+
+type IssuesUpdateLabelReq struct {
+	// The new name of the label. Emoji can be added to label names, using either native emoji or
+	// colon-style markup. For example, typing `:strawberry:` will render the emoji [:strawberry:]. For a
+	// full list of available emoji and codes, see "[Emoji cheat sheet].".
+	//
+	// [:strawberry:]: https://github.githubassets.com/images/icons/emoji/unicode/1f353.png
+	// [Emoji cheat sheet]: https://github.com/ikatyang/emoji-cheat-sheet
+	NewName OptString `json:"new_name"`
+	// The [hexadecimal color code] for the label, without the leading `#`.
+	//
+	// [hexadecimal color code]: http://www.color-hex.com/
+	Color OptString `json:"color"`
+	// A short description of the label. Must be 100 characters or fewer.
+	Description OptString `json:"description"`
+	// Whether to archive or unarchive the label. Archived labels cannot be added to issues or pull
+	// requests. For more information, see "[Archiving labels].".
+	//
+	// [Archiving labels]: https://docs.github.com/issues/organizing-your-work-with-labels/managing-labels
+	Archived OptBool `json:"archived"`
+}
+
+// GetNewName returns the value of NewName.
+func (s *IssuesUpdateLabelReq) GetNewName() OptString {
+	return s.NewName
+}
+
+// GetColor returns the value of Color.
+func (s *IssuesUpdateLabelReq) GetColor() OptString {
+	return s.Color
+}
+
+// GetDescription returns the value of Description.
+func (s *IssuesUpdateLabelReq) GetDescription() OptString {
+	return s.Description
+}
+
+// GetArchived returns the value of Archived.
+func (s *IssuesUpdateLabelReq) GetArchived() OptBool {
+	return s.Archived
+}
+
+// SetNewName sets the value of NewName.
+func (s *IssuesUpdateLabelReq) SetNewName(val OptString) {
+	s.NewName = val
+}
+
+// SetColor sets the value of Color.
+func (s *IssuesUpdateLabelReq) SetColor(val OptString) {
+	s.Color = val
+}
+
+// SetDescription sets the value of Description.
+func (s *IssuesUpdateLabelReq) SetDescription(val OptString) {
+	s.Description = val
+}
+
+// SetArchived sets the value of Archived.
+func (s *IssuesUpdateLabelReq) SetArchived(val OptBool) {
+	s.Archived = val
+}
+
+type IssuesUpdateMilestoneReq struct {
+	// The title of the milestone.
+	Title OptString `json:"title"`
+	// The state of the milestone. Either `open` or `closed`.
+	State OptIssuesUpdateMilestoneReqState `json:"state"`
+	// A description of the milestone.
+	Description OptString `json:"description"`
+	// The milestone due date. This is a timestamp in [ISO 8601] format: `YYYY-MM-DDTHH:MM:SSZ`.
+	//
+	// [ISO 8601]: https://en.wikipedia.org/wiki/ISO_8601
+	DueOn OptDateTime `json:"due_on"`
+}
+
+// GetTitle returns the value of Title.
+func (s *IssuesUpdateMilestoneReq) GetTitle() OptString {
+	return s.Title
+}
+
+// GetState returns the value of State.
+func (s *IssuesUpdateMilestoneReq) GetState() OptIssuesUpdateMilestoneReqState {
+	return s.State
+}
+
+// GetDescription returns the value of Description.
+func (s *IssuesUpdateMilestoneReq) GetDescription() OptString {
+	return s.Description
+}
+
+// GetDueOn returns the value of DueOn.
+func (s *IssuesUpdateMilestoneReq) GetDueOn() OptDateTime {
+	return s.DueOn
+}
+
+// SetTitle sets the value of Title.
+func (s *IssuesUpdateMilestoneReq) SetTitle(val OptString) {
+	s.Title = val
+}
+
+// SetState sets the value of State.
+func (s *IssuesUpdateMilestoneReq) SetState(val OptIssuesUpdateMilestoneReqState) {
+	s.State = val
+}
+
+// SetDescription sets the value of Description.
+func (s *IssuesUpdateMilestoneReq) SetDescription(val OptString) {
+	s.Description = val
+}
+
+// SetDueOn sets the value of DueOn.
+func (s *IssuesUpdateMilestoneReq) SetDueOn(val OptDateTime) {
+	s.DueOn = val
+}
+
+// The state of the milestone. Either `open` or `closed`.
+type IssuesUpdateMilestoneReqState string
+
+const (
+	IssuesUpdateMilestoneReqStateOpen   IssuesUpdateMilestoneReqState = "open"
+	IssuesUpdateMilestoneReqStateClosed IssuesUpdateMilestoneReqState = "closed"
+)
+
+// AllValues returns all IssuesUpdateMilestoneReqState values.
+func (IssuesUpdateMilestoneReqState) AllValues() []IssuesUpdateMilestoneReqState {
+	return []IssuesUpdateMilestoneReqState{
+		IssuesUpdateMilestoneReqStateOpen,
+		IssuesUpdateMilestoneReqStateClosed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesUpdateMilestoneReqState) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesUpdateMilestoneReqStateOpen:
+		return []byte(s), nil
+	case IssuesUpdateMilestoneReqStateClosed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesUpdateMilestoneReqState) UnmarshalText(data []byte) error {
+	switch IssuesUpdateMilestoneReqState(data) {
+	case IssuesUpdateMilestoneReqStateOpen:
+		*s = IssuesUpdateMilestoneReqStateOpen
+		return nil
+	case IssuesUpdateMilestoneReqStateClosed:
+		*s = IssuesUpdateMilestoneReqStateClosed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 type IssuesUpdateMovedPermanently BasicError
 
@@ -16057,6 +16526,34 @@ func (s *Label) SetArchivedBy(val NilSimpleUser) {
 
 func (*Label) issuesGetLabelRes() {}
 
+// LabelHeaders wraps Label with response headers.
+type LabelHeaders struct {
+	Location OptString
+	Response Label
+}
+
+// GetLocation returns the value of Location.
+func (s *LabelHeaders) GetLocation() OptString {
+	return s.Location
+}
+
+// GetResponse returns the value of Response.
+func (s *LabelHeaders) GetResponse() Label {
+	return s.Response
+}
+
+// SetLocation sets the value of Location.
+func (s *LabelHeaders) SetLocation(val OptString) {
+	s.Location = val
+}
+
+// SetResponse sets the value of Response.
+func (s *LabelHeaders) SetResponse(val Label) {
+	s.Response = val
+}
+
+func (*LabelHeaders) issuesCreateLabelRes() {}
+
 // Hypermedia Link.
 // Ref: #/components/schemas/link
 type Link struct {
@@ -16103,6 +16600,262 @@ func (s MetaGetZenOK) Read(p []byte) (n int, err error) {
 		return 0, io.EOF
 	}
 	return s.Data.Read(p)
+}
+
+// A collection of related issues and pull requests.
+// Ref: #/components/schemas/milestone
+type Milestone struct {
+	URL       string `json:"url"`
+	HTMLURL   string `json:"html_url"`
+	LabelsURL string `json:"labels_url"`
+	ID        int    `json:"id"`
+	NodeID    string `json:"node_id"`
+	// The number of the milestone.
+	Number int `json:"number"`
+	// The state of the milestone.
+	State MilestoneState `json:"state"`
+	// The title of the milestone.
+	Title        string                `json:"title"`
+	Description  NilString             `json:"description"`
+	Creator      NilNullableSimpleUser `json:"creator"`
+	OpenIssues   int                   `json:"open_issues"`
+	ClosedIssues int                   `json:"closed_issues"`
+	CreatedAt    time.Time             `json:"created_at"`
+	UpdatedAt    time.Time             `json:"updated_at"`
+	ClosedAt     NilDateTime           `json:"closed_at"`
+	DueOn        NilDateTime           `json:"due_on"`
+}
+
+// GetURL returns the value of URL.
+func (s *Milestone) GetURL() string {
+	return s.URL
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *Milestone) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetLabelsURL returns the value of LabelsURL.
+func (s *Milestone) GetLabelsURL() string {
+	return s.LabelsURL
+}
+
+// GetID returns the value of ID.
+func (s *Milestone) GetID() int {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *Milestone) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetNumber returns the value of Number.
+func (s *Milestone) GetNumber() int {
+	return s.Number
+}
+
+// GetState returns the value of State.
+func (s *Milestone) GetState() MilestoneState {
+	return s.State
+}
+
+// GetTitle returns the value of Title.
+func (s *Milestone) GetTitle() string {
+	return s.Title
+}
+
+// GetDescription returns the value of Description.
+func (s *Milestone) GetDescription() NilString {
+	return s.Description
+}
+
+// GetCreator returns the value of Creator.
+func (s *Milestone) GetCreator() NilNullableSimpleUser {
+	return s.Creator
+}
+
+// GetOpenIssues returns the value of OpenIssues.
+func (s *Milestone) GetOpenIssues() int {
+	return s.OpenIssues
+}
+
+// GetClosedIssues returns the value of ClosedIssues.
+func (s *Milestone) GetClosedIssues() int {
+	return s.ClosedIssues
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *Milestone) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *Milestone) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// GetClosedAt returns the value of ClosedAt.
+func (s *Milestone) GetClosedAt() NilDateTime {
+	return s.ClosedAt
+}
+
+// GetDueOn returns the value of DueOn.
+func (s *Milestone) GetDueOn() NilDateTime {
+	return s.DueOn
+}
+
+// SetURL sets the value of URL.
+func (s *Milestone) SetURL(val string) {
+	s.URL = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *Milestone) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetLabelsURL sets the value of LabelsURL.
+func (s *Milestone) SetLabelsURL(val string) {
+	s.LabelsURL = val
+}
+
+// SetID sets the value of ID.
+func (s *Milestone) SetID(val int) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *Milestone) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetNumber sets the value of Number.
+func (s *Milestone) SetNumber(val int) {
+	s.Number = val
+}
+
+// SetState sets the value of State.
+func (s *Milestone) SetState(val MilestoneState) {
+	s.State = val
+}
+
+// SetTitle sets the value of Title.
+func (s *Milestone) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetDescription sets the value of Description.
+func (s *Milestone) SetDescription(val NilString) {
+	s.Description = val
+}
+
+// SetCreator sets the value of Creator.
+func (s *Milestone) SetCreator(val NilNullableSimpleUser) {
+	s.Creator = val
+}
+
+// SetOpenIssues sets the value of OpenIssues.
+func (s *Milestone) SetOpenIssues(val int) {
+	s.OpenIssues = val
+}
+
+// SetClosedIssues sets the value of ClosedIssues.
+func (s *Milestone) SetClosedIssues(val int) {
+	s.ClosedIssues = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *Milestone) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *Milestone) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// SetClosedAt sets the value of ClosedAt.
+func (s *Milestone) SetClosedAt(val NilDateTime) {
+	s.ClosedAt = val
+}
+
+// SetDueOn sets the value of DueOn.
+func (s *Milestone) SetDueOn(val NilDateTime) {
+	s.DueOn = val
+}
+
+func (*Milestone) issuesGetMilestoneRes() {}
+
+// MilestoneHeaders wraps Milestone with response headers.
+type MilestoneHeaders struct {
+	Location OptString
+	Response Milestone
+}
+
+// GetLocation returns the value of Location.
+func (s *MilestoneHeaders) GetLocation() OptString {
+	return s.Location
+}
+
+// GetResponse returns the value of Response.
+func (s *MilestoneHeaders) GetResponse() Milestone {
+	return s.Response
+}
+
+// SetLocation sets the value of Location.
+func (s *MilestoneHeaders) SetLocation(val OptString) {
+	s.Location = val
+}
+
+// SetResponse sets the value of Response.
+func (s *MilestoneHeaders) SetResponse(val Milestone) {
+	s.Response = val
+}
+
+func (*MilestoneHeaders) issuesCreateMilestoneRes() {}
+
+// The state of the milestone.
+type MilestoneState string
+
+const (
+	MilestoneStateOpen   MilestoneState = "open"
+	MilestoneStateClosed MilestoneState = "closed"
+)
+
+// AllValues returns all MilestoneState values.
+func (MilestoneState) AllValues() []MilestoneState {
+	return []MilestoneState{
+		MilestoneStateOpen,
+		MilestoneStateClosed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s MilestoneState) MarshalText() ([]byte, error) {
+	switch s {
+	case MilestoneStateOpen:
+		return []byte(s), nil
+	case MilestoneStateClosed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *MilestoneState) UnmarshalText(data []byte) error {
+	switch MilestoneState(data) {
+	case MilestoneStateOpen:
+		*s = MilestoneStateOpen
+		return nil
+	case MilestoneStateClosed:
+		*s = MilestoneStateClosed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // Minimal Repository.
@@ -25020,6 +25773,52 @@ func (o OptIssuePullRequest) Or(d IssuePullRequest) IssuePullRequest {
 	return d
 }
 
+// NewOptIssuesCreateMilestoneReqState returns new OptIssuesCreateMilestoneReqState with value set to v.
+func NewOptIssuesCreateMilestoneReqState(v IssuesCreateMilestoneReqState) OptIssuesCreateMilestoneReqState {
+	return OptIssuesCreateMilestoneReqState{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesCreateMilestoneReqState is optional IssuesCreateMilestoneReqState.
+type OptIssuesCreateMilestoneReqState struct {
+	Value IssuesCreateMilestoneReqState
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesCreateMilestoneReqState was set.
+func (o OptIssuesCreateMilestoneReqState) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesCreateMilestoneReqState) Reset() {
+	var v IssuesCreateMilestoneReqState
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesCreateMilestoneReqState) SetTo(v IssuesCreateMilestoneReqState) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesCreateMilestoneReqState) Get() (v IssuesCreateMilestoneReqState, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesCreateMilestoneReqState) Or(d IssuesCreateMilestoneReqState) IssuesCreateMilestoneReqState {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptIssuesLockReqLockReason returns new OptIssuesLockReqLockReason with value set to v.
 func NewOptIssuesLockReqLockReason(v IssuesLockReqLockReason) OptIssuesLockReqLockReason {
 	return OptIssuesLockReqLockReason{
@@ -25060,6 +25859,144 @@ func (o OptIssuesLockReqLockReason) Get() (v IssuesLockReqLockReason, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptIssuesLockReqLockReason) Or(d IssuesLockReqLockReason) IssuesLockReqLockReason {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateLabelReq returns new OptIssuesUpdateLabelReq with value set to v.
+func NewOptIssuesUpdateLabelReq(v IssuesUpdateLabelReq) OptIssuesUpdateLabelReq {
+	return OptIssuesUpdateLabelReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateLabelReq is optional IssuesUpdateLabelReq.
+type OptIssuesUpdateLabelReq struct {
+	Value IssuesUpdateLabelReq
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateLabelReq was set.
+func (o OptIssuesUpdateLabelReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateLabelReq) Reset() {
+	var v IssuesUpdateLabelReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateLabelReq) SetTo(v IssuesUpdateLabelReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateLabelReq) Get() (v IssuesUpdateLabelReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateLabelReq) Or(d IssuesUpdateLabelReq) IssuesUpdateLabelReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateMilestoneReq returns new OptIssuesUpdateMilestoneReq with value set to v.
+func NewOptIssuesUpdateMilestoneReq(v IssuesUpdateMilestoneReq) OptIssuesUpdateMilestoneReq {
+	return OptIssuesUpdateMilestoneReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateMilestoneReq is optional IssuesUpdateMilestoneReq.
+type OptIssuesUpdateMilestoneReq struct {
+	Value IssuesUpdateMilestoneReq
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateMilestoneReq was set.
+func (o OptIssuesUpdateMilestoneReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateMilestoneReq) Reset() {
+	var v IssuesUpdateMilestoneReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateMilestoneReq) SetTo(v IssuesUpdateMilestoneReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateMilestoneReq) Get() (v IssuesUpdateMilestoneReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateMilestoneReq) Or(d IssuesUpdateMilestoneReq) IssuesUpdateMilestoneReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesUpdateMilestoneReqState returns new OptIssuesUpdateMilestoneReqState with value set to v.
+func NewOptIssuesUpdateMilestoneReqState(v IssuesUpdateMilestoneReqState) OptIssuesUpdateMilestoneReqState {
+	return OptIssuesUpdateMilestoneReqState{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesUpdateMilestoneReqState is optional IssuesUpdateMilestoneReqState.
+type OptIssuesUpdateMilestoneReqState struct {
+	Value IssuesUpdateMilestoneReqState
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesUpdateMilestoneReqState was set.
+func (o OptIssuesUpdateMilestoneReqState) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesUpdateMilestoneReqState) Reset() {
+	var v IssuesUpdateMilestoneReqState
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesUpdateMilestoneReqState) SetTo(v IssuesUpdateMilestoneReqState) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesUpdateMilestoneReqState) Get() (v IssuesUpdateMilestoneReqState, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesUpdateMilestoneReqState) Or(d IssuesUpdateMilestoneReqState) IssuesUpdateMilestoneReqState {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -49523,13 +50460,17 @@ func (s *ValidationError) SetErrors(val []ValidationErrorErrorsItem) {
 func (*ValidationError) activityGetStargazerHistoryForRepoRes()                 {}
 func (*ValidationError) activityListStargazersForRepoRes()                      {}
 func (*ValidationError) appsCreateInstallationAccessTokenRes()                  {}
+func (*ValidationError) issuesAddLabelsRes()                                    {}
 func (*ValidationError) issuesCreateCommentRes()                                {}
+func (*ValidationError) issuesCreateLabelRes()                                  {}
+func (*ValidationError) issuesCreateMilestoneRes()                              {}
 func (*ValidationError) issuesCreateRes()                                       {}
 func (*ValidationError) issuesListCommentsForRepoRes()                          {}
 func (*ValidationError) issuesListForRepoRes()                                  {}
 func (*ValidationError) issuesListRes()                                         {}
 func (*ValidationError) issuesLockRes()                                         {}
 func (*ValidationError) issuesPinCommentRes()                                   {}
+func (*ValidationError) issuesSetLabelsRes()                                    {}
 func (*ValidationError) issuesUpdateCommentRes()                                {}
 func (*ValidationError) issuesUpdateRes()                                       {}
 func (*ValidationError) orgsBlockUserRes()                                      {}

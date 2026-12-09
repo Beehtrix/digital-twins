@@ -21,6 +21,7 @@ const (
 	TypeLabelDeleted     eventlog.Type = "label_deleted"
 	TypeMilestoneCreated eventlog.Type = "milestone_created"
 	TypeMilestoneChanged eventlog.Type = "milestone_changed"
+	TypeMilestoneDeleted eventlog.Type = "milestone_deleted"
 	TypeReviewRuleSet    eventlog.Type = "review_rule_set"
 	TypeCommitsPushed    eventlog.Type = "commits_pushed"
 )
@@ -61,6 +62,9 @@ func (p LabelCreated) check(d *Domain, ev eventlog.Event) error {
 	if p.Color != "" && !colorPattern.MatchString(p.Color) {
 		return fmt.Errorf("%w: label colour %q is not six hex digits", eventlog.ErrInvalid, p.Color)
 	}
+	if err := validLabelDescription(p.Description); err != nil {
+		return err
+	}
 	if a.rs.labels[fold(p.Name)] != nil {
 		return fmt.Errorf("%w: label %q in %s", eventlog.ErrExists, p.Name, p.Repo)
 	}
@@ -69,6 +73,13 @@ func (p LabelCreated) check(d *Domain, ev eventlog.Event) error {
 
 func (p LabelCreated) apply(d *Domain, _ eventlog.Event) {
 	d.state(p.Repo).labels[fold(p.Name)] = &label{name: p.Name}
+}
+
+func validLabelDescription(d string) error {
+	if len([]rune(d)) > MaxLabelDescription {
+		return fmt.Errorf("%w: label description of %d characters (the limit is %d)", eventlog.ErrInvalid, len([]rune(d)), MaxLabelDescription)
+	}
+	return nil
 }
 
 func validLabelName(name string) error {
@@ -113,6 +124,9 @@ func (p LabelChanged) check(d *Domain, ev eventlog.Event) error {
 	}
 	if p.Color != nil && !colorPattern.MatchString(*p.Color) {
 		return fmt.Errorf("%w: label colour %q is not six hex digits", eventlog.ErrInvalid, *p.Color)
+	}
+	if p.Description != nil {
+		return validLabelDescription(*p.Description)
 	}
 	return nil
 }
@@ -177,18 +191,26 @@ type MilestoneCreated struct {
 func (MilestoneCreated) EventType() eventlog.Type { return TypeMilestoneCreated }
 
 func (p MilestoneCreated) check(d *Domain, ev eventlog.Event) error {
-	if _, err := d.repoAccess(ev, p.Repo, orgdomain.Triage); err != nil {
+	a, err := d.repoAccess(ev, p.Repo, orgdomain.Triage)
+	if err != nil {
 		return err
 	}
 	if p.Title == "" {
 		return fmt.Errorf("%w: milestone with no title", eventlog.ErrInvalid)
 	}
+	if a.rs.milestoneTitled(p.Title) != 0 {
+		return fmt.Errorf("%w: milestone %q in %s", eventlog.ErrExists, p.Title, p.Repo)
+	}
 	return requireWholeSecond(p.DueOn, "milestone due date")
 }
 
+// apply takes the repository's next milestone number, which only rises:
+// deleting a milestone doesn't free its number (captured: issues-rest's
+// second version's milestones are 3 and 4, after the first version deleted 2).
 func (p MilestoneCreated) apply(d *Domain, _ eventlog.Event) {
 	rs := d.state(p.Repo)
-	rs.milestones[len(rs.milestones)+1] = &milestone{title: p.Title, state: MilestoneOpen}
+	rs.nextMilestone++
+	rs.milestones[rs.nextMilestone] = &milestone{title: p.Title, state: MilestoneOpen}
 }
 
 // MilestoneChanged is someone with triage editing or closing a milestone.
@@ -219,6 +241,11 @@ func (p MilestoneChanged) check(d *Domain, ev eventlog.Event) error {
 	if p.Title != nil && *p.Title == "" {
 		return fmt.Errorf("%w: milestone with no title", eventlog.ErrInvalid)
 	}
+	if p.Title != nil {
+		if other := a.rs.milestoneTitled(*p.Title); other != 0 && other != p.Number {
+			return fmt.Errorf("%w: milestone %q in %s", eventlog.ErrExists, *p.Title, p.Repo)
+		}
+	}
 	if p.State != nil && *p.State != MilestoneOpen && *p.State != MilestoneClosed {
 		return fmt.Errorf("%w: milestone state %q (want open or closed)", eventlog.ErrInvalid, *p.State)
 	}
@@ -232,6 +259,39 @@ func (p MilestoneChanged) apply(d *Domain, _ eventlog.Event) {
 	}
 	if p.Title != nil {
 		m.title = *p.Title
+	}
+}
+
+// MilestoneDeleted is someone with triage deleting a milestone: every issue
+// and pull request in it is taken out of it, and its number is not used
+// again. GitHub's own 422 for a milestone filter naming it afterwards is the
+// API's (captured: the issues capture, after pr-bumps deleted #1).
+type MilestoneDeleted struct {
+	Repo   string `json:"repo"`
+	Number int    `json:"number"`
+}
+
+// EventType implements eventlog.Payload.
+func (MilestoneDeleted) EventType() eventlog.Type { return TypeMilestoneDeleted }
+
+func (p MilestoneDeleted) check(d *Domain, ev eventlog.Event) error {
+	a, err := d.repoAccess(ev, p.Repo, orgdomain.Triage)
+	if err != nil {
+		return err
+	}
+	if a.rs.milestones[p.Number] == nil {
+		return fmt.Errorf("%w: milestone %d in %s", eventlog.ErrReference, p.Number, p.Repo)
+	}
+	return nil
+}
+
+func (p MilestoneDeleted) apply(d *Domain, _ eventlog.Event) {
+	rs := d.state(p.Repo)
+	delete(rs.milestones, p.Number)
+	for _, is := range rs.issues {
+		if is.milestone == p.Number {
+			is.milestone = 0
+		}
 	}
 }
 

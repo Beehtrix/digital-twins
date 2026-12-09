@@ -95,7 +95,7 @@ func applyIssueOpened(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdo
 		}
 	}
 	if p.Milestone != 0 {
-		return setMilestone(ctx, tx, id, p.Milestone)
+		return setMilestone(ctx, tx, ev, id, p.Milestone)
 	}
 	return nil
 }
@@ -182,21 +182,37 @@ func applyIssueUnlabeled(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p pr
 	return execOne(ctx, tx, `DELETE FROM issue_labels WHERE issue_id = ? AND label_id = ?`, id, label)
 }
 
-func setMilestone(ctx context.Context, tx *sql.Tx, id int64, number int) error {
-	return execOne(ctx, tx, `UPDATE issues SET milestone_id = (SELECT m.id FROM milestones m WHERE m.repo_id = issues.repo_id AND m.number = ?) WHERE id = ?`, number, id)
+// setMilestone puts the issue in the milestone of that number, and moves the
+// updated_at of the milestone it leaves and of the one it enters to the
+// event's time (captured: issues-rest 012 opened #1 in milestone 1, whose
+// updated_at moved to its creation; 042 moved it to milestone 2, which took
+// that second, and milestone 1 a second later; 044 took it out of 2, which
+// took that second; pr-bumps 069). It is here, not in the updated_at system,
+// because by then the milestone it left is forgotten.
+func setMilestone(ctx context.Context, tx *sql.Tx, ev eventlog.Event, id int64, number int) error {
+	if err := exec(ctx, tx, `UPDATE milestones SET updated_at = ? WHERE id = (SELECT milestone_id FROM issues WHERE id = ?)`, ts(ev), id); err != nil {
+		return err
+	}
+	if err := execOne(ctx, tx, `UPDATE issues SET milestone_id = (SELECT m.id FROM milestones m WHERE m.repo_id = issues.repo_id AND m.number = ?) WHERE id = ?`, number, id); err != nil {
+		return err
+	}
+	return exec(ctx, tx, `UPDATE milestones SET updated_at = ? WHERE id = (SELECT milestone_id FROM issues WHERE id = ?)`, ts(ev), id)
 }
 
-func applyIssueMilestoned(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueMilestoned) error {
+func applyIssueMilestoned(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.IssueMilestoned) error {
 	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
 	if err != nil {
 		return err
 	}
-	return setMilestone(ctx, tx, id, p.Milestone)
+	return setMilestone(ctx, tx, ev, id, p.Milestone)
 }
 
-func applyIssueDemilestoned(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.IssueDemilestoned) error {
+func applyIssueDemilestoned(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.IssueDemilestoned) error {
 	id, err := issueIDOf(ctx, tx, p.Repo, p.Number)
 	if err != nil {
+		return err
+	}
+	if err := exec(ctx, tx, `UPDATE milestones SET updated_at = ? WHERE id = (SELECT milestone_id FROM issues WHERE id = ?)`, ts(ev), id); err != nil {
 		return err
 	}
 	return execOne(ctx, tx, `UPDATE issues SET milestone_id = NULL WHERE id = ?`, id)

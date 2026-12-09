@@ -7,6 +7,7 @@ import (
 	"mime"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/ogen-go/ogen/ogenerrors"
 	"github.com/ogen-go/ogen/validate"
@@ -256,6 +257,8 @@ const (
 //   - not JSON, or no body where one is needed: 400 "Problems parsing JSON";
 //   - a required field missing: 422 "Invalid request." naming it, as GitHub
 //     words it ("name" wasn't supplied.);
+//   - a value that isn't a date-time where one is wanted: 422 "Invalid request."
+//     naming it (captured: a milestone's due_on);
 //   - anything else (a value of the wrong type, one outside an enum): 501,
 //     because GitHub's wording for those wasn't captured.
 //
@@ -267,7 +270,12 @@ func (x *exchange) badBody(err error) bool {
 	}
 	var body *ogenerrors.DecodeBodyError
 	var invalid *validate.Error
+	var badTime *time.ParseError
 	switch {
+	case errors.As(err, &badTime):
+		// A date that isn't one (captured: issues-rest 274, a milestone's
+		// due_on of "bogus"), in GitHub's schema check's wording.
+		x.problem = &problem{status: http.StatusUnprocessableEntity, message: invalidRequest + badTime.Value + " is not a valid date-time.", docs: x.op.docs}
 	case errors.Is(err, validate.ErrBodyRequired),
 		errors.As(err, &body) && !json.Valid(body.Body):
 		x.problem = &problem{status: http.StatusBadRequest, message: problemsParsingJSON, docs: x.op.docs}

@@ -49,14 +49,11 @@ func issueCommentDeclarations() []Declared {
 		bump   = "on a plain issue GitHub's updated_at moved for a comment's creation (issues-rest 093, 098, 104) and for admin's own edit (106, read at 131), but not for bravo's edit of its own comment (103, read at 104) nor for bravo's delete of admin's (129, read at 131); the twin bumps for the edit and the delete, as a pull request's do (captured: pr-bumps). A late bump (consistency.md) would fit the reads a second or two after, or the issue's author causing none; no capture tells them apart (backlog: issue-write-unknowns)"
 		bravo  = "GitHub refused bravo, who has write, a second comment on admin's closed issue (422 \"Could not resolve to a node with the global id of 'I_...'\", issues-rest 097 and 437), where the twin accepts it; the issue then shows the one comment fewer and no bump from it (card 091's cause, backlog: issue-write-unknowns). The reads of bravo's issue after the assignments the twin made (card 091's) show its assignee too"
 	)
-	const milestone = "every comment step names bravo's first issue, which the replay can't make until card 095 implements the milestone it is created in (card 092's cause): the twin is asked with a stand-in ID and answers NOT_FOUND, and the reads of issue #1 are charlie's, with none of the comments"
 	hiddenLists := []int{111, 112, 114, 118, 119, 120, 121, 123, 124, 451, 452, 454, 458, 459, 460, 461, 463, 464}
 	issueReads := []int{98, 104, 131, 259, 260, 263, 438, 444, 471}
 	listItems := "body[*].id|body[*].node_id|body[*].html_url|body[*].url|body[*].reactions.url|body[*].body|body[*].issue_url|body[*].created_at|body[*].updated_at|body[*]"
 	gqlItems := "body.data.repository.pullRequest.comments.nodes[*].databaseId|body.data.repository.pullRequest.comments.nodes[*].body|body.data.repository.pullRequest.comments.nodes[*].createdAt|body.data.repository.pullRequest.comments.nodes[*].updatedAt|body.data.repository.pullRequest.comments.nodes[*]|body.data.repository.pullRequest.comments.edges[*].node.databaseId|body.data.repository.pullRequest.comments.edges[*].node.body|body.data.repository.pullRequest.comments.edges[*]"
 	return []Declared{
-		{Cause: causeMilestoneBind, Reason: milestone, Scenario: scIssuesGraphQL, Steps: slices.Concat([]int{48, 49}, stepRange(56, 71)), Where: WhereRequest},
-		{Cause: causeMilestoneBind, Reason: milestone, Scenario: scIssuesGraphQL, Steps: []int{142, 143, 144, 148, 149}, Where: "body.data.repository.issue.comments*"},
 		{Cause: causePinRollout, Reason: pin, Scenario: scTies, Where: wherePin, Kind: DivExtra},
 		{Cause: causePinRollout, Reason: pin, Scenario: scPRBumps, Where: wherePin, Kind: DivExtra},
 		{Cause: causePinRollout, Reason: pin, Scenario: scEdges, Where: wherePin, Kind: DivExtra},

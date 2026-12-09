@@ -53,3 +53,12 @@ func runDeletedLabels(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error 
 	}
 	return exec(ctx, tx, `DELETE FROM labels WHERE deleted = 1`)
 }
+
+// runDeletedMilestones removes the milestones milestone_deleted marked; the
+// issues and pull requests in them lose it by the column's ON DELETE SET NULL.
+func runDeletedMilestones(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
+	if _, ok := ev.Payload.(prdomain.MilestoneDeleted); !ok {
+		return nil
+	}
+	return exec(ctx, tx, `DELETE FROM milestones WHERE deleted = 1`)
+}

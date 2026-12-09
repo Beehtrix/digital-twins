@@ -101,8 +101,9 @@ func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
 	// a pull request; card 073's PATCH writes are believed the same), and
 	// an issue type's create and update, both 200s (captured: issues-rest,
 	// card 090), and a comment's pin, a PUT's 200 (captured: issues-rest
-	// 125, card 094).
-	if c.status == http.StatusCreated || (c.status == http.StatusOK && (r.Method == http.MethodPatch || issueTypeBodyOp(x.op.id) || x.op.id == opIssuesPinComment)) {
+	// 125, card 094), and the 200 of an issue's labels added, set or taken
+	// off (captured: issues-rest 136 to 140, pr-bumps 037 and 045; card 095).
+	if c.status == http.StatusCreated || (c.status == http.StatusOK && (r.Method == http.MethodPatch || issueTypeBodyOp(x.op.id) || x.op.id == opIssuesPinComment || labelListWriteOp(x.op.id))) {
 		c.created(r, x)
 		return false
 	}

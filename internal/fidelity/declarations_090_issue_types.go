@@ -17,6 +17,6 @@ var issueTypeGraphQLSteps = []int{8, 114, 115, 116, 119, 120, 158} //nolint:goch
 func issueTypeDeclarations() []Declared {
 	const message = "the second deleteIssueType's NOT_FOUND names the deleted type, \"Could not resolve to a node with the global id of '<node ID>'.\", which the twin gives with its own node ID; the normaliser replaces node IDs under id keys, not inside messages (backlog: normalise-ids-in-messages)"
 	return []Declared{
-		{Cause: causeNodeMessage, Reason: message, Scenario: scIssuesGraphQL, Steps: []int{120}, Where: "body.errors[0].message", Kind: DivValue},
+		{Cause: causeNodeMessage, Reason: message, Scenario: scIssuesGraphQL, Steps: []int{120}, Where: whereFirstMessage, Kind: DivValue},
 	}
 }

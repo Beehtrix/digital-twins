@@ -581,8 +581,9 @@ func prChildEntities() []entity {
 }
 
 // repoLabelEntities are a repository's labels (card 033): the list, and each
-// label read by its name, against GraphQL's Repository.labels (by creation,
-// which is ID order: GitHub's defaults first).
+// label read by its name, against GraphQL's Repository.labels ordered by name,
+// as REST's list is (captured, card 095: GitHub's defaults and a repository's
+// own interleave by name; GraphQL's default order is creation).
 func repoLabelEntities() []entity {
 	onlyREST := []reasoned{
 		{"id", "GraphQL's Label has no databaseId"}, {"url", "the API URL"},
@@ -590,7 +591,7 @@ func repoLabelEntities() []entity {
 		{"archived_by", "documented constant: nothing archives a label"},
 	}
 	graphql := func(c *client, v world.Viewer, s string, _ variant) result {
-		return gqlMany(c, v, connection{root: gqlRepoRoot(s), field: "labels"}, labelCols)
+		return gqlMany(c, v, connection{root: gqlRepoRoot(s), field: "labels", args: "orderBy: {field: NAME, direction: ASC}"}, labelCols)
 	}
 	return []entity{
 		{

@@ -104,6 +104,19 @@ func (m *Milestone) Close() *Milestone {
 	return m
 }
 
+// Delete deletes the milestone, which every issue and pull request in it
+// leaves. Its number isn't used again.
+func (m *Milestone) Delete() {
+	m.repo.DeleteMilestone(m.number)
+}
+
+// DeleteMilestone deletes the milestone of that number.
+func (r *RepoRef) DeleteMilestone(number int) *RepoRef {
+	r.w.settle()
+	r.w.emit(r.actor, prdomain.MilestoneDeleted{Repo: r.name, Number: number})
+	return r
+}
+
 // RequireReviews sets what a branch requires of reviews (a repository
 // admin): the number of approvals, and whether a push dismisses them.
 func (r *RepoRef) RequireReviews(branch string, approvals int, dismissStale bool) *RepoRef {

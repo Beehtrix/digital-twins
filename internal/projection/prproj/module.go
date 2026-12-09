@@ -89,7 +89,9 @@ func (m *Module) Apply(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error
 //  10. issue_types_cleared: an organisation's issue type deleted
 //     (orgdomain's issue_type_deleted) leaves the issues that had it with
 //     none (card 091).
-//  11. mentions: the users an issue's, pull request's or comment's text
+//  11. deleted_milestones: removes a milestone milestone_deleted marked,
+//     after the updated_at system has bumped the issues in it (card 095).
+//  12. mentions: the users an issue's, pull request's or comment's text
 //     names, recorded for the issue lists' mentioned filters (card 093).
 func (m *Module) Systems() []projection.System {
 	own := func(ev eventlog.Event) bool { _, ok := m.handlers[ev.Type()]; return ok }
@@ -105,6 +107,7 @@ func (m *Module) Systems() []projection.System {
 		{Name: "updated_at", Run: runBumps(m.bumps)},
 		{Name: "mergeable", Run: ifOwn(own, runMergeability)},
 		{Name: "deleted_labels", Run: ifOwn(own, runDeletedLabels)},
+		{Name: "deleted_milestones", Run: ifOwn(own, runDeletedMilestones)},
 		{Name: "issue_types_cleared", Run: runIssueTypesCleared},
 		{Name: "mentions", Run: ifOwn(own, runMentions)},
 	}
@@ -133,6 +136,7 @@ func handlers() map[eventlog.Type]handler {
 		prdomain.TypeLabelDeleted:           handle(applyLabelDeleted),
 		prdomain.TypeMilestoneCreated:       handle(applyMilestoneCreated),
 		prdomain.TypeMilestoneChanged:       handle(applyMilestoneChanged),
+		prdomain.TypeMilestoneDeleted:       handle(applyMilestoneDeleted),
 		prdomain.TypeReviewRuleSet:          handle(applyReviewRuleSet),
 		prdomain.TypeCommitsPushed:          handle(applyCommitsPushed),
 		prdomain.TypeIssueOpened:            handle(applyIssueOpened),

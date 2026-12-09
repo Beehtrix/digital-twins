@@ -113,7 +113,7 @@ A write whose request needs an ID an earlier unimplemented write was meant to gi
 | GitHub's repository `size` (and an organisation's `disk_usage`) is its storage on disk, which the twin can't derive; the value is declared, its type compared (`repoDeclarations`), on the repository itself (its read, create, fork and update, `parent` and `source`), the repository lists and a pull request's `head.repo` and `base.repo` only: a file's, README's or blob's `size` is bytes, which the twin must match | [REST organisation](rest-organisation.md) (nothing to fix: no content-based rule gives it) |
 | A private repository's `temp_clone_token` is random on GitHub (`causeGitHubRandom`); the twin's is stable per viewer. Declared only where GitHub sent one (`GitHubSent`): a public repository's is `""`, which the twin must match | [REST organisation](rest-organisation.md) |
 | Review body edits | [review-body-edits](../tasks/done/027-graphql-pull-extras.md) |
-| Milestone deletion; milestoning bumps the milestone | card [095](../tasks/ready/095-labels-and-milestones.md) |
+| The milestone an issue left is bumped a second after the issue's own bump (a sub-second timing), and `Repository.issue(number:)` still answers a transferred issue's old number two seconds after the transfer | `declarations_095_labels.go`; [labels and milestones](domain-issues.md#labels-and-milestones) |
 | Asynchronous writes beyond the modelled delays: a force push's `pushed_at` read late, writes straddling a second; the lagging sort key | [consistency](consistency.md#evidence-and-what-isnt-modelled) |
 | GitHub's `mergeable` window after a push varies, and reads inside the second it flips | [consistency](consistency.md#the-push-lag-captured) (nothing to fix: the lab's 1 s fits the most reads) |
 | GitHub hides the comments of the accounts it flagged (charlie, and by the evidence admin) from everyone else and leaves them out of counts | `declarations_094_comments.go`; [issue comments](domain-issues.md#issue-comments) (nothing to fix: no account can be made to test it) |
@@ -132,7 +132,7 @@ The 2026-12-02 captures' causes are in one file per card that will model them, `
 | --- | --- |
 | [031](../tasks/done/031-merges-and-mergeability.md) | done: `mergeable_state` and `merge_commit_sha` move with `mergeable`'s push timing (1, forks, after 032); the merge moves the base a second before `merged_at` (1) |
 | [032](../tasks/done/032-push-visibility-lag.md) | done: the `mergeable` window after a push varies (5, under the shared cause) |
-| [033](../tasks/done/033-repository-lifecycle.md) | done: its causes are modelled. Left: a deleted label's bump landed sooner than `updated_at_delay` (1); milestoning bumps the milestone (1) |
+| [033](../tasks/done/033-repository-lifecycle.md) | done: its causes are modelled. Left: a deleted label's bump landed sooner than `updated_at_delay` (1); the milestone's bump went with card 095 |
 | [034](../tasks/done/034-review-extras.md) | done: what is left is GitHub's `review_comments` counter (1), a late bump (1), a `latestReviews` order (1) and a node ID in an error message (1) |
 | [036](../tasks/done/036-outside-collaborators.md) | done: its causes are modelled (the weak ETags it kept went with the weak-ETag rule, 2026-12-08, and its file with them) |
 | [037](../tasks/done/037-pull-request-forks.md) | done: its causes are modelled (its weak ETag went with the weak-ETag rule, 2026-12-08, and its file with it) |

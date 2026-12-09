@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
+	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
@@ -81,7 +82,9 @@ type commentSubject struct {
 	number   int
 	issueID  int64
 	archived bool
-	read     func() (model.Node, error)
+	// perm is the viewer's permission on its repository.
+	perm orgdomain.Permission
+	read func() (model.Node, error)
 }
 
 func (r *Resolver) commentSubjectOfNode(ctx context.Context, id string) (commentSubject, error) {
@@ -93,7 +96,7 @@ func (r *Resolver) commentSubjectOfNode(ctx context.Context, id string) (comment
 		if err != nil {
 			return commentSubject{}, err
 		}
-		return commentSubject{repo: is.Repo, number: is.Number, issueID: is.ID, archived: is.Repository.Archived, read: func() (model.Node, error) {
+		return commentSubject{repo: is.Repo, number: is.Number, issueID: is.ID, archived: is.Repository.Archived, perm: is.Repository.Permission, read: func() (model.Node, error) {
 			return r.issueRead(ctx, is.ID)
 		}}, nil
 	case err == nil && kind == ids.PullRequest:
@@ -104,7 +107,7 @@ func (r *Resolver) commentSubjectOfNode(ctx context.Context, id string) (comment
 		if err != nil {
 			return commentSubject{}, fail(err, "Could not resolve to a node with the global id of '"+id+"'.")
 		}
-		return commentSubject{repo: p.Repo, number: p.Number, issueID: p.IssueID(), archived: p.Repository.Archived, read: func() (model.Node, error) {
+		return commentSubject{repo: p.Repo, number: p.Number, issueID: p.IssueID(), archived: p.Repository.Archived, perm: p.Repository.Permission, read: func() (model.Node, error) {
 			return r.pullByID(ctx, p.ID)
 		}}, nil
 	}
@@ -126,6 +129,9 @@ func (m mutationResolver) AddComment(ctx context.Context, input model.AddComment
 		return nil, err
 	}
 	rf := commentRefusals(ctx, mutation, input.SubjectID, "with a blank body")
+	// A blank body is UNPROCESSABLE with a null payload (captured: issues-graphql
+	// 059).
+	rf.invalid = func() error { return unprocessable("Body cannot be blank") }
 	// The domain refuses a comment on a locked conversation, and on an archived
 	// repository, with ErrNotAllowed: only the lock is recorded.
 	rf.notAllowed = func() error {

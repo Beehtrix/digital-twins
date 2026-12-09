@@ -124,8 +124,37 @@ func stripBodyDefaults(spec *object) error {
 func trimOperation(op any) error {
 	if o, ok := op.(*object); ok {
 		oneErrorBody(o)
+		anyBody(o)
 	}
 	return defaultMedia(op)
+}
+
+// anyBodies are the operations whose request body GitHub takes in several
+// shapes at once (an object with a list, the list itself, a single name): a
+// oneOf of arrays and objects ogen can't tell apart ("discriminator
+// inference"). Their schema is cut to "any JSON", which ogen generates as a
+// raw value, and the handler reads the shapes itself (card 095: issues/add-labels
+// and issues/set-labels).
+var anyBodies = []string{"issues/add-labels", "issues/set-labels"} //nolint:gochecknoglobals // a constant list
+
+// anyBody makes the request body of one of anyBodies any JSON.
+func anyBody(op *object) {
+	if !slices.Contains(anyBodies, op.str("operationId")) {
+		return
+	}
+	rb, err := op.child("requestBody")
+	if err != nil {
+		return
+	}
+	content, err := rb.child("content")
+	if err != nil {
+		return
+	}
+	media, err := content.child("application/json")
+	if err != nil {
+		return
+	}
+	media.set("schema", newObject())
 }
 
 // starWrapper is whether ref is one of the items of the star media type

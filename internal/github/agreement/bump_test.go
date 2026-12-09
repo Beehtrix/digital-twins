@@ -515,6 +515,9 @@ func repoCases() []bumpCase {
 			event: fixed(`{"actor":"alice","type":"label_deleted","payload":{"repo":"acme/api","label":"critical"}}`), want: pr3},
 		{name: "milestone created", typ: "milestone_created", event: fixed(`{"actor":"alice","type":"milestone_created","payload":{"repo":"acme/api","title":"v2.0"}}`), want: nothing},
 		{name: "milestone changed", typ: "milestone_changed", event: fixed(`{"actor":"alice","type":"milestone_changed","payload":{"repo":"acme/api","number":2,"description":"The next one"}}`), want: subjects("acme/api milestone 2")},
+		// Deleting a milestone bumps what was in it (believed: GitHub gives each a
+		// demilestoned event); pull request 3 was put in milestone 2 above.
+		{name: "milestone deleted", typ: "milestone_deleted", event: fixed(`{"actor":"alice","type":"milestone_deleted","payload":{"repo":"acme/api","number":2}}`), want: pr3},
 		{name: "review rule set", typ: "review_rule_set", event: fixed(`{"actor":"owen","type":"review_rule_set","payload":{"repo":"acme/api","branch":"main","required_approving_review_count":2,"dismiss_stale_reviews":true}}`), want: nothing},
 	}
 }

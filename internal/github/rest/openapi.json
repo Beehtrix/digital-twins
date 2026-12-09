@@ -6119,6 +6119,306 @@
         }
       }
     },
+    "/repos/{owner}/{repo}/issues/{issue_number}/labels": {
+      "get": {
+        "summary": "List labels for an issue",
+        "description": "Lists all labels for an issue.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/list-labels-on-issue",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/labels#list-labels-for-an-issue"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/issue-number"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/label"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "301": {
+            "$ref": "#/components/responses/moved_permanently"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "410": {
+            "$ref": "#/components/responses/gone"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "labels"
+        }
+      },
+      "post": {
+        "summary": "Add labels to an issue",
+        "description": "Adds labels to an issue.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/add-labels",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/labels#add-labels-to-an-issue"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/issue-number"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/label"
+                  }
+                }
+              }
+            }
+          },
+          "301": {
+            "$ref": "#/components/responses/moved_permanently"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "410": {
+            "$ref": "#/components/responses/gone"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "labels"
+        }
+      },
+      "put": {
+        "summary": "Set labels for an issue",
+        "description": "Removes any previous labels and sets the new labels for an issue.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/set-labels",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/labels#set-labels-for-an-issue"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/issue-number"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/label"
+                  }
+                }
+              }
+            }
+          },
+          "301": {
+            "$ref": "#/components/responses/moved_permanently"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "410": {
+            "$ref": "#/components/responses/gone"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "labels"
+        }
+      },
+      "delete": {
+        "summary": "Remove all labels from an issue",
+        "description": "Removes all labels from an issue.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/remove-all-labels",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/labels#remove-all-labels-from-an-issue"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/issue-number"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response"
+          },
+          "301": {
+            "$ref": "#/components/responses/moved_permanently"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "410": {
+            "$ref": "#/components/responses/gone"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "labels"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/issues/{issue_number}/labels/{name}": {
+      "delete": {
+        "summary": "Remove a label from an issue",
+        "description": "Removes the specified label from the issue, and returns the remaining labels on the issue. This endpoint returns a `404 Not Found` status if the label does not exist.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/remove-label",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/labels#remove-a-label-from-an-issue"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/issue-number"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/label"
+                  }
+                }
+              }
+            }
+          },
+          "301": {
+            "$ref": "#/components/responses/moved_permanently"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "410": {
+            "$ref": "#/components/responses/gone"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "labels"
+        }
+      }
+    },
     "/repos/{owner}/{repo}/issues/{issue_number}/lock": {
       "put": {
         "summary": "Lock an issue",
@@ -6356,6 +6656,85 @@
           "category": "issues",
           "subcategory": "labels"
         }
+      },
+      "post": {
+        "summary": "Create a label",
+        "description": "Creates a label for the specified repository with the given name and color. The name and color parameters are required. The color must be a valid [hexadecimal color code](http://www.color-hex.com/).",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/create-label",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/labels#create-a-label"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "The name of the label. Emoji can be added to label names, using either native emoji or colon-style markup. For example, typing `:strawberry:` will render the emoji ![:strawberry:](https://github.githubassets.com/images/icons/emoji/unicode/1f353.png \":strawberry:\"). For a full list of available emoji and codes, see \"[Emoji cheat sheet](https://github.com/ikatyang/emoji-cheat-sheet).\""
+                  },
+                  "color": {
+                    "type": "string",
+                    "description": "The [hexadecimal color code](http://www.color-hex.com/) for the label, without the leading `#`."
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "A short description of the label. Must be 100 characters or fewer."
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/label"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "example": "https://api.github.com/repos/octocat/Hello-World/labels/bug",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "labels"
+        }
       }
     },
     "/repos/{owner}/{repo}/labels/{name}": {
@@ -6399,6 +6778,502 @@
           },
           "404": {
             "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "labels"
+        }
+      },
+      "patch": {
+        "summary": "Update a label",
+        "description": "Updates a label using the given label name.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/update-label",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/labels#update-a-label"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "new_name": {
+                    "type": "string",
+                    "description": "The new name of the label. Emoji can be added to label names, using either native emoji or colon-style markup. For example, typing `:strawberry:` will render the emoji ![:strawberry:](https://github.githubassets.com/images/icons/emoji/unicode/1f353.png \":strawberry:\"). For a full list of available emoji and codes, see \"[Emoji cheat sheet](https://github.com/ikatyang/emoji-cheat-sheet).\""
+                  },
+                  "color": {
+                    "type": "string",
+                    "description": "The [hexadecimal color code](http://www.color-hex.com/) for the label, without the leading `#`."
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "A short description of the label. Must be 100 characters or fewer."
+                  },
+                  "archived": {
+                    "type": "boolean",
+                    "description": "Whether to archive or unarchive the label. Archived labels cannot be added to issues or pull requests. For more information, see \"[Archiving labels](https://docs.github.com/issues/organizing-your-work-with-labels/managing-labels).\""
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/label"
+                }
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "labels"
+        }
+      },
+      "delete": {
+        "summary": "Delete a label",
+        "description": "Deletes a label using the given label name.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/delete-label",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/labels#delete-a-label"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "labels"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/milestones": {
+      "get": {
+        "summary": "List milestones",
+        "description": "Lists milestones for a repository.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/list-milestones",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/milestones#list-milestones"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "name": "state",
+            "description": "The state of the milestone. Either `open`, `closed`, or `all`.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "description": "What to sort results by. Either `due_on` or `completeness`.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "description": "The direction of the sort. Either `asc` or `desc`.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/milestone"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "milestones"
+        }
+      },
+      "post": {
+        "summary": "Create a milestone",
+        "description": "Creates a milestone.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/create-milestone",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/milestones#create-a-milestone"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "The title of the milestone."
+                  },
+                  "state": {
+                    "type": "string",
+                    "description": "The state of the milestone. Either `open` or `closed`.",
+                    "enum": [
+                      "open",
+                      "closed"
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "A description of the milestone."
+                  },
+                  "due_on": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "The milestone due date. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`."
+                  }
+                },
+                "required": [
+                  "title"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/milestone"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "example": "https://api.github.com/repos/octocat/Hello-World/milestones/1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "milestones"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/milestones/{milestone_number}": {
+      "get": {
+        "summary": "Get a milestone",
+        "description": "Gets a milestone using the given milestone number.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/get-milestone",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/milestones#get-a-milestone"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/milestone-number"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/milestone"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "milestones"
+        }
+      },
+      "patch": {
+        "summary": "Update a milestone",
+        "description": "",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/update-milestone",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/milestones#update-a-milestone"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/milestone-number"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "The title of the milestone."
+                  },
+                  "state": {
+                    "type": "string",
+                    "description": "The state of the milestone. Either `open` or `closed`.",
+                    "enum": [
+                      "open",
+                      "closed"
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "A description of the milestone."
+                  },
+                  "due_on": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "The milestone due date. This is a timestamp in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) format: `YYYY-MM-DDTHH:MM:SSZ`."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/milestone"
+                }
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "milestones"
+        }
+      },
+      "delete": {
+        "summary": "Delete a milestone",
+        "description": "Deletes a milestone using the given milestone number.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/delete-milestone",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/milestones#delete-a-milestone"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/milestone-number"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "issues",
+          "subcategory": "milestones"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/milestones/{milestone_number}/labels": {
+      "get": {
+        "summary": "List labels for issues in a milestone",
+        "description": "Lists labels for issues in a milestone.",
+        "tags": [
+          "issues"
+        ],
+        "operationId": "issues/list-labels-for-milestone",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/issues/labels#list-labels-for-issues-in-a-milestone"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "$ref": "#/components/parameters/milestone-number"
+          },
+          {
+            "$ref": "#/components/parameters/per-page"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/label"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "$ref": "#/components/headers/link"
+              }
+            }
           }
         },
         "x-github": {
@@ -11463,6 +12338,15 @@
           "type": "string"
         }
       },
+      "milestone-number": {
+        "name": "milestone_number",
+        "description": "The number that identifies the milestone.",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer"
+        }
+      },
       "order": {
         "name": "order",
         "description": "Determines whether the first search result returned is the highest number of matches (`desc`) or lowest number of matches (`asc`). This parameter is ignored unless you provide `sort`.",
@@ -14765,6 +15649,108 @@
         },
         "required": [
           "href"
+        ]
+      },
+      "milestone": {
+        "title": "Milestone",
+        "description": "A collection of related issues and pull requests.",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "example": "https://api.github.com/repos/octocat/Hello-World/milestones/1"
+          },
+          "html_url": {
+            "type": "string",
+            "example": "https://github.com/octocat/Hello-World/milestones/v1.0"
+          },
+          "labels_url": {
+            "type": "string",
+            "example": "https://api.github.com/repos/octocat/Hello-World/milestones/1/labels"
+          },
+          "id": {
+            "type": "integer",
+            "example": 1002604
+          },
+          "node_id": {
+            "type": "string",
+            "example": "MDk6TWlsZXN0b25lMTAwMjYwNA=="
+          },
+          "number": {
+            "description": "The number of the milestone.",
+            "type": "integer",
+            "example": 42
+          },
+          "state": {
+            "description": "The state of the milestone.",
+            "example": "open",
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ]
+          },
+          "title": {
+            "description": "The title of the milestone.",
+            "example": "v1.0",
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "example": "Tracking milestone for version 1.0",
+            "nullable": true
+          },
+          "creator": {
+            "$ref": "#/components/schemas/nullable-simple-user"
+          },
+          "open_issues": {
+            "type": "integer",
+            "example": 4
+          },
+          "closed_issues": {
+            "type": "integer",
+            "example": 8
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2011-04-10T20:09:31Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2014-03-03T18:58:10Z"
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2013-02-12T13:22:01Z",
+            "nullable": true
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2012-10-09T23:39:01Z",
+            "nullable": true
+          }
+        },
+        "required": [
+          "closed_issues",
+          "creator",
+          "description",
+          "due_on",
+          "closed_at",
+          "id",
+          "node_id",
+          "labels_url",
+          "html_url",
+          "number",
+          "open_issues",
+          "state",
+          "title",
+          "url",
+          "created_at",
+          "updated_at"
         ]
       },
       "minimal-repository": {

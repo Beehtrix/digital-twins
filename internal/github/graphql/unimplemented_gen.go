@@ -7,6 +7,7 @@ import (
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/model"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/scalar"
 )
 
 // Unimplemented is the resolver root where every resolver answers "not
@@ -266,8 +267,28 @@ func (UnimplementedLabel) Issues(ctx context.Context, obj *model.Label, after *s
 	var zero *model.IssueConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedLabel) Repository(ctx context.Context, obj *model.Label) (*model.Repository, error) {
+	var zero *model.Repository
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedMilestone) DescriptionHTML(ctx context.Context, obj *model.Milestone) (*string, error) {
+	var zero *string
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedMilestone) Issues(ctx context.Context, obj *model.Milestone, after *string, before *string, filterBy *model.IssueFilters, first *int, labels []string, last *int, orderBy *model.IssueOrder, states []model.IssueState) (*model.IssueConnection, error) {
 	var zero *model.IssueConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedMilestone) Repository(ctx context.Context, obj *model.Milestone) (*model.Repository, error) {
+	var zero *model.Repository
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedMilestone) ViewerCanClose(ctx context.Context, obj *model.Milestone) (bool, error) {
+	var zero bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedMilestone) ViewerCanReopen(ctx context.Context, obj *model.Milestone) (bool, error) {
+	var zero bool
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedMutation) AbortQueuedMigrations(ctx context.Context, input model.AbortQueuedMigrationsInput) (*model.AbortQueuedMigrationsPayload, error) {
@@ -1698,7 +1719,7 @@ func (UnimplementedQuery) Search(ctx context.Context, after *string, before *str
 	var zero *model.SearchResultItemConnection
 	return zero, notImplemented(ctx)
 }
-func (UnimplementedQuery) SecurityAdvisories(ctx context.Context, after *string, before *string, classifications []model.SecurityAdvisoryClassification, epssPercentage *float64, epssPercentile *float64, first *int, identifier *model.SecurityAdvisoryIdentifierFilter, isWithdrawn *bool, last *int, orderBy *model.SecurityAdvisoryOrder, publishedSince *string, severities []model.SecurityAdvisorySeverity, updatedSince *string) (*model.SecurityAdvisoryConnection, error) {
+func (UnimplementedQuery) SecurityAdvisories(ctx context.Context, after *string, before *string, classifications []model.SecurityAdvisoryClassification, epssPercentage *scalar.Float, epssPercentile *scalar.Float, first *int, identifier *model.SecurityAdvisoryIdentifierFilter, isWithdrawn *bool, last *int, orderBy *model.SecurityAdvisoryOrder, publishedSince *string, severities []model.SecurityAdvisorySeverity, updatedSince *string) (*model.SecurityAdvisoryConnection, error) {
 	var zero *model.SecurityAdvisoryConnection
 	return zero, notImplemented(ctx)
 }
@@ -1782,12 +1803,24 @@ func (UnimplementedRepository) Issues(ctx context.Context, obj *model.Repository
 	var zero *model.IssueConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedRepository) Label(ctx context.Context, obj *model.Repository, name string) (*model.Label, error) {
+	var zero *model.Label
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedRepository) Labels(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder, query *string) (*model.LabelConnection, error) {
 	var zero *model.LabelConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedRepository) MentionableUsers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, query *string) (*model.UserConnection, error) {
 	var zero *model.UserConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) Milestone(ctx context.Context, obj *model.Repository, number int) (*model.Milestone, error) {
+	var zero *model.Milestone
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) Milestones(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, orderBy *model.MilestoneOrder, query *string, states []model.MilestoneState) (*model.MilestoneConnection, error) {
+	var zero *model.MilestoneConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedRepository) Owner(ctx context.Context, obj *model.Repository) (model.RepositoryOwner, error) {

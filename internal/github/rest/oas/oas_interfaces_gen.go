@@ -57,12 +57,28 @@ type AppsListReposAccessibleToInstallationRes interface {
 	appsListReposAccessibleToInstallationRes()
 }
 
+type IssuesAddLabelsRes interface {
+	issuesAddLabelsRes()
+}
+
 type IssuesCreateCommentRes interface {
 	issuesCreateCommentRes()
 }
 
+type IssuesCreateLabelRes interface {
+	issuesCreateLabelRes()
+}
+
+type IssuesCreateMilestoneRes interface {
+	issuesCreateMilestoneRes()
+}
+
 type IssuesCreateRes interface {
 	issuesCreateRes()
+}
+
+type IssuesDeleteMilestoneRes interface {
+	issuesDeleteMilestoneRes()
 }
 
 type IssuesGetCommentRes interface {
@@ -71,6 +87,10 @@ type IssuesGetCommentRes interface {
 
 type IssuesGetLabelRes interface {
 	issuesGetLabelRes()
+}
+
+type IssuesGetMilestoneRes interface {
+	issuesGetMilestoneRes()
 }
 
 type IssuesGetRes interface {
@@ -101,6 +121,14 @@ type IssuesListLabelsForRepoRes interface {
 	issuesListLabelsForRepoRes()
 }
 
+type IssuesListLabelsOnIssueRes interface {
+	issuesListLabelsOnIssueRes()
+}
+
+type IssuesListMilestonesRes interface {
+	issuesListMilestonesRes()
+}
+
 type IssuesListRes interface {
 	issuesListRes()
 }
@@ -111,6 +139,18 @@ type IssuesLockRes interface {
 
 type IssuesPinCommentRes interface {
 	issuesPinCommentRes()
+}
+
+type IssuesRemoveAllLabelsRes interface {
+	issuesRemoveAllLabelsRes()
+}
+
+type IssuesRemoveLabelRes interface {
+	issuesRemoveLabelRes()
+}
+
+type IssuesSetLabelsRes interface {
+	issuesSetLabelsRes()
 }
 
 type IssuesUnlockRes interface {

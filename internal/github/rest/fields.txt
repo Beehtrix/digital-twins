@@ -119,6 +119,8 @@ pull-request-simple.base: label ref repo sha user
 pull-request-simple._links: comments commits statuses html issue review_comments review_comment self
 link: href
 nullable-milestone: url html_url labels_url id node_id number state title description creator open_issues closed_issues created_at updated_at closed_at due_on
+# The milestone operations' body (card 095): the same fields, not nullable.
+milestone: url html_url labels_url id node_id number state title description creator open_issues closed_issues created_at updated_at closed_at due_on
 # Never produced: the twin has no auto-merge and no teams as reviewers, so
 # auto_merge is null and requested_teams empty. Listed (with what GitHub
 # requires) so the generated types exist.

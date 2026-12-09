@@ -69,7 +69,7 @@ func TestAddCommentRefusals(t *testing.T) {
 	f.ask(world.Bob, fmt.Sprintf(`mutation { addComment(input: {subjectId: %q, body: "A collaborator."}) { clientMutationId } }`, issue)).want(t, `{"addComment":{"clientMutationId":null}}`)
 	twintest.WantNothingAppended(t, f.tw, func() {
 		f.ask(world.Bob, fmt.Sprintf(`mutation { addComment(input: {subjectId: %q, body: ""}) { clientMutationId } }`, issue)).
-			wantError(t, "NOT_IMPLEMENTED", `["addComment"]`, "not implemented: Mutation.addComment with a blank body")
+			wantError(t, "UNPROCESSABLE", `["addComment"]`, "Body cannot be blank")
 		f.ask(world.Bob, `mutation { addComment(input: {subjectId: "I_nope", body: "x"}) { clientMutationId } }`).
 			wantError(t, typeNotFound, `["addComment"]`, "Could not resolve to a node with the global id of 'I_nope'")
 	})

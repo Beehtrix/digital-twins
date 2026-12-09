@@ -10,8 +10,7 @@ import (
 
 // Causes the twin can't express yet are left out of the chapters, each named
 // where it would be, and their effects are declared divergences
-// (internal/fidelity declared.go): a review body edit, a label deletion, a
-// milestone deletion. A second identical reaction and the author approving
+// (internal/fidelity declared.go): a review body edit. A second identical reaction and the author approving
 // their own pull request (a 422) change nothing on GitHub, so nothing stands
 // for them.
 
@@ -107,7 +106,10 @@ func prBumps() []act {
 		{at29(3, 53, 54), func(w *story.World) { pr(w, Alpha).Merge(gitmodel.Squash) }},
 		{at29(3, 54, 2), func(w *story.World) { pr(w, Alpha).DeleteHeadBranch() }},
 		{at29(3, 54, 8), func(w *story.World) { pr(w, Bravo).Comment("A comment after the merge.") }},
-		// 03:54:13 the milestone is deleted: not expressible, and no read after shows it.
+		// 03:54:13 the milestone is deleted (card 095): the replay of this
+		// capture sends it, and the issues capture (a different one, which
+		// the lab world must agree with) finds it gone.
+		{at29(3, 54, 13), func(w *story.World) { a(w).By(Admin).DeleteMilestone(1) }},
 	}
 }
 

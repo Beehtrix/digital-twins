@@ -73,9 +73,11 @@ func applyMilestoneCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p
 	if err != nil {
 		return err
 	}
+	// The number only rises: a deleted milestone's is not used again.
 	return execOne(ctx, tx, `INSERT INTO milestones (id, repo_id, number, title, description, state, due_on, creator_id, created_at, updated_at)
-		VALUES (?, ?, (SELECT COALESCE(MAX(number), 0) + 1 FROM milestones WHERE repo_id = ?), ?, ?, 'open', ?, ?, ?, ?)`,
-		ev.Seq, repoID, repoID, p.Title, null(p.Description), dueText(p.DueOn), creator, ts(ev), ts(ev))
+		VALUES (?1, ?2, (SELECT COALESCE(MAX(number), 0) + 1 FROM (SELECT number FROM milestones WHERE repo_id = ?2
+			UNION ALL SELECT number FROM gone_milestones WHERE repo_id = ?2)), ?3, ?4, 'open', ?5, ?6, ?7, ?7)`,
+		ev.Seq, repoID, p.Title, null(p.Description), dueText(p.DueOn), creator, ts(ev))
 }
 
 // applyMilestoneChanged changes the milestone (closed_at is the event's time
@@ -104,6 +106,21 @@ func applyMilestoneChanged(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p
 			state = COALESCE(?, state)
 		WHERE repo_id = ? AND number = ?`,
 		title, p.Description != nil, desc, dueText(p.DueOn), state, ts(ev), state, state, repoID, p.Number)
+}
+
+// applyMilestoneDeleted marks the milestone deleted. The updated_at system
+// then bumps the issues and pull requests in it, and the deleted_milestones
+// system removes it (taking it off them, as the milestone_id column's
+// ON DELETE SET NULL does) in the same tick.
+func applyMilestoneDeleted(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.MilestoneDeleted) error {
+	repoID, err := repoIDOf(ctx, tx, p.Repo)
+	if err != nil {
+		return err
+	}
+	if err := execOne(ctx, tx, `INSERT INTO gone_milestones (repo_id, number, at) VALUES (?, ?, ?)`, repoID, p.Number, ts(ev)); err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `UPDATE milestones SET deleted = 1 WHERE repo_id = ? AND number = ?`, repoID, p.Number)
 }
 
 func applyReviewRuleSet(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p prdomain.ReviewRuleSet) error {

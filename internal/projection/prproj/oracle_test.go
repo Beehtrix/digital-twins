@@ -334,7 +334,7 @@ func TestUpdatedAtFollowsTheDoc(t *testing.T) {
 
 func checkUpdatedAt(t *testing.T, events []eventlog.Event) {
 	t.Helper()
-	o := &bumpOracle{updated: map[string]string{}, opened: map[string]int{}, head: map[string]string{}, base: map[string]string{}, open: map[string]bool{}, labels: map[string]map[string]bool{}}
+	o := &bumpOracle{updated: map[string]string{}, opened: map[string]int{}, head: map[string]string{}, base: map[string]string{}, open: map[string]bool{}, labels: map[string]map[string]bool{}, milestone: map[string]int{}}
 	w := newTwin(t)
 	w.replay(events, func(i int, ev eventlog.Event) {
 		o.apply(ev)
@@ -357,6 +357,8 @@ type bumpOracle struct {
 	base    map[string]string // "repo#n" to its base branch
 	open    map[string]bool
 	labels  map[string]map[string]bool // "repo#n" to the folded names of its labels
+	// milestone is the number of the milestone each issue is in.
+	milestone map[string]int
 }
 
 // pushed bumps the open pull requests whose head is the branch.
@@ -383,6 +385,7 @@ func (o *bumpOracle) applyMoves(ev eventlog.Event, at string, pullOf func() stri
 	case prdomain.IssueDeleted:
 		delete(o.updated, pullOf())
 		delete(o.labels, pullOf())
+		delete(o.milestone, pullOf())
 	case prdomain.IssueTransferred:
 		// It takes the target's next number, and is bumped there
 		// (believed); its labels go with it (the target has them).
@@ -390,6 +393,7 @@ func (o *bumpOracle) applyMoves(ev eventlog.Event, at string, pullOf func() stri
 		o.updated[k], o.labels[k] = at, o.labels[from]
 		delete(o.updated, from)
 		delete(o.labels, from)
+		delete(o.milestone, from)
 	default:
 		return false
 	}
@@ -403,7 +407,7 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 		repo, n := ev.Payload.(prdomain.IssueEvent).Issue() //nolint:forcetypeassert // only called for cases that are pull events
 		return key(repo, n)
 	}
-	if o.applyLabels(ev, at, pullOf) || o.applyMoves(ev, at, pullOf) {
+	if o.applyLabels(ev, at, pullOf) || o.applyMoves(ev, at, pullOf) || o.applyMilestones(ev, at, pullOf) {
 		return
 	}
 	switch p := ev.Payload.(type) {
@@ -411,12 +415,7 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 		k := o.number(p.Repo)
 		o.updated[k], o.head[k], o.base[k], o.open[k] = at, p.Head, p.Base, true
 	case prdomain.IssueOpened:
-		// Labels given at the opening are the issue's from the start.
-		k := o.number(p.Repo)
-		o.updated[k], o.labels[k] = at, map[string]bool{}
-		for _, l := range p.Labels {
-			o.labels[k][strings.ToLower(l)] = true
-		}
+		o.issueOpened(p, at)
 	case prdomain.PREdited:
 		k := pullOf()
 		if p.Base != nil {
@@ -445,7 +444,6 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 		}
 	case prdomain.PRReadyForReview, prdomain.PRConvertedToDraft,
 		prdomain.IssueEdited, prdomain.IssueClosed, prdomain.IssueReopened, prdomain.IssueReasonChanged, prdomain.IssueTypeChanged,
-		prdomain.IssueMilestoned, prdomain.IssueDemilestoned,
 		prdomain.IssueAssigned, prdomain.IssueUnassigned, prdomain.PRReviewRequested, prdomain.PRReviewRequestRemoved,
 		prdomain.IssueLocked, prdomain.IssueUnlocked, prdomain.HeadRefDeleted,
 		prdomain.IssueCommentPosted, prdomain.IssueCommentEdited, prdomain.IssueCommentDeleted,
@@ -455,6 +453,44 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 	// Captured not to bump: reactions, thread resolution, review comment
 	// edits, label renames and review rules. Nor do defining a label or
 	// milestone, or mergeability (believed).
+}
+
+// issueOpened is an issue's opening: the labels and milestone given are its from
+// the start.
+func (o *bumpOracle) issueOpened(p prdomain.IssueOpened, at string) {
+	k := o.number(p.Repo)
+	o.updated[k], o.labels[k] = at, map[string]bool{}
+	for _, l := range p.Labels {
+		o.labels[k][strings.ToLower(l)] = true
+	}
+	if p.Milestone != 0 {
+		o.milestone[k] = p.Milestone
+	}
+}
+
+// applyMilestones is apply for a milestone deleted and an issue put in one or
+// taken out, true if the event was one.
+func (o *bumpOracle) applyMilestones(ev eventlog.Event, at string, pullOf func() string) bool {
+	switch p := ev.Payload.(type) {
+	case prdomain.MilestoneDeleted:
+		// Every issue in it is bumped, as one demilestoned is (believed).
+		for k, n := range o.milestone {
+			if strings.HasPrefix(k, strings.ToLower(p.Repo)+"#") && n == p.Number {
+				o.updated[k] = at
+				delete(o.milestone, k)
+			}
+		}
+	case prdomain.IssueMilestoned:
+		k := pullOf()
+		o.milestone[k], o.updated[k] = p.Milestone, at
+	case prdomain.IssueDemilestoned:
+		k := pullOf()
+		delete(o.milestone, k)
+		o.updated[k] = at
+	default:
+		return false
+	}
+	return true
 }
 
 // applyLabels is apply for labels on pull requests, true if the event was
@@ -515,7 +551,7 @@ func TestChildUpdatedAtFollowsTheDoc(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		o := &childOracle{updated: map[string]string{}, repo: map[string]string{}, labels: map[string]int64{}, milestones: map[string]int64{}, opened: map[string]int{}, emptiable: map[int64]int{}, pending: map[int64]int{}}
+		o := &childOracle{updated: map[string]string{}, repo: map[string]string{}, labels: map[string]int64{}, milestones: map[string]int64{}, opened: map[string]int{}, emptiable: map[int64]int{}, pending: map[int64]int{}, numbered: map[string]int{}, inMilestone: map[string]string{}}
 		w := newTwin(t)
 		w.replay(events, func(i int, ev eventlog.Event) {
 			o.apply(ev)
@@ -547,12 +583,38 @@ type childOracle struct {
 	emptiable map[int64]int
 	// pending is, per pending review, how many comments it has.
 	pending map[int64]int
+	// numbered is, per repo, the issue and pull request numbers taken, and
+	// inMilestone the milestone ("repo number") each issue ("repo number") is
+	// in, for the milestones an event moves the updated_at of.
+	numbered    map[string]int
+	inMilestone map[string]string
+}
+
+// issues takes the repository's next issue number.
+func (o *childOracle) issues(repo string) int {
+	o.numbered[strings.ToLower(repo)]++
+	return o.numbered[strings.ToLower(repo)]
+}
+
+// enter puts the issue in the milestone, which takes the time.
+func (o *childOracle) enter(issue, milestone, at string, id func(string, int64) string) {
+	o.inMilestone[issue] = milestone
+	o.updated[id("milestone", o.milestones[milestone])] = at
+}
+
+// leave takes the issue out of its milestone, if it is in one, which takes the
+// time.
+func (o *childOracle) leave(issue, at string, id func(string, int64) string) {
+	if m, ok := o.inMilestone[issue]; ok {
+		o.updated[id("milestone", o.milestones[m])] = at
+		delete(o.inMilestone, issue)
+	}
 }
 
 func (o *childOracle) apply(ev eventlog.Event) {
 	at := projection.FormatTime(ev.At)
 	id := func(kind string, n int64) string { return kind + " " + strconv.FormatInt(n, 10) }
-	if o.applyLabelsAndMilestones(ev, at, id) {
+	if o.applyLabelsAndMilestones(ev, at, id) || o.applyMilestoneMoves(ev, at, id) {
 		return
 	}
 	set := func(repo, k string) {
@@ -670,6 +732,51 @@ func (o *childOracle) applyLabelsAndMilestones(ev eventlog.Event, at string, id 
 		o.updated[id("milestone", ev.Seq)], o.repo[id("milestone", ev.Seq)] = at, strings.ToLower(p.Repo)
 	case prdomain.MilestoneChanged:
 		o.updated[id("milestone", o.milestones[repoKey(p.Repo, strconv.Itoa(p.Number))])] = at
+	default:
+		return false
+	}
+	return true
+}
+
+// applyMilestoneMoves is apply for a milestone deleted, an issue opened,
+// transferred or deleted, and an issue put in a milestone or taken out (card
+// 095), true if the event was one.
+func (o *childOracle) applyMilestoneMoves(ev eventlog.Event, at string, id func(string, int64) string) bool {
+	repoKey := func(repo, s string) string { return strings.ToLower(repo) + " " + strings.ToLower(s) }
+	switch p := ev.Payload.(type) {
+	case prdomain.MilestoneDeleted:
+		// The issues in it leave it, and its number is not used again.
+		mk := repoKey(p.Repo, strconv.Itoa(p.Number))
+		delete(o.updated, id("milestone", o.milestones[mk]))
+		delete(o.milestones, mk)
+		for k, m := range o.inMilestone {
+			if m == mk {
+				delete(o.inMilestone, k)
+			}
+		}
+	case prdomain.IssueOpened:
+		// The milestone an issue is opened in takes the opening (captured:
+		// issues-rest 012).
+		k := repoKey(p.Repo, strconv.Itoa(o.issues(p.Repo)))
+		if p.Milestone != 0 {
+			o.enter(k, repoKey(p.Repo, strconv.Itoa(p.Milestone)), at, id)
+		}
+	case prdomain.PROpened:
+		o.issues(p.Repo)
+	case prdomain.IssueTransferred:
+		// It leaves its milestone without a bump (not modelled), and takes
+		// the target's next number.
+		delete(o.inMilestone, repoKey(p.Repo, strconv.Itoa(p.Number)))
+		o.issues(p.To)
+	case prdomain.IssueDeleted:
+		delete(o.inMilestone, repoKey(p.Repo, strconv.Itoa(p.Number)))
+	case prdomain.IssueMilestoned:
+		// Both the milestone an issue leaves and the one it enters take the
+		// event's time (captured: issues-rest 042 and 044).
+		o.leave(repoKey(p.Repo, strconv.Itoa(p.Number)), at, id)
+		o.enter(repoKey(p.Repo, strconv.Itoa(p.Number)), repoKey(p.Repo, strconv.Itoa(p.Milestone)), at, id)
+	case prdomain.IssueDemilestoned:
+		o.leave(repoKey(p.Repo, strconv.Itoa(p.Number)), at, id)
 	default:
 		return false
 	}
