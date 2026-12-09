@@ -61,6 +61,14 @@ type IssuesAddLabelsRes interface {
 	issuesAddLabelsRes()
 }
 
+type IssuesCheckUserCanBeAssignedRes interface {
+	issuesCheckUserCanBeAssignedRes()
+}
+
+type IssuesCheckUserCanBeAssignedToIssueRes interface {
+	issuesCheckUserCanBeAssignedToIssueRes()
+}
+
 type IssuesCreateCommentRes interface {
 	issuesCreateCommentRes()
 }
@@ -95,6 +103,10 @@ type IssuesGetMilestoneRes interface {
 
 type IssuesGetRes interface {
 	issuesGetRes()
+}
+
+type IssuesListAssigneesRes interface {
+	issuesListAssigneesRes()
 }
 
 type IssuesListCommentsForRepoRes interface {
@@ -327,6 +339,18 @@ type PullsListRes interface {
 
 type RateLimitGetRes interface {
 	rateLimitGetRes()
+}
+
+type ReactionsCreateForIssueCommentRes interface {
+	reactionsCreateForIssueCommentRes()
+}
+
+type ReactionsCreateForIssueRes interface {
+	reactionsCreateForIssueRes()
+}
+
+type ReactionsCreateForPullRequestReviewCommentRes interface {
+	reactionsCreateForPullRequestReviewCommentRes()
 }
 
 type ReactionsListForIssueCommentRes interface {

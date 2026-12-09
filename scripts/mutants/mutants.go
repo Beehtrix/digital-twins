@@ -173,8 +173,8 @@ func mutants() []mutant {
 		},
 		{
 			id: "gql-reactions-total-page", class: classGraphQL, file: gqlResolverPR,
-			old: `return &model.ReactionConnection{Nodes: nodes, Edges: edges, TotalCount: total, PageInfo: info}`,
-			new: `return &model.ReactionConnection{Nodes: nodes, Edges: edges, TotalCount: len(nodes), PageInfo: info}`,
+			old: `return &model.ReactionConnection{Nodes: nodes, Edges: edges, TotalCount: total, PageInfo: info, ViewerHasReacted: reacted}`,
+			new: `return &model.ReactionConnection{Nodes: nodes, Edges: edges, TotalCount: len(nodes), PageInfo: info, ViewerHasReacted: reacted}`,
 			bug: "a connection's totalCount counts the page, not the list",
 		},
 		{

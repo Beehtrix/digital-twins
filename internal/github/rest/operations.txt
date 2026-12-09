@@ -253,3 +253,19 @@ issues/get-milestone
 issues/create-milestone
 issues/update-milestone
 issues/delete-milestone
+# Assignees and reactions (card 096): who can be assigned, an issue's or pull
+# request's assignees added and removed, and the reactions on an issue and on
+# an issue comment made and taken back
+issues/list-assignees
+issues/check-user-can-be-assigned
+issues/check-user-can-be-assigned-to-issue
+issues/add-assignees
+issues/remove-assignees
+reactions/create-for-issue
+reactions/create-for-issue-comment
+reactions/delete-for-issue
+reactions/delete-for-issue-comment
+# Pulled forward from milestone 4 with the reactions above (card 096): the
+# same writes on a review comment, which share their event types
+reactions/create-for-pull-request-review-comment
+reactions/delete-for-pull-request-comment

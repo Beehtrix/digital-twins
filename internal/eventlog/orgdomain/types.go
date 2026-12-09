@@ -54,6 +54,26 @@ func (p Permission) Rank() int {
 // AtLeast reports whether p grants everything q does.
 func (p Permission) AtLeast(q Permission) bool { return p.Rank() >= q.Rank() && q.Rank() >= 0 }
 
+// AssignableAtLeast is the permission that lets a user be assigned to a
+// repository's issues and pull requests, with membership of the owning
+// organisation as the other way in (card 096). It is the one rule: the
+// domain's checks (prdomain), the projection's checks before a write
+// (prproj.Reader.Unassignable), and the lists of who can be assigned
+// (orgproj.Reader.RepoUsers: REST's assignees, GraphQL's assignableUsers and
+// suggestedActors) all take it from here. Believed, from GitHub's docs on
+// assigning ("anyone with write permissions to the repository, and
+// organization members with read permissions to the repository"); captured
+// only that a collaborator with write can (bravo), and an outsider with read
+// can't (charlie), in issues-rest 015, 171, 172 and 175.
+const AssignableAtLeast = Write
+
+// CanBeAssigned says whether a user who can read a repository can be
+// assigned to its issues, from their permission on it and whether they are
+// an active member of the organisation that owns it.
+func CanBeAssigned(p Permission, activeMember bool) bool {
+	return p.AtLeast(AssignableAtLeast) || activeMember
+}
+
 func (p Permission) validCollaborator() bool { return p.Rank() >= Read.Rank() }
 
 func (p Permission) validBase() bool {

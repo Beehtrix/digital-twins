@@ -141,7 +141,7 @@ func TestEveryWritePassesTheWriteGate(t *testing.T) {
 	// name gets its own here.
 	params := strings.NewReplacer("{org}", "acme", "{owner}", "acme", "{repo}", "api", "{username}", "dave",
 		"{invitation_id}", "1", "{installation_id}", "1", "{key_id}", "1", "{ssh_signing_key_id}", "1",
-		"{issue_type_id}", "1", "{issue_number}", "1", "{comment_id}", "1", "{milestone_number}", "1")
+		"{issue_type_id}", "1", "{issue_number}", "1", "{comment_id}", "1", "{milestone_number}", "1", "{reaction_id}", "1")
 	n := 0
 	for i, op := range operations {
 		if !op.generated || op.method == http.MethodGet || op.method == http.MethodHead {
@@ -201,6 +201,10 @@ func gateBody(op operation) string {
 		return `{"title":"x"}`
 	case op.id == "issues/add-labels" || op.id == "issues/set-labels": // card 095
 		return `{"labels":["x"]}`
+	case reactionCreateOp(op.id): // card 096
+		return `{"content":"+1"}`
+	case op.id == "issues/add-assignees" || op.id == "issues/remove-assignees": // card 096
+		return `{"assignees":["bob"]}`
 	case op.method == http.MethodDelete:
 		return ""
 	}

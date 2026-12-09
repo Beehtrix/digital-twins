@@ -7375,12 +7375,15 @@ func (s *BasicError) SetStatus(val OptString) {
 func (*BasicError) activityGetRepoSubscriptionRes()                 {}
 func (*BasicError) activityGetStargazerCountForRepoRes()            {}
 func (*BasicError) appsGetInstallationRes()                         {}
+func (*BasicError) issuesCheckUserCanBeAssignedRes()                {}
+func (*BasicError) issuesCheckUserCanBeAssignedToIssueRes()         {}
 func (*BasicError) issuesCreateLabelRes()                           {}
 func (*BasicError) issuesCreateMilestoneRes()                       {}
 func (*BasicError) issuesDeleteMilestoneRes()                       {}
 func (*BasicError) issuesGetCommentRes()                            {}
 func (*BasicError) issuesGetLabelRes()                              {}
 func (*BasicError) issuesGetMilestoneRes()                          {}
+func (*BasicError) issuesListAssigneesRes()                         {}
 func (*BasicError) issuesListCommentsForRepoRes()                   {}
 func (*BasicError) issuesListForAuthenticatedUserRes()              {}
 func (*BasicError) issuesListForOrgRes()                            {}
@@ -12036,6 +12039,192 @@ func (s *IssueTypeRequestColor) UnmarshalText(data []byte) error {
 	}
 }
 
+type IssuesAddAssigneesReq struct {
+	// Usernames of people to assign this issue to. NOTE: Only users with push access can add assignees to
+	// an issue. Assignees are silently ignored otherwise.
+	Assignees []IssuesAddAssigneesReqAssigneesItem `json:"assignees"`
+}
+
+// GetAssignees returns the value of Assignees.
+func (s *IssuesAddAssigneesReq) GetAssignees() []IssuesAddAssigneesReqAssigneesItem {
+	return s.Assignees
+}
+
+// SetAssignees sets the value of Assignees.
+func (s *IssuesAddAssigneesReq) SetAssignees(val []IssuesAddAssigneesReqAssigneesItem) {
+	s.Assignees = val
+}
+
+// IssuesAddAssigneesReqAssigneesItem represents sum type.
+type IssuesAddAssigneesReqAssigneesItem struct {
+	// Type selects the active sum variant, switch on this field.
+	Type                                IssuesAddAssigneesReqAssigneesItemType
+	String                              string
+	IssuesAddAssigneesReqAssigneesItem1 IssuesAddAssigneesReqAssigneesItem1
+}
+
+// IssuesAddAssigneesReqAssigneesItemType is oneOf type of IssuesAddAssigneesReqAssigneesItem.
+type IssuesAddAssigneesReqAssigneesItemType string
+
+// Possible values for IssuesAddAssigneesReqAssigneesItemType.
+const (
+	StringIssuesAddAssigneesReqAssigneesItem                              IssuesAddAssigneesReqAssigneesItemType = "string"
+	IssuesAddAssigneesReqAssigneesItem1IssuesAddAssigneesReqAssigneesItem IssuesAddAssigneesReqAssigneesItemType = "IssuesAddAssigneesReqAssigneesItem1"
+)
+
+// IsString reports whether IssuesAddAssigneesReqAssigneesItem is string.
+func (s IssuesAddAssigneesReqAssigneesItem) IsString() bool {
+	return s.Type == StringIssuesAddAssigneesReqAssigneesItem
+}
+
+// IsIssuesAddAssigneesReqAssigneesItem1 reports whether IssuesAddAssigneesReqAssigneesItem is IssuesAddAssigneesReqAssigneesItem1.
+func (s IssuesAddAssigneesReqAssigneesItem) IsIssuesAddAssigneesReqAssigneesItem1() bool {
+	return s.Type == IssuesAddAssigneesReqAssigneesItem1IssuesAddAssigneesReqAssigneesItem
+}
+
+// SetString sets IssuesAddAssigneesReqAssigneesItem to string.
+func (s *IssuesAddAssigneesReqAssigneesItem) SetString(v string) {
+	s.Type = StringIssuesAddAssigneesReqAssigneesItem
+	s.String = v
+}
+
+// GetString returns string and true boolean if IssuesAddAssigneesReqAssigneesItem is string.
+func (s IssuesAddAssigneesReqAssigneesItem) GetString() (v string, ok bool) {
+	if !s.IsString() {
+		return v, false
+	}
+	return s.String, true
+}
+
+// NewStringIssuesAddAssigneesReqAssigneesItem returns new IssuesAddAssigneesReqAssigneesItem from string.
+func NewStringIssuesAddAssigneesReqAssigneesItem(v string) IssuesAddAssigneesReqAssigneesItem {
+	var s IssuesAddAssigneesReqAssigneesItem
+	s.SetString(v)
+	return s
+}
+
+// SetIssuesAddAssigneesReqAssigneesItem1 sets IssuesAddAssigneesReqAssigneesItem to IssuesAddAssigneesReqAssigneesItem1.
+func (s *IssuesAddAssigneesReqAssigneesItem) SetIssuesAddAssigneesReqAssigneesItem1(v IssuesAddAssigneesReqAssigneesItem1) {
+	s.Type = IssuesAddAssigneesReqAssigneesItem1IssuesAddAssigneesReqAssigneesItem
+	s.IssuesAddAssigneesReqAssigneesItem1 = v
+}
+
+// GetIssuesAddAssigneesReqAssigneesItem1 returns IssuesAddAssigneesReqAssigneesItem1 and true boolean if IssuesAddAssigneesReqAssigneesItem is IssuesAddAssigneesReqAssigneesItem1.
+func (s IssuesAddAssigneesReqAssigneesItem) GetIssuesAddAssigneesReqAssigneesItem1() (v IssuesAddAssigneesReqAssigneesItem1, ok bool) {
+	if !s.IsIssuesAddAssigneesReqAssigneesItem1() {
+		return v, false
+	}
+	return s.IssuesAddAssigneesReqAssigneesItem1, true
+}
+
+// NewIssuesAddAssigneesReqAssigneesItem1IssuesAddAssigneesReqAssigneesItem returns new IssuesAddAssigneesReqAssigneesItem from IssuesAddAssigneesReqAssigneesItem1.
+func NewIssuesAddAssigneesReqAssigneesItem1IssuesAddAssigneesReqAssigneesItem(v IssuesAddAssigneesReqAssigneesItem1) IssuesAddAssigneesReqAssigneesItem {
+	var s IssuesAddAssigneesReqAssigneesItem
+	s.SetIssuesAddAssigneesReqAssigneesItem1(v)
+	return s
+}
+
+type IssuesAddAssigneesReqAssigneesItem1 struct {
+	// The login of the user to assign.
+	Login string `json:"login"`
+	// Optional reasoning for adding this assignee.
+	Rationale OptString `json:"rationale"`
+	// If `true`, the assignee is stored as a pending suggestion for human review rather than applied
+	// directly.
+	Suggest OptBool `json:"suggest"`
+	// The confidence level for this assignee choice.
+	Confidence OptIssuesAddAssigneesReqAssigneesItem1Confidence `json:"confidence"`
+}
+
+// GetLogin returns the value of Login.
+func (s *IssuesAddAssigneesReqAssigneesItem1) GetLogin() string {
+	return s.Login
+}
+
+// GetRationale returns the value of Rationale.
+func (s *IssuesAddAssigneesReqAssigneesItem1) GetRationale() OptString {
+	return s.Rationale
+}
+
+// GetSuggest returns the value of Suggest.
+func (s *IssuesAddAssigneesReqAssigneesItem1) GetSuggest() OptBool {
+	return s.Suggest
+}
+
+// GetConfidence returns the value of Confidence.
+func (s *IssuesAddAssigneesReqAssigneesItem1) GetConfidence() OptIssuesAddAssigneesReqAssigneesItem1Confidence {
+	return s.Confidence
+}
+
+// SetLogin sets the value of Login.
+func (s *IssuesAddAssigneesReqAssigneesItem1) SetLogin(val string) {
+	s.Login = val
+}
+
+// SetRationale sets the value of Rationale.
+func (s *IssuesAddAssigneesReqAssigneesItem1) SetRationale(val OptString) {
+	s.Rationale = val
+}
+
+// SetSuggest sets the value of Suggest.
+func (s *IssuesAddAssigneesReqAssigneesItem1) SetSuggest(val OptBool) {
+	s.Suggest = val
+}
+
+// SetConfidence sets the value of Confidence.
+func (s *IssuesAddAssigneesReqAssigneesItem1) SetConfidence(val OptIssuesAddAssigneesReqAssigneesItem1Confidence) {
+	s.Confidence = val
+}
+
+// The confidence level for this assignee choice.
+type IssuesAddAssigneesReqAssigneesItem1Confidence string
+
+const (
+	IssuesAddAssigneesReqAssigneesItem1ConfidenceLow    IssuesAddAssigneesReqAssigneesItem1Confidence = "low"
+	IssuesAddAssigneesReqAssigneesItem1ConfidenceMedium IssuesAddAssigneesReqAssigneesItem1Confidence = "medium"
+	IssuesAddAssigneesReqAssigneesItem1ConfidenceHigh   IssuesAddAssigneesReqAssigneesItem1Confidence = "high"
+)
+
+// AllValues returns all IssuesAddAssigneesReqAssigneesItem1Confidence values.
+func (IssuesAddAssigneesReqAssigneesItem1Confidence) AllValues() []IssuesAddAssigneesReqAssigneesItem1Confidence {
+	return []IssuesAddAssigneesReqAssigneesItem1Confidence{
+		IssuesAddAssigneesReqAssigneesItem1ConfidenceLow,
+		IssuesAddAssigneesReqAssigneesItem1ConfidenceMedium,
+		IssuesAddAssigneesReqAssigneesItem1ConfidenceHigh,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IssuesAddAssigneesReqAssigneesItem1Confidence) MarshalText() ([]byte, error) {
+	switch s {
+	case IssuesAddAssigneesReqAssigneesItem1ConfidenceLow:
+		return []byte(s), nil
+	case IssuesAddAssigneesReqAssigneesItem1ConfidenceMedium:
+		return []byte(s), nil
+	case IssuesAddAssigneesReqAssigneesItem1ConfidenceHigh:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IssuesAddAssigneesReqAssigneesItem1Confidence) UnmarshalText(data []byte) error {
+	switch IssuesAddAssigneesReqAssigneesItem1Confidence(data) {
+	case IssuesAddAssigneesReqAssigneesItem1ConfidenceLow:
+		*s = IssuesAddAssigneesReqAssigneesItem1ConfidenceLow
+		return nil
+	case IssuesAddAssigneesReqAssigneesItem1ConfidenceMedium:
+		*s = IssuesAddAssigneesReqAssigneesItem1ConfidenceMedium
+		return nil
+	case IssuesAddAssigneesReqAssigneesItem1ConfidenceHigh:
+		*s = IssuesAddAssigneesReqAssigneesItem1ConfidenceHigh
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 type IssuesAddLabelsGone BasicError
 
 func (*IssuesAddLabelsGone) issuesAddLabelsRes() {}
@@ -12051,6 +12240,16 @@ func (*IssuesAddLabelsNotFound) issuesAddLabelsRes() {}
 type IssuesAddLabelsOKApplicationJSON []Label
 
 func (*IssuesAddLabelsOKApplicationJSON) issuesAddLabelsRes() {}
+
+// IssuesCheckUserCanBeAssignedNoContent is response for IssuesCheckUserCanBeAssigned operation.
+type IssuesCheckUserCanBeAssignedNoContent struct{}
+
+func (*IssuesCheckUserCanBeAssignedNoContent) issuesCheckUserCanBeAssignedRes() {}
+
+// IssuesCheckUserCanBeAssignedToIssueNoContent is response for IssuesCheckUserCanBeAssignedToIssue operation.
+type IssuesCheckUserCanBeAssignedToIssueNoContent struct{}
+
+func (*IssuesCheckUserCanBeAssignedToIssueNoContent) issuesCheckUserCanBeAssignedToIssueRes() {}
 
 type IssuesCreateApplicationJSONBadRequest BasicError
 
@@ -12762,6 +12961,34 @@ type IssuesGetNotFound BasicError
 
 func (*IssuesGetNotFound) issuesGetRes() {}
 
+// IssuesListAssigneesOKHeaders wraps []SimpleUser with response headers.
+type IssuesListAssigneesOKHeaders struct {
+	Link     OptString
+	Response []SimpleUser
+}
+
+// GetLink returns the value of Link.
+func (s *IssuesListAssigneesOKHeaders) GetLink() OptString {
+	return s.Link
+}
+
+// GetResponse returns the value of Response.
+func (s *IssuesListAssigneesOKHeaders) GetResponse() []SimpleUser {
+	return s.Response
+}
+
+// SetLink sets the value of Link.
+func (s *IssuesListAssigneesOKHeaders) SetLink(val OptString) {
+	s.Link = val
+}
+
+// SetResponse sets the value of Response.
+func (s *IssuesListAssigneesOKHeaders) SetResponse(val []SimpleUser) {
+	s.Response = val
+}
+
+func (*IssuesListAssigneesOKHeaders) issuesListAssigneesRes() {}
+
 // IssuesListCommentsForRepoOKHeaders wraps []IssueComment with response headers.
 type IssuesListCommentsForRepoOKHeaders struct {
 	Link     OptString
@@ -13200,6 +13427,22 @@ func (*IssuesRemoveAllLabelsNoContent) issuesRemoveAllLabelsRes() {}
 type IssuesRemoveAllLabelsNotFound BasicError
 
 func (*IssuesRemoveAllLabelsNotFound) issuesRemoveAllLabelsRes() {}
+
+type IssuesRemoveAssigneesReq struct {
+	// Usernames of assignees to remove from an issue. NOTE: Only users with push access can remove
+	// assignees from an issue. Assignees are silently ignored otherwise.
+	Assignees []string `json:"assignees"`
+}
+
+// GetAssignees returns the value of Assignees.
+func (s *IssuesRemoveAssigneesReq) GetAssignees() []string {
+	return s.Assignees
+}
+
+// SetAssignees sets the value of Assignees.
+func (s *IssuesRemoveAssigneesReq) SetAssignees(val []string) {
+	s.Assignees = val
+}
 
 type IssuesRemoveLabelGone BasicError
 
@@ -25773,6 +26016,98 @@ func (o OptIssuePullRequest) Or(d IssuePullRequest) IssuePullRequest {
 	return d
 }
 
+// NewOptIssuesAddAssigneesReq returns new OptIssuesAddAssigneesReq with value set to v.
+func NewOptIssuesAddAssigneesReq(v IssuesAddAssigneesReq) OptIssuesAddAssigneesReq {
+	return OptIssuesAddAssigneesReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesAddAssigneesReq is optional IssuesAddAssigneesReq.
+type OptIssuesAddAssigneesReq struct {
+	Value IssuesAddAssigneesReq
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesAddAssigneesReq was set.
+func (o OptIssuesAddAssigneesReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesAddAssigneesReq) Reset() {
+	var v IssuesAddAssigneesReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesAddAssigneesReq) SetTo(v IssuesAddAssigneesReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesAddAssigneesReq) Get() (v IssuesAddAssigneesReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesAddAssigneesReq) Or(d IssuesAddAssigneesReq) IssuesAddAssigneesReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesAddAssigneesReqAssigneesItem1Confidence returns new OptIssuesAddAssigneesReqAssigneesItem1Confidence with value set to v.
+func NewOptIssuesAddAssigneesReqAssigneesItem1Confidence(v IssuesAddAssigneesReqAssigneesItem1Confidence) OptIssuesAddAssigneesReqAssigneesItem1Confidence {
+	return OptIssuesAddAssigneesReqAssigneesItem1Confidence{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesAddAssigneesReqAssigneesItem1Confidence is optional IssuesAddAssigneesReqAssigneesItem1Confidence.
+type OptIssuesAddAssigneesReqAssigneesItem1Confidence struct {
+	Value IssuesAddAssigneesReqAssigneesItem1Confidence
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesAddAssigneesReqAssigneesItem1Confidence was set.
+func (o OptIssuesAddAssigneesReqAssigneesItem1Confidence) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesAddAssigneesReqAssigneesItem1Confidence) Reset() {
+	var v IssuesAddAssigneesReqAssigneesItem1Confidence
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesAddAssigneesReqAssigneesItem1Confidence) SetTo(v IssuesAddAssigneesReqAssigneesItem1Confidence) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesAddAssigneesReqAssigneesItem1Confidence) Get() (v IssuesAddAssigneesReqAssigneesItem1Confidence, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesAddAssigneesReqAssigneesItem1Confidence) Or(d IssuesAddAssigneesReqAssigneesItem1Confidence) IssuesAddAssigneesReqAssigneesItem1Confidence {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptIssuesCreateMilestoneReqState returns new OptIssuesCreateMilestoneReqState with value set to v.
 func NewOptIssuesCreateMilestoneReqState(v IssuesCreateMilestoneReqState) OptIssuesCreateMilestoneReqState {
 	return OptIssuesCreateMilestoneReqState{
@@ -25859,6 +26194,52 @@ func (o OptIssuesLockReqLockReason) Get() (v IssuesLockReqLockReason, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptIssuesLockReqLockReason) Or(d IssuesLockReqLockReason) IssuesLockReqLockReason {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptIssuesRemoveAssigneesReq returns new OptIssuesRemoveAssigneesReq with value set to v.
+func NewOptIssuesRemoveAssigneesReq(v IssuesRemoveAssigneesReq) OptIssuesRemoveAssigneesReq {
+	return OptIssuesRemoveAssigneesReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssuesRemoveAssigneesReq is optional IssuesRemoveAssigneesReq.
+type OptIssuesRemoveAssigneesReq struct {
+	Value IssuesRemoveAssigneesReq
+	Set   bool
+}
+
+// IsSet returns true if OptIssuesRemoveAssigneesReq was set.
+func (o OptIssuesRemoveAssigneesReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssuesRemoveAssigneesReq) Reset() {
+	var v IssuesRemoveAssigneesReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssuesRemoveAssigneesReq) SetTo(v IssuesRemoveAssigneesReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssuesRemoveAssigneesReq) Get() (v IssuesRemoveAssigneesReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssuesRemoveAssigneesReq) Or(d IssuesRemoveAssigneesReq) IssuesRemoveAssigneesReq {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -39789,6 +40170,350 @@ func (s *ReactionRollup) SetRocket(val int) {
 	s.Rocket = val
 }
 
+type ReactionsCreateForIssueCommentCreated Reaction
+
+func (*ReactionsCreateForIssueCommentCreated) reactionsCreateForIssueCommentRes() {}
+
+type ReactionsCreateForIssueCommentOK Reaction
+
+func (*ReactionsCreateForIssueCommentOK) reactionsCreateForIssueCommentRes() {}
+
+type ReactionsCreateForIssueCommentReq struct {
+	// The [reaction type] to add to the issue comment.
+	//
+	// [reaction type]: https://docs.github.com/rest/reactions/reactions#about-reactions
+	Content ReactionsCreateForIssueCommentReqContent `json:"content"`
+}
+
+// GetContent returns the value of Content.
+func (s *ReactionsCreateForIssueCommentReq) GetContent() ReactionsCreateForIssueCommentReqContent {
+	return s.Content
+}
+
+// SetContent sets the value of Content.
+func (s *ReactionsCreateForIssueCommentReq) SetContent(val ReactionsCreateForIssueCommentReqContent) {
+	s.Content = val
+}
+
+// The [reaction type] to add to the issue comment.
+//
+// [reaction type]: https://docs.github.com/rest/reactions/reactions#about-reactions
+type ReactionsCreateForIssueCommentReqContent string
+
+const (
+	ReactionsCreateForIssueCommentReqContentPlus1    ReactionsCreateForIssueCommentReqContent = "+1"
+	ReactionsCreateForIssueCommentReqContentMinus1   ReactionsCreateForIssueCommentReqContent = "-1"
+	ReactionsCreateForIssueCommentReqContentLaugh    ReactionsCreateForIssueCommentReqContent = "laugh"
+	ReactionsCreateForIssueCommentReqContentConfused ReactionsCreateForIssueCommentReqContent = "confused"
+	ReactionsCreateForIssueCommentReqContentHeart    ReactionsCreateForIssueCommentReqContent = "heart"
+	ReactionsCreateForIssueCommentReqContentHooray   ReactionsCreateForIssueCommentReqContent = "hooray"
+	ReactionsCreateForIssueCommentReqContentRocket   ReactionsCreateForIssueCommentReqContent = "rocket"
+	ReactionsCreateForIssueCommentReqContentEyes     ReactionsCreateForIssueCommentReqContent = "eyes"
+)
+
+// AllValues returns all ReactionsCreateForIssueCommentReqContent values.
+func (ReactionsCreateForIssueCommentReqContent) AllValues() []ReactionsCreateForIssueCommentReqContent {
+	return []ReactionsCreateForIssueCommentReqContent{
+		ReactionsCreateForIssueCommentReqContentPlus1,
+		ReactionsCreateForIssueCommentReqContentMinus1,
+		ReactionsCreateForIssueCommentReqContentLaugh,
+		ReactionsCreateForIssueCommentReqContentConfused,
+		ReactionsCreateForIssueCommentReqContentHeart,
+		ReactionsCreateForIssueCommentReqContentHooray,
+		ReactionsCreateForIssueCommentReqContentRocket,
+		ReactionsCreateForIssueCommentReqContentEyes,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReactionsCreateForIssueCommentReqContent) MarshalText() ([]byte, error) {
+	switch s {
+	case ReactionsCreateForIssueCommentReqContentPlus1:
+		return []byte(s), nil
+	case ReactionsCreateForIssueCommentReqContentMinus1:
+		return []byte(s), nil
+	case ReactionsCreateForIssueCommentReqContentLaugh:
+		return []byte(s), nil
+	case ReactionsCreateForIssueCommentReqContentConfused:
+		return []byte(s), nil
+	case ReactionsCreateForIssueCommentReqContentHeart:
+		return []byte(s), nil
+	case ReactionsCreateForIssueCommentReqContentHooray:
+		return []byte(s), nil
+	case ReactionsCreateForIssueCommentReqContentRocket:
+		return []byte(s), nil
+	case ReactionsCreateForIssueCommentReqContentEyes:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReactionsCreateForIssueCommentReqContent) UnmarshalText(data []byte) error {
+	switch ReactionsCreateForIssueCommentReqContent(data) {
+	case ReactionsCreateForIssueCommentReqContentPlus1:
+		*s = ReactionsCreateForIssueCommentReqContentPlus1
+		return nil
+	case ReactionsCreateForIssueCommentReqContentMinus1:
+		*s = ReactionsCreateForIssueCommentReqContentMinus1
+		return nil
+	case ReactionsCreateForIssueCommentReqContentLaugh:
+		*s = ReactionsCreateForIssueCommentReqContentLaugh
+		return nil
+	case ReactionsCreateForIssueCommentReqContentConfused:
+		*s = ReactionsCreateForIssueCommentReqContentConfused
+		return nil
+	case ReactionsCreateForIssueCommentReqContentHeart:
+		*s = ReactionsCreateForIssueCommentReqContentHeart
+		return nil
+	case ReactionsCreateForIssueCommentReqContentHooray:
+		*s = ReactionsCreateForIssueCommentReqContentHooray
+		return nil
+	case ReactionsCreateForIssueCommentReqContentRocket:
+		*s = ReactionsCreateForIssueCommentReqContentRocket
+		return nil
+	case ReactionsCreateForIssueCommentReqContentEyes:
+		*s = ReactionsCreateForIssueCommentReqContentEyes
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type ReactionsCreateForIssueCreated Reaction
+
+func (*ReactionsCreateForIssueCreated) reactionsCreateForIssueRes() {}
+
+type ReactionsCreateForIssueOK Reaction
+
+func (*ReactionsCreateForIssueOK) reactionsCreateForIssueRes() {}
+
+type ReactionsCreateForIssueReq struct {
+	// The [reaction type] to add to the issue.
+	//
+	// [reaction type]: https://docs.github.com/rest/reactions/reactions#about-reactions
+	Content ReactionsCreateForIssueReqContent `json:"content"`
+}
+
+// GetContent returns the value of Content.
+func (s *ReactionsCreateForIssueReq) GetContent() ReactionsCreateForIssueReqContent {
+	return s.Content
+}
+
+// SetContent sets the value of Content.
+func (s *ReactionsCreateForIssueReq) SetContent(val ReactionsCreateForIssueReqContent) {
+	s.Content = val
+}
+
+// The [reaction type] to add to the issue.
+//
+// [reaction type]: https://docs.github.com/rest/reactions/reactions#about-reactions
+type ReactionsCreateForIssueReqContent string
+
+const (
+	ReactionsCreateForIssueReqContentPlus1    ReactionsCreateForIssueReqContent = "+1"
+	ReactionsCreateForIssueReqContentMinus1   ReactionsCreateForIssueReqContent = "-1"
+	ReactionsCreateForIssueReqContentLaugh    ReactionsCreateForIssueReqContent = "laugh"
+	ReactionsCreateForIssueReqContentConfused ReactionsCreateForIssueReqContent = "confused"
+	ReactionsCreateForIssueReqContentHeart    ReactionsCreateForIssueReqContent = "heart"
+	ReactionsCreateForIssueReqContentHooray   ReactionsCreateForIssueReqContent = "hooray"
+	ReactionsCreateForIssueReqContentRocket   ReactionsCreateForIssueReqContent = "rocket"
+	ReactionsCreateForIssueReqContentEyes     ReactionsCreateForIssueReqContent = "eyes"
+)
+
+// AllValues returns all ReactionsCreateForIssueReqContent values.
+func (ReactionsCreateForIssueReqContent) AllValues() []ReactionsCreateForIssueReqContent {
+	return []ReactionsCreateForIssueReqContent{
+		ReactionsCreateForIssueReqContentPlus1,
+		ReactionsCreateForIssueReqContentMinus1,
+		ReactionsCreateForIssueReqContentLaugh,
+		ReactionsCreateForIssueReqContentConfused,
+		ReactionsCreateForIssueReqContentHeart,
+		ReactionsCreateForIssueReqContentHooray,
+		ReactionsCreateForIssueReqContentRocket,
+		ReactionsCreateForIssueReqContentEyes,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReactionsCreateForIssueReqContent) MarshalText() ([]byte, error) {
+	switch s {
+	case ReactionsCreateForIssueReqContentPlus1:
+		return []byte(s), nil
+	case ReactionsCreateForIssueReqContentMinus1:
+		return []byte(s), nil
+	case ReactionsCreateForIssueReqContentLaugh:
+		return []byte(s), nil
+	case ReactionsCreateForIssueReqContentConfused:
+		return []byte(s), nil
+	case ReactionsCreateForIssueReqContentHeart:
+		return []byte(s), nil
+	case ReactionsCreateForIssueReqContentHooray:
+		return []byte(s), nil
+	case ReactionsCreateForIssueReqContentRocket:
+		return []byte(s), nil
+	case ReactionsCreateForIssueReqContentEyes:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReactionsCreateForIssueReqContent) UnmarshalText(data []byte) error {
+	switch ReactionsCreateForIssueReqContent(data) {
+	case ReactionsCreateForIssueReqContentPlus1:
+		*s = ReactionsCreateForIssueReqContentPlus1
+		return nil
+	case ReactionsCreateForIssueReqContentMinus1:
+		*s = ReactionsCreateForIssueReqContentMinus1
+		return nil
+	case ReactionsCreateForIssueReqContentLaugh:
+		*s = ReactionsCreateForIssueReqContentLaugh
+		return nil
+	case ReactionsCreateForIssueReqContentConfused:
+		*s = ReactionsCreateForIssueReqContentConfused
+		return nil
+	case ReactionsCreateForIssueReqContentHeart:
+		*s = ReactionsCreateForIssueReqContentHeart
+		return nil
+	case ReactionsCreateForIssueReqContentHooray:
+		*s = ReactionsCreateForIssueReqContentHooray
+		return nil
+	case ReactionsCreateForIssueReqContentRocket:
+		*s = ReactionsCreateForIssueReqContentRocket
+		return nil
+	case ReactionsCreateForIssueReqContentEyes:
+		*s = ReactionsCreateForIssueReqContentEyes
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type ReactionsCreateForPullRequestReviewCommentCreated Reaction
+
+func (*ReactionsCreateForPullRequestReviewCommentCreated) reactionsCreateForPullRequestReviewCommentRes() {
+}
+
+type ReactionsCreateForPullRequestReviewCommentOK Reaction
+
+func (*ReactionsCreateForPullRequestReviewCommentOK) reactionsCreateForPullRequestReviewCommentRes() {
+}
+
+type ReactionsCreateForPullRequestReviewCommentReq struct {
+	// The [reaction type] to add to the pull request review comment.
+	//
+	// [reaction type]: https://docs.github.com/rest/reactions/reactions#about-reactions
+	Content ReactionsCreateForPullRequestReviewCommentReqContent `json:"content"`
+}
+
+// GetContent returns the value of Content.
+func (s *ReactionsCreateForPullRequestReviewCommentReq) GetContent() ReactionsCreateForPullRequestReviewCommentReqContent {
+	return s.Content
+}
+
+// SetContent sets the value of Content.
+func (s *ReactionsCreateForPullRequestReviewCommentReq) SetContent(val ReactionsCreateForPullRequestReviewCommentReqContent) {
+	s.Content = val
+}
+
+// The [reaction type] to add to the pull request review comment.
+//
+// [reaction type]: https://docs.github.com/rest/reactions/reactions#about-reactions
+type ReactionsCreateForPullRequestReviewCommentReqContent string
+
+const (
+	ReactionsCreateForPullRequestReviewCommentReqContentPlus1    ReactionsCreateForPullRequestReviewCommentReqContent = "+1"
+	ReactionsCreateForPullRequestReviewCommentReqContentMinus1   ReactionsCreateForPullRequestReviewCommentReqContent = "-1"
+	ReactionsCreateForPullRequestReviewCommentReqContentLaugh    ReactionsCreateForPullRequestReviewCommentReqContent = "laugh"
+	ReactionsCreateForPullRequestReviewCommentReqContentConfused ReactionsCreateForPullRequestReviewCommentReqContent = "confused"
+	ReactionsCreateForPullRequestReviewCommentReqContentHeart    ReactionsCreateForPullRequestReviewCommentReqContent = "heart"
+	ReactionsCreateForPullRequestReviewCommentReqContentHooray   ReactionsCreateForPullRequestReviewCommentReqContent = "hooray"
+	ReactionsCreateForPullRequestReviewCommentReqContentRocket   ReactionsCreateForPullRequestReviewCommentReqContent = "rocket"
+	ReactionsCreateForPullRequestReviewCommentReqContentEyes     ReactionsCreateForPullRequestReviewCommentReqContent = "eyes"
+)
+
+// AllValues returns all ReactionsCreateForPullRequestReviewCommentReqContent values.
+func (ReactionsCreateForPullRequestReviewCommentReqContent) AllValues() []ReactionsCreateForPullRequestReviewCommentReqContent {
+	return []ReactionsCreateForPullRequestReviewCommentReqContent{
+		ReactionsCreateForPullRequestReviewCommentReqContentPlus1,
+		ReactionsCreateForPullRequestReviewCommentReqContentMinus1,
+		ReactionsCreateForPullRequestReviewCommentReqContentLaugh,
+		ReactionsCreateForPullRequestReviewCommentReqContentConfused,
+		ReactionsCreateForPullRequestReviewCommentReqContentHeart,
+		ReactionsCreateForPullRequestReviewCommentReqContentHooray,
+		ReactionsCreateForPullRequestReviewCommentReqContentRocket,
+		ReactionsCreateForPullRequestReviewCommentReqContentEyes,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ReactionsCreateForPullRequestReviewCommentReqContent) MarshalText() ([]byte, error) {
+	switch s {
+	case ReactionsCreateForPullRequestReviewCommentReqContentPlus1:
+		return []byte(s), nil
+	case ReactionsCreateForPullRequestReviewCommentReqContentMinus1:
+		return []byte(s), nil
+	case ReactionsCreateForPullRequestReviewCommentReqContentLaugh:
+		return []byte(s), nil
+	case ReactionsCreateForPullRequestReviewCommentReqContentConfused:
+		return []byte(s), nil
+	case ReactionsCreateForPullRequestReviewCommentReqContentHeart:
+		return []byte(s), nil
+	case ReactionsCreateForPullRequestReviewCommentReqContentHooray:
+		return []byte(s), nil
+	case ReactionsCreateForPullRequestReviewCommentReqContentRocket:
+		return []byte(s), nil
+	case ReactionsCreateForPullRequestReviewCommentReqContentEyes:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ReactionsCreateForPullRequestReviewCommentReqContent) UnmarshalText(data []byte) error {
+	switch ReactionsCreateForPullRequestReviewCommentReqContent(data) {
+	case ReactionsCreateForPullRequestReviewCommentReqContentPlus1:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentPlus1
+		return nil
+	case ReactionsCreateForPullRequestReviewCommentReqContentMinus1:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentMinus1
+		return nil
+	case ReactionsCreateForPullRequestReviewCommentReqContentLaugh:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentLaugh
+		return nil
+	case ReactionsCreateForPullRequestReviewCommentReqContentConfused:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentConfused
+		return nil
+	case ReactionsCreateForPullRequestReviewCommentReqContentHeart:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentHeart
+		return nil
+	case ReactionsCreateForPullRequestReviewCommentReqContentHooray:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentHooray
+		return nil
+	case ReactionsCreateForPullRequestReviewCommentReqContentRocket:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentRocket
+		return nil
+	case ReactionsCreateForPullRequestReviewCommentReqContentEyes:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentEyes
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ReactionsDeleteForIssueCommentNoContent is response for ReactionsDeleteForIssueComment operation.
+type ReactionsDeleteForIssueCommentNoContent struct{}
+
+// ReactionsDeleteForIssueNoContent is response for ReactionsDeleteForIssue operation.
+type ReactionsDeleteForIssueNoContent struct{}
+
+// ReactionsDeleteForPullRequestCommentNoContent is response for ReactionsDeleteForPullRequestComment operation.
+type ReactionsDeleteForPullRequestCommentNoContent struct{}
+
 // ReactionsListForIssueCommentOKHeaders wraps []Reaction with response headers.
 type ReactionsListForIssueCommentOKHeaders struct {
 	Link     OptString
@@ -50486,6 +51211,9 @@ func (*ValidationError) orgsUpdateRes()                                         
 func (*ValidationError) pullsGetRes()                                           {}
 func (*ValidationError) pullsListFilesRes()                                     {}
 func (*ValidationError) pullsListRes()                                          {}
+func (*ValidationError) reactionsCreateForIssueCommentRes()                     {}
+func (*ValidationError) reactionsCreateForIssueRes()                            {}
+func (*ValidationError) reactionsCreateForPullRequestReviewCommentRes()         {}
 func (*ValidationError) reposAddCollaboratorRes()                               {}
 func (*ValidationError) reposCreateForAuthenticatedUserRes()                    {}
 func (*ValidationError) reposCreateInOrgRes()                                   {}

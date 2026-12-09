@@ -4250,6 +4250,100 @@ func (s IssueTypeRequestColor) Validate() error {
 	}
 }
 
+func (s *IssuesAddAssigneesReq) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		var failures []validate.FieldError
+		for i, elem := range s.Assignees {
+			if err := func() error {
+				if err := elem.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				failures = append(failures, validate.FieldError{
+					Name:  fmt.Sprintf("[%d]", i),
+					Error: err,
+				})
+			}
+		}
+		if len(failures) > 0 {
+			return &validate.Error{Fields: failures}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "assignees",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s IssuesAddAssigneesReqAssigneesItem) Validate() error {
+	switch s.Type {
+	case StringIssuesAddAssigneesReqAssigneesItem:
+		return nil // no validation needed
+	case IssuesAddAssigneesReqAssigneesItem1IssuesAddAssigneesReqAssigneesItem:
+		if err := s.IssuesAddAssigneesReqAssigneesItem1.Validate(); err != nil {
+			return err
+		}
+		return nil
+	default:
+		return errors.Errorf("invalid type %q", s.Type)
+	}
+}
+
+func (s *IssuesAddAssigneesReqAssigneesItem1) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if value, ok := s.Confidence.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "confidence",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s IssuesAddAssigneesReqAssigneesItem1Confidence) Validate() error {
+	switch s {
+	case "low":
+		return nil
+	case "medium":
+		return nil
+	case "high":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
 func (s IssuesAddLabelsOKApplicationJSON) Validate() error {
 	alias := ([]Label)(s)
 	if alias == nil {
@@ -4376,6 +4470,29 @@ func (s IssuesCreateReqIssueFieldValuesItemValue) Validate() error {
 	default:
 		return errors.Errorf("invalid type %q", s.Type)
 	}
+}
+
+func (s *IssuesListAssigneesOKHeaders) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if s.Response == nil {
+			return errors.New("nil is invalid value")
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "Response",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
 }
 
 func (s *IssuesListCommentsForRepoOKHeaders) Validate() error {
@@ -8126,6 +8243,192 @@ func (s *Reaction) Validate() error {
 }
 
 func (s ReactionContent) Validate() error {
+	switch s {
+	case "+1":
+		return nil
+	case "-1":
+		return nil
+	case "laugh":
+		return nil
+	case "confused":
+		return nil
+	case "heart":
+		return nil
+	case "hooray":
+		return nil
+	case "rocket":
+		return nil
+	case "eyes":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s *ReactionsCreateForIssueCommentCreated) Validate() error {
+	alias := (*Reaction)(s)
+	if err := alias.Validate(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *ReactionsCreateForIssueCommentOK) Validate() error {
+	alias := (*Reaction)(s)
+	if err := alias.Validate(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *ReactionsCreateForIssueCommentReq) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Content.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "content",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s ReactionsCreateForIssueCommentReqContent) Validate() error {
+	switch s {
+	case "+1":
+		return nil
+	case "-1":
+		return nil
+	case "laugh":
+		return nil
+	case "confused":
+		return nil
+	case "heart":
+		return nil
+	case "hooray":
+		return nil
+	case "rocket":
+		return nil
+	case "eyes":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s *ReactionsCreateForIssueCreated) Validate() error {
+	alias := (*Reaction)(s)
+	if err := alias.Validate(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *ReactionsCreateForIssueOK) Validate() error {
+	alias := (*Reaction)(s)
+	if err := alias.Validate(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *ReactionsCreateForIssueReq) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Content.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "content",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s ReactionsCreateForIssueReqContent) Validate() error {
+	switch s {
+	case "+1":
+		return nil
+	case "-1":
+		return nil
+	case "laugh":
+		return nil
+	case "confused":
+		return nil
+	case "heart":
+		return nil
+	case "hooray":
+		return nil
+	case "rocket":
+		return nil
+	case "eyes":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s *ReactionsCreateForPullRequestReviewCommentCreated) Validate() error {
+	alias := (*Reaction)(s)
+	if err := alias.Validate(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *ReactionsCreateForPullRequestReviewCommentOK) Validate() error {
+	alias := (*Reaction)(s)
+	if err := alias.Validate(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *ReactionsCreateForPullRequestReviewCommentReq) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Content.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "content",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s ReactionsCreateForPullRequestReviewCommentReqContent) Validate() error {
 	switch s {
 	case "+1":
 		return nil

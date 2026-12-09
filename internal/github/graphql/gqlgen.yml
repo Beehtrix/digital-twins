@@ -191,6 +191,16 @@ models:
       comments: { resolver: true }
       userContentEdits: { resolver: true }
       pinnedIssueComment: { resolver: true }
+      # Card 096: who is assigned and who could be, and its reactions.
+      assignees: { resolver: true }
+      assignedActors: { resolver: true }
+      suggestedActors: { resolver: true }
+      reactions: { resolver: true }
+      reactionGroups: { resolver: true }
+  # Card 096: the people behind a reaction group, paged.
+  ReactionGroup:
+    fields:
+      reactors: { resolver: true }
   # Card 092: a null milestoneId or issueTypeId removes it, an absent one
   # leaves it.
   UpdateIssueInput:

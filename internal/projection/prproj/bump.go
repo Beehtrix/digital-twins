@@ -223,10 +223,43 @@ func issueBumpRules() map[eventlog.Type]rule {
 		prdomain.TypeIssueUnlabeled:     pull(false, "issue_unlabeled"),
 		prdomain.TypeIssueMilestoned:    milestoning(pull(false, "issue_milestoned")),
 		prdomain.TypeIssueDemilestoned:  milestoning(pull(false, "issue_demilestoned")),
-		prdomain.TypeIssueAssigned:      pull(false, "issue_assigned"),
-		prdomain.TypeIssueUnassigned:    pull(false, "issue_unassigned"),
+		prdomain.TypeIssueAssigned:      assignment(true),
+		prdomain.TypeIssueUnassigned:    assignment(false),
 		prdomain.TypeIssueLocked:        pull(false, "issue_locked"),
 		prdomain.TypeIssueUnlocked:      pull(false, "issue_unlocked"),
+	}
+}
+
+// assignment is the rule for an assignee added or taken off (card 096): it
+// bumps the issue only when it leaves it with its first assignee or with
+// none. Captured: adding two assignees to a closed issue bumped, taking the
+// first of the two off did not, and taking the last off did (issues-rest
+// 176, 178 and 183, and the second version's 516, 518 and 523); a pull
+// request's one assignee, added and taken off, bumped both times
+// (pr-bumps 85 and 93). So a second assignee, and the removal of one while
+// others stay, bump nothing: believed as a rule about the number of
+// assignees (from none to one, one to none); that it is about the first
+// assignee changing, which the captures fit as well, isn't told apart.
+func assignment(added bool) rule {
+	return rule{
+		Bumps: "the issue, when it has one assignee after an add or none after a removal", Status: projection.Believed,
+		Source: "domain-issues.md updatedAt: issue_assigned and issue_unassigned (issues-rest 176 to 183, 516 to 523; pr-bumps 85, 93)",
+		rows: func(ctx context.Context, tx *sql.Tx, p eventlog.Payload) ([]bump, error) {
+			pe, ok := p.(prdomain.IssueEvent)
+			if !ok {
+				return nil, fmt.Errorf("%w: %T is not on an issue", ErrPayload, p)
+			}
+			repo, number := pe.Issue()
+			left, err := one[int](ctx, tx, `SELECT COUNT(*) FROM issue_assignees WHERE issue_id =
+				(SELECT id FROM issues WHERE number = ? AND repo_id = (SELECT id FROM repos WHERE full_name_key = ?))`, number, key(repo))
+			if err != nil {
+				return nil, err
+			}
+			if (added && left != 1) || (!added && left != 0) {
+				return nil, nil
+			}
+			return []bump{pullBump(repo, number)}, nil
+		},
 	}
 }
 

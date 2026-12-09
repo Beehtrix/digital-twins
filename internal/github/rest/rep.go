@@ -45,8 +45,8 @@ func (o *obj) setIf(ok bool, key string, v any) *obj {
 	return o
 }
 
-// without removes keys and returns the object.
-func (o *obj) without(keys ...string) *obj {
+// without removes keys.
+func (o *obj) without(keys ...string) {
 	for _, k := range keys {
 		if _, ok := o.vals[k]; !ok {
 			continue
@@ -54,7 +54,6 @@ func (o *obj) without(keys ...string) *obj {
 		delete(o.vals, k)
 		o.keys = slices.DeleteFunc(o.keys, func(s string) bool { return s == k })
 	}
-	return o
 }
 
 // MarshalJSON writes the keys in order.

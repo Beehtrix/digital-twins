@@ -18545,6 +18545,317 @@ func (s *IssueTypeRequestColor) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode implements json.Marshaler.
+func (s *IssuesAddAssigneesReq) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *IssuesAddAssigneesReq) encodeFields(e *jx.Encoder) {
+	{
+		if s.Assignees != nil {
+			e.FieldStart("assignees")
+			e.ArrStart()
+			for _, elem := range s.Assignees {
+				elem.Encode(e)
+			}
+			e.ArrEnd()
+		}
+	}
+}
+
+var jsonFieldsNameOfIssuesAddAssigneesReq = [1]string{
+	0: "assignees",
+}
+
+// Decode decodes IssuesAddAssigneesReq from json.
+func (s *IssuesAddAssigneesReq) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode IssuesAddAssigneesReq to nil")
+	}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "assignees":
+			if err := func() error {
+				s.Assignees = make([]IssuesAddAssigneesReqAssigneesItem, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem IssuesAddAssigneesReqAssigneesItem
+					if err := elem.Decode(d); err != nil {
+						return err
+					}
+					s.Assignees = append(s.Assignees, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"assignees\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode IssuesAddAssigneesReq")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *IssuesAddAssigneesReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *IssuesAddAssigneesReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes IssuesAddAssigneesReqAssigneesItem as json.
+func (s IssuesAddAssigneesReqAssigneesItem) Encode(e *jx.Encoder) {
+	switch s.Type {
+	case StringIssuesAddAssigneesReqAssigneesItem:
+		e.Str(s.String)
+	case IssuesAddAssigneesReqAssigneesItem1IssuesAddAssigneesReqAssigneesItem:
+		s.IssuesAddAssigneesReqAssigneesItem1.Encode(e)
+	}
+}
+
+// Decode decodes IssuesAddAssigneesReqAssigneesItem from json.
+func (s *IssuesAddAssigneesReqAssigneesItem) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode IssuesAddAssigneesReqAssigneesItem to nil")
+	}
+	// Sum type type_discriminator.
+	switch t := d.Next(); t {
+	case jx.Object:
+		if err := s.IssuesAddAssigneesReqAssigneesItem1.Decode(d); err != nil {
+			return err
+		}
+		s.Type = IssuesAddAssigneesReqAssigneesItem1IssuesAddAssigneesReqAssigneesItem
+	case jx.String:
+		v, err := d.Str()
+		s.String = string(v)
+		if err != nil {
+			return err
+		}
+		s.Type = StringIssuesAddAssigneesReqAssigneesItem
+	default:
+		return errors.Errorf("unexpected json type %q", t)
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s IssuesAddAssigneesReqAssigneesItem) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *IssuesAddAssigneesReqAssigneesItem) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *IssuesAddAssigneesReqAssigneesItem1) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *IssuesAddAssigneesReqAssigneesItem1) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("login")
+		e.Str(s.Login)
+	}
+	{
+		if s.Rationale.Set {
+			e.FieldStart("rationale")
+			s.Rationale.Encode(e)
+		}
+	}
+	{
+		if s.Suggest.Set {
+			e.FieldStart("suggest")
+			s.Suggest.Encode(e)
+		}
+	}
+	{
+		if s.Confidence.Set {
+			e.FieldStart("confidence")
+			s.Confidence.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfIssuesAddAssigneesReqAssigneesItem1 = [4]string{
+	0: "login",
+	1: "rationale",
+	2: "suggest",
+	3: "confidence",
+}
+
+// Decode decodes IssuesAddAssigneesReqAssigneesItem1 from json.
+func (s *IssuesAddAssigneesReqAssigneesItem1) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode IssuesAddAssigneesReqAssigneesItem1 to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "login":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.Login = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"login\"")
+			}
+		case "rationale":
+			if err := func() error {
+				s.Rationale.Reset()
+				if err := s.Rationale.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"rationale\"")
+			}
+		case "suggest":
+			if err := func() error {
+				s.Suggest.Reset()
+				if err := s.Suggest.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"suggest\"")
+			}
+		case "confidence":
+			if err := func() error {
+				s.Confidence.Reset()
+				if err := s.Confidence.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"confidence\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode IssuesAddAssigneesReqAssigneesItem1")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfIssuesAddAssigneesReqAssigneesItem1) {
+					name = jsonFieldsNameOfIssuesAddAssigneesReqAssigneesItem1[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *IssuesAddAssigneesReqAssigneesItem1) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *IssuesAddAssigneesReqAssigneesItem1) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes IssuesAddAssigneesReqAssigneesItem1Confidence as json.
+func (s IssuesAddAssigneesReqAssigneesItem1Confidence) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes IssuesAddAssigneesReqAssigneesItem1Confidence from json.
+func (s *IssuesAddAssigneesReqAssigneesItem1Confidence) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode IssuesAddAssigneesReqAssigneesItem1Confidence to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch IssuesAddAssigneesReqAssigneesItem1Confidence(v) {
+	case IssuesAddAssigneesReqAssigneesItem1ConfidenceLow:
+		*s = IssuesAddAssigneesReqAssigneesItem1ConfidenceLow
+	case IssuesAddAssigneesReqAssigneesItem1ConfidenceMedium:
+		*s = IssuesAddAssigneesReqAssigneesItem1ConfidenceMedium
+	case IssuesAddAssigneesReqAssigneesItem1ConfidenceHigh:
+		*s = IssuesAddAssigneesReqAssigneesItem1ConfidenceHigh
+	default:
+		*s = IssuesAddAssigneesReqAssigneesItem1Confidence(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s IssuesAddAssigneesReqAssigneesItem1Confidence) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *IssuesAddAssigneesReqAssigneesItem1Confidence) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes IssuesAddLabelsGone as json.
 func (s *IssuesAddLabelsGone) Encode(e *jx.Encoder) {
 	unwrapped := (*BasicError)(s)
@@ -20978,6 +21289,82 @@ func (s *IssuesRemoveAllLabelsNotFound) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *IssuesRemoveAllLabelsNotFound) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *IssuesRemoveAssigneesReq) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *IssuesRemoveAssigneesReq) encodeFields(e *jx.Encoder) {
+	{
+		if s.Assignees != nil {
+			e.FieldStart("assignees")
+			e.ArrStart()
+			for _, elem := range s.Assignees {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+}
+
+var jsonFieldsNameOfIssuesRemoveAssigneesReq = [1]string{
+	0: "assignees",
+}
+
+// Decode decodes IssuesRemoveAssigneesReq from json.
+func (s *IssuesRemoveAssigneesReq) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode IssuesRemoveAssigneesReq to nil")
+	}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "assignees":
+			if err := func() error {
+				s.Assignees = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Assignees = append(s.Assignees, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"assignees\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode IssuesRemoveAssigneesReq")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *IssuesRemoveAssigneesReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *IssuesRemoveAssigneesReq) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -36735,6 +37122,72 @@ func (s *OptIssuePullRequest) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes IssuesAddAssigneesReq as json.
+func (o OptIssuesAddAssigneesReq) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes IssuesAddAssigneesReq from json.
+func (o *OptIssuesAddAssigneesReq) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptIssuesAddAssigneesReq to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptIssuesAddAssigneesReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptIssuesAddAssigneesReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes IssuesAddAssigneesReqAssigneesItem1Confidence as json.
+func (o OptIssuesAddAssigneesReqAssigneesItem1Confidence) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes IssuesAddAssigneesReqAssigneesItem1Confidence from json.
+func (o *OptIssuesAddAssigneesReqAssigneesItem1Confidence) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptIssuesAddAssigneesReqAssigneesItem1Confidence to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptIssuesAddAssigneesReqAssigneesItem1Confidence) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptIssuesAddAssigneesReqAssigneesItem1Confidence) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes IssuesCreateMilestoneReqState as json.
 func (o OptIssuesCreateMilestoneReqState) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -36797,6 +37250,39 @@ func (s OptIssuesLockReqLockReason) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OptIssuesLockReqLockReason) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes IssuesRemoveAssigneesReq as json.
+func (o OptIssuesRemoveAssigneesReq) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes IssuesRemoveAssigneesReq from json.
+func (o *OptIssuesRemoveAssigneesReq) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptIssuesRemoveAssigneesReq to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptIssuesRemoveAssigneesReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptIssuesRemoveAssigneesReq) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -53992,6 +54478,672 @@ func (s *ReactionRollup) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *ReactionRollup) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReactionsCreateForIssueCommentCreated as json.
+func (s *ReactionsCreateForIssueCommentCreated) Encode(e *jx.Encoder) {
+	unwrapped := (*Reaction)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ReactionsCreateForIssueCommentCreated from json.
+func (s *ReactionsCreateForIssueCommentCreated) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReactionsCreateForIssueCommentCreated to nil")
+	}
+	var unwrapped Reaction
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReactionsCreateForIssueCommentCreated(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReactionsCreateForIssueCommentCreated) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReactionsCreateForIssueCommentCreated) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReactionsCreateForIssueCommentOK as json.
+func (s *ReactionsCreateForIssueCommentOK) Encode(e *jx.Encoder) {
+	unwrapped := (*Reaction)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ReactionsCreateForIssueCommentOK from json.
+func (s *ReactionsCreateForIssueCommentOK) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReactionsCreateForIssueCommentOK to nil")
+	}
+	var unwrapped Reaction
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReactionsCreateForIssueCommentOK(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReactionsCreateForIssueCommentOK) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReactionsCreateForIssueCommentOK) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *ReactionsCreateForIssueCommentReq) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *ReactionsCreateForIssueCommentReq) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("content")
+		s.Content.Encode(e)
+	}
+}
+
+var jsonFieldsNameOfReactionsCreateForIssueCommentReq = [1]string{
+	0: "content",
+}
+
+// Decode decodes ReactionsCreateForIssueCommentReq from json.
+func (s *ReactionsCreateForIssueCommentReq) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReactionsCreateForIssueCommentReq to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "content":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				if err := s.Content.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"content\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode ReactionsCreateForIssueCommentReq")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfReactionsCreateForIssueCommentReq) {
+					name = jsonFieldsNameOfReactionsCreateForIssueCommentReq[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReactionsCreateForIssueCommentReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReactionsCreateForIssueCommentReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReactionsCreateForIssueCommentReqContent as json.
+func (s ReactionsCreateForIssueCommentReqContent) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes ReactionsCreateForIssueCommentReqContent from json.
+func (s *ReactionsCreateForIssueCommentReqContent) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReactionsCreateForIssueCommentReqContent to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch ReactionsCreateForIssueCommentReqContent(v) {
+	case ReactionsCreateForIssueCommentReqContentPlus1:
+		*s = ReactionsCreateForIssueCommentReqContentPlus1
+	case ReactionsCreateForIssueCommentReqContentMinus1:
+		*s = ReactionsCreateForIssueCommentReqContentMinus1
+	case ReactionsCreateForIssueCommentReqContentLaugh:
+		*s = ReactionsCreateForIssueCommentReqContentLaugh
+	case ReactionsCreateForIssueCommentReqContentConfused:
+		*s = ReactionsCreateForIssueCommentReqContentConfused
+	case ReactionsCreateForIssueCommentReqContentHeart:
+		*s = ReactionsCreateForIssueCommentReqContentHeart
+	case ReactionsCreateForIssueCommentReqContentHooray:
+		*s = ReactionsCreateForIssueCommentReqContentHooray
+	case ReactionsCreateForIssueCommentReqContentRocket:
+		*s = ReactionsCreateForIssueCommentReqContentRocket
+	case ReactionsCreateForIssueCommentReqContentEyes:
+		*s = ReactionsCreateForIssueCommentReqContentEyes
+	default:
+		*s = ReactionsCreateForIssueCommentReqContent(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReactionsCreateForIssueCommentReqContent) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReactionsCreateForIssueCommentReqContent) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReactionsCreateForIssueCreated as json.
+func (s *ReactionsCreateForIssueCreated) Encode(e *jx.Encoder) {
+	unwrapped := (*Reaction)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ReactionsCreateForIssueCreated from json.
+func (s *ReactionsCreateForIssueCreated) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReactionsCreateForIssueCreated to nil")
+	}
+	var unwrapped Reaction
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReactionsCreateForIssueCreated(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReactionsCreateForIssueCreated) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReactionsCreateForIssueCreated) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReactionsCreateForIssueOK as json.
+func (s *ReactionsCreateForIssueOK) Encode(e *jx.Encoder) {
+	unwrapped := (*Reaction)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ReactionsCreateForIssueOK from json.
+func (s *ReactionsCreateForIssueOK) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReactionsCreateForIssueOK to nil")
+	}
+	var unwrapped Reaction
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReactionsCreateForIssueOK(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReactionsCreateForIssueOK) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReactionsCreateForIssueOK) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *ReactionsCreateForIssueReq) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *ReactionsCreateForIssueReq) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("content")
+		s.Content.Encode(e)
+	}
+}
+
+var jsonFieldsNameOfReactionsCreateForIssueReq = [1]string{
+	0: "content",
+}
+
+// Decode decodes ReactionsCreateForIssueReq from json.
+func (s *ReactionsCreateForIssueReq) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReactionsCreateForIssueReq to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "content":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				if err := s.Content.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"content\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode ReactionsCreateForIssueReq")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfReactionsCreateForIssueReq) {
+					name = jsonFieldsNameOfReactionsCreateForIssueReq[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReactionsCreateForIssueReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReactionsCreateForIssueReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReactionsCreateForIssueReqContent as json.
+func (s ReactionsCreateForIssueReqContent) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes ReactionsCreateForIssueReqContent from json.
+func (s *ReactionsCreateForIssueReqContent) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReactionsCreateForIssueReqContent to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch ReactionsCreateForIssueReqContent(v) {
+	case ReactionsCreateForIssueReqContentPlus1:
+		*s = ReactionsCreateForIssueReqContentPlus1
+	case ReactionsCreateForIssueReqContentMinus1:
+		*s = ReactionsCreateForIssueReqContentMinus1
+	case ReactionsCreateForIssueReqContentLaugh:
+		*s = ReactionsCreateForIssueReqContentLaugh
+	case ReactionsCreateForIssueReqContentConfused:
+		*s = ReactionsCreateForIssueReqContentConfused
+	case ReactionsCreateForIssueReqContentHeart:
+		*s = ReactionsCreateForIssueReqContentHeart
+	case ReactionsCreateForIssueReqContentHooray:
+		*s = ReactionsCreateForIssueReqContentHooray
+	case ReactionsCreateForIssueReqContentRocket:
+		*s = ReactionsCreateForIssueReqContentRocket
+	case ReactionsCreateForIssueReqContentEyes:
+		*s = ReactionsCreateForIssueReqContentEyes
+	default:
+		*s = ReactionsCreateForIssueReqContent(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReactionsCreateForIssueReqContent) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReactionsCreateForIssueReqContent) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReactionsCreateForPullRequestReviewCommentCreated as json.
+func (s *ReactionsCreateForPullRequestReviewCommentCreated) Encode(e *jx.Encoder) {
+	unwrapped := (*Reaction)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ReactionsCreateForPullRequestReviewCommentCreated from json.
+func (s *ReactionsCreateForPullRequestReviewCommentCreated) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReactionsCreateForPullRequestReviewCommentCreated to nil")
+	}
+	var unwrapped Reaction
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReactionsCreateForPullRequestReviewCommentCreated(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReactionsCreateForPullRequestReviewCommentCreated) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReactionsCreateForPullRequestReviewCommentCreated) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReactionsCreateForPullRequestReviewCommentOK as json.
+func (s *ReactionsCreateForPullRequestReviewCommentOK) Encode(e *jx.Encoder) {
+	unwrapped := (*Reaction)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes ReactionsCreateForPullRequestReviewCommentOK from json.
+func (s *ReactionsCreateForPullRequestReviewCommentOK) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReactionsCreateForPullRequestReviewCommentOK to nil")
+	}
+	var unwrapped Reaction
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReactionsCreateForPullRequestReviewCommentOK(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReactionsCreateForPullRequestReviewCommentOK) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReactionsCreateForPullRequestReviewCommentOK) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *ReactionsCreateForPullRequestReviewCommentReq) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *ReactionsCreateForPullRequestReviewCommentReq) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("content")
+		s.Content.Encode(e)
+	}
+}
+
+var jsonFieldsNameOfReactionsCreateForPullRequestReviewCommentReq = [1]string{
+	0: "content",
+}
+
+// Decode decodes ReactionsCreateForPullRequestReviewCommentReq from json.
+func (s *ReactionsCreateForPullRequestReviewCommentReq) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReactionsCreateForPullRequestReviewCommentReq to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "content":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				if err := s.Content.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"content\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode ReactionsCreateForPullRequestReviewCommentReq")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfReactionsCreateForPullRequestReviewCommentReq) {
+					name = jsonFieldsNameOfReactionsCreateForPullRequestReviewCommentReq[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ReactionsCreateForPullRequestReviewCommentReq) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReactionsCreateForPullRequestReviewCommentReq) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReactionsCreateForPullRequestReviewCommentReqContent as json.
+func (s ReactionsCreateForPullRequestReviewCommentReqContent) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes ReactionsCreateForPullRequestReviewCommentReqContent from json.
+func (s *ReactionsCreateForPullRequestReviewCommentReqContent) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReactionsCreateForPullRequestReviewCommentReqContent to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch ReactionsCreateForPullRequestReviewCommentReqContent(v) {
+	case ReactionsCreateForPullRequestReviewCommentReqContentPlus1:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentPlus1
+	case ReactionsCreateForPullRequestReviewCommentReqContentMinus1:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentMinus1
+	case ReactionsCreateForPullRequestReviewCommentReqContentLaugh:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentLaugh
+	case ReactionsCreateForPullRequestReviewCommentReqContentConfused:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentConfused
+	case ReactionsCreateForPullRequestReviewCommentReqContentHeart:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentHeart
+	case ReactionsCreateForPullRequestReviewCommentReqContentHooray:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentHooray
+	case ReactionsCreateForPullRequestReviewCommentReqContentRocket:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentRocket
+	case ReactionsCreateForPullRequestReviewCommentReqContentEyes:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContentEyes
+	default:
+		*s = ReactionsCreateForPullRequestReviewCommentReqContent(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReactionsCreateForPullRequestReviewCommentReqContent) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReactionsCreateForPullRequestReviewCommentReqContent) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

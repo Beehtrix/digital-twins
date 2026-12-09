@@ -11,9 +11,9 @@ import (
 // Unassignable is those of the logins who can't be assigned to the
 // repository's issues, in the order given: prdomain's rule (checkAssignable),
 // as a write needs it to answer before it appends (card 091: REST's 422
-// names them). Someone can be assigned who is a user with triage on the
-// repository, or an active member of the organisation that owns it, and
-// can read it. The repository's ID must come from a read the viewer was
+// names them). Someone can be assigned who is a user with
+// orgdomain.AssignableAtLeast on the repository, or an active member of
+// the organisation that owns it, and can read it. The repository's ID must come from a read the viewer was
 // allowed (the issue or repository the write names), so this reads only the
 // users named and binds no viewer.
 func (r *Reader) Unassignable(ctx context.Context, repoID int64, logins []string) ([]string, error) {
@@ -30,7 +30,7 @@ func (r *Reader) Unassignable(ctx context.Context, repoID int64, logins []string
 				AND (r.visibility = 'public' OR EXISTS (SELECT 1 FROM repo_permissions p WHERE p.repo_id = r.id AND p.actor_id = a.id))
 				AND (EXISTS (SELECT 1 FROM repo_permissions p WHERE p.repo_id = r.id AND p.actor_id = a.id AND p.rank >= ?3)
 					OR EXISTS (SELECT 1 FROM memberships m WHERE m.org_id = r.owner_id AND m.user_id = a.id AND m.state = 'active')))`,
-			key(login), repoID, orgdomain.Triage.Rank())
+			key(login), repoID, orgdomain.AssignableAtLeast.Rank())
 		if err != nil {
 			return nil, err
 		}

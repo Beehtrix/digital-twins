@@ -241,3 +241,17 @@ issues/get-milestone                           | issues=read; pull_requests=read
 issues/create-milestone                        | issues=write; pull_requests=write
 issues/update-milestone                        | issues=write; pull_requests=write
 issues/delete-milestone                        | issues=write; pull_requests=write
+# Assignees and reactions (card 096), believed: GitHub's "Permissions required
+# for GitHub Apps" lists the assignee operations and the reaction writes under
+# issues and pull requests (they work on a pull request's too).
+issues/list-assignees                          | issues=read; pull_requests=read
+issues/check-user-can-be-assigned              | issues=read; pull_requests=read
+issues/check-user-can-be-assigned-to-issue     | issues=read; pull_requests=read
+issues/add-assignees                           | issues=write; pull_requests=write
+issues/remove-assignees                        | issues=write; pull_requests=write
+reactions/create-for-issue                     | issues=write; pull_requests=write
+reactions/create-for-issue-comment             | issues=write; pull_requests=write
+reactions/delete-for-issue                     | issues=write; pull_requests=write
+reactions/delete-for-issue-comment             | issues=write; pull_requests=write
+reactions/create-for-pull-request-review-comment | pull_requests=write
+reactions/delete-for-pull-request-comment      | pull_requests=write

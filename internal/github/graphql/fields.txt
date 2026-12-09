@@ -1102,3 +1102,46 @@ Milestone.descriptionHTML
 Milestone.repository
 Milestone.viewerCanClose
 Milestone.viewerCanReopen
+# Assignees and reactions (card 096): an issue's assignees and who could be
+# assigned, the three assignee mutations, the reactions on an issue and the
+# rest of a reaction's reads, and the two reaction mutations.
+Mutation.addAssigneesToAssignable
+AddAssigneesToAssignablePayload.clientMutationId
+AddAssigneesToAssignablePayload.assignable
+Mutation.removeAssigneesFromAssignable
+RemoveAssigneesFromAssignablePayload.clientMutationId
+RemoveAssigneesFromAssignablePayload.assignable
+Mutation.replaceActorsForAssignable
+ReplaceActorsForAssignablePayload.clientMutationId
+ReplaceActorsForAssignablePayload.assignable
+Mutation.addReaction
+AddReactionPayload.clientMutationId
+AddReactionPayload.reaction
+AddReactionPayload.reactionGroups
+AddReactionPayload.subject
+Mutation.removeReaction
+RemoveReactionPayload.clientMutationId
+RemoveReactionPayload.reaction
+RemoveReactionPayload.reactionGroups
+RemoveReactionPayload.subject
+Issue.assignees
+Issue.assignedActors
+Issue.suggestedActors
+AssigneeConnection.edges
+AssigneeConnection.nodes
+AssigneeConnection.pageInfo
+AssigneeConnection.totalCount
+AssigneeEdge.cursor
+AssigneeEdge.node
+Issue.reactions
+Issue.reactionGroups
+Reaction.reactable
+ReactionConnection.viewerHasReacted
+ReactionGroup.subject
+ReactionGroup.viewerHasReacted
+ReactorConnection.edges
+ReactorConnection.nodes
+ReactorConnection.pageInfo
+ReactorEdge.cursor
+ReactorEdge.node
+ReactorEdge.reactedAt

@@ -63,7 +63,7 @@ func issueCommentDeclarations() []Declared {
 		{Cause: causeHiddenAccounts, Reason: hidden, Scenario: scIssuesREST, Steps: issueReads, Where: "body.comments", Kind: DivValue},
 		{Cause: causeBravoRefused, Reason: bravo, Scenario: scIssuesREST, Steps: []int{97, 437}},
 		{Cause: causeBravoRefused, Reason: bravo, Scenario: scIssuesREST, Steps: []int{98, 438}, Where: whereUpdated, Kind: DivOrder},
-		{Cause: causeBravoRefused, Reason: bravo, Scenario: scIssuesREST, Steps: []int{93, 104, 131, 433, 444, 471}, Where: "body.assignee*"},
+		{Cause: causeBravoRefused, Reason: bravo, Scenario: scIssuesREST, Steps: []int{93, 104, 131, 433, 444, 471}, Where: whereAssignee},
 		{Cause: causeCommentBump, Reason: bump, Scenario: scIssuesREST, Steps: []int{104, 131, 471}, Where: whereUpdated, Kind: DivOrder},
 		{Cause: causeParallelArrival, Reason: race, Scenario: scTies, Where: listItems + "|" + gqlItems},
 		{Cause: causeParallelArrival, Reason: race, Scenario: scEdges, Where: listItems + "|body.created_at|body.updated_at|" + gqlItems},

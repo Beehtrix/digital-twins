@@ -34,6 +34,9 @@ func stepRange(first, last int) []int {
 // twin allows; causeCreateBump a bump GitHub made after a create the twin
 // doesn't model; causeOAuthScopes404 a 404's X-Accepted-OAuth-Scopes
 // differing by why it's a 404.
+// whereAssignee is a body's assignee and assignees.
+const whereAssignee = "body.assignee*"
+
 const (
 	causeBravoRefused   = "GitHub refused bravo (write) closing admin's issue and assigning admin, for no reason the captures show"
 	causeOAuthScopes404 = "GitHub's X-Accepted-OAuth-Scopes on an issue create's 404 differs for a hidden repository and a missing one"
@@ -51,7 +54,7 @@ func issueWriteDeclarations() []Declared {
 	return []Declared{
 		{Cause: causeFlagged, Reason: flagged, Scenario: scIssuesREST, Steps: []int{20, 70, 360, 410}},
 		{Cause: causeBravoRefused, Reason: bravo, Scenario: scIssuesREST, Steps: []int{40, 62, 380, 402}},
-		{Cause: causeBravoRefused, Reason: bravo, Scenario: scIssuesREST, Steps: assigned, Where: "body.assignee*"},
+		{Cause: causeBravoRefused, Reason: bravo, Scenario: scIssuesREST, Steps: assigned, Where: whereAssignee},
 		{Cause: causeBravoRefused, Reason: bravo, Scenario: scIssuesREST, Steps: []int{41, 381}, Where: whereUpdated, Kind: DivOrder},
 		{Cause: causeCreateBump, Reason: created, Scenario: scIssuesREST, Steps: []int{19, 359}, Where: whereUpdated, Kind: DivOrder},
 		{Cause: causeOAuthScopes404, Reason: hidden, Scenario: scIssuesREST, Steps: []int{28, 368}, Where: "header x-accepted-oauth-scopes", Kind: DivValue},

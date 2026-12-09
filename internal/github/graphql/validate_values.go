@@ -195,12 +195,44 @@ func coerceVariables(schema *ast.Schema, op *ast.OperationDefinition, vars map[s
 		}
 		errs = append(errs, &gqlerror.Error{
 			Err:        ErrInvalidQuery,
-			Message:    fmt.Sprintf("Variable $%s of type %s was provided invalid value", d.Variable, d.Type.String()),
+			Message:    invalidValueMessage(d.Variable, d.Type.String(), problems),
 			Locations:  []gqlerror.Location{{Line: d.Position.Line, Column: d.Position.Column}},
 			Extensions: map[string]any{"value": value, "problems": problems},
 		})
 	}
 	return errs
+}
+
+// runtimeEnumOrder is the order GitHub lists an enum's values in when it
+// refuses one, for the enums where it isn't the schema's alphabetical order
+// (captured: issues-graphql 95, a reaction's content, which is also the
+// order of a subject's reaction groups).
+var runtimeEnumOrder = map[string][]string{ //nolint:gochecknoglobals // a constant table
+	"ReactionContent": {"THUMBS_UP", "THUMBS_DOWN", "LAUGH", "HOORAY", "CONFUSED", "HEART", "ROCKET", "EYES"},
+}
+
+// invalidValueMessage is graphql-ruby's message for a variable that doesn't
+// coerce: a problem inside the value (an input object's field) is named after
+// it, "for content (Expected ...)" (captured: issues-graphql 95); one of the
+// whole value, such as an enum variable, is not.
+func invalidValueMessage(name, typeName string, problems []map[string]any) string {
+	msg := fmt.Sprintf("Variable $%s of type %s was provided invalid value", name, typeName)
+	if len(problems) == 0 {
+		return msg
+	}
+	if path, _ := problems[0]["path"].([]any); len(path) == 0 {
+		return msg
+	}
+	parts := make([]string, len(problems))
+	for i, p := range problems {
+		path, _ := p["path"].([]any)
+		segs := make([]string, len(path))
+		for j, s := range path {
+			segs[j] = fmt.Sprint(s)
+		}
+		parts[i] = fmt.Sprintf("%s (%v)", strings.Join(segs, "."), p["explanation"])
+	}
+	return msg + " for " + strings.Join(parts, ", ")
 }
 
 func problem(path []any, format string, args ...any) []map[string]any {
@@ -236,6 +268,9 @@ func coerce(schema *ast.Schema, value any, t *ast.Type, path []any) []map[string
 			names := make([]string, 0, len(def.EnumValues))
 			for _, e := range def.EnumValues {
 				names = append(names, e.Name)
+			}
+			if order, ok := runtimeEnumOrder[def.Name]; ok && len(order) == len(names) {
+				names = order
 			}
 			return problem(path, "Expected %s to be one of: %s", rubyInspect(value), strings.Join(names, ", "))
 		}

@@ -113,6 +113,12 @@ func (Unimplemented) Query() exec.QueryResolver { return UnimplementedQuery{} }
 // UnimplementedQuery answers "not implemented" for every field of Query.
 type UnimplementedQuery struct{}
 
+// ReactionGroup returns exec.ReactionGroupResolver implementation.
+func (Unimplemented) ReactionGroup() exec.ReactionGroupResolver { return UnimplementedReactionGroup{} }
+
+// UnimplementedReactionGroup answers "not implemented" for every field of ReactionGroup.
+type UnimplementedReactionGroup struct{}
+
 // Repository returns exec.RepositoryResolver implementation.
 func (Unimplemented) Repository() exec.RepositoryResolver { return UnimplementedRepository{} }
 
@@ -163,6 +169,14 @@ func (UnimplementedCommit) Parents(ctx context.Context, obj *model.Commit, after
 	var zero *model.CommitConnection
 	return zero, notImplemented(ctx)
 }
+func (UnimplementedIssue) AssignedActors(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int) (*model.AssigneeConnection, error) {
+	var zero *model.AssigneeConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssue) Assignees(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int) (*model.UserConnection, error) {
+	var zero *model.UserConnection
+	return zero, notImplemented(ctx)
+}
 func (UnimplementedIssue) Comments(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.IssueCommentOrder) (*model.IssueCommentConnection, error) {
 	var zero *model.IssueCommentConnection
 	return zero, notImplemented(ctx)
@@ -181,6 +195,18 @@ func (UnimplementedIssue) Labels(ctx context.Context, obj *model.Issue, after *s
 }
 func (UnimplementedIssue) PinnedIssueComment(ctx context.Context, obj *model.Issue) (*model.PinnedIssueComment, error) {
 	var zero *model.PinnedIssueComment
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssue) ReactionGroups(ctx context.Context, obj *model.Issue) ([]*model.ReactionGroup, error) {
+	var zero []*model.ReactionGroup
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssue) Reactions(ctx context.Context, obj *model.Issue, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error) {
+	var zero *model.ReactionConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssue) SuggestedActors(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, query *string) (*model.AssigneeConnection, error) {
+	var zero *model.AssigneeConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedIssue) TitleHTML(ctx context.Context, obj *model.Issue) (string, error) {
@@ -1745,6 +1771,10 @@ func (UnimplementedQuery) User(ctx context.Context, login string) (*model.User, 
 }
 func (UnimplementedQuery) Viewer(ctx context.Context) (*model.User, error) {
 	var zero *model.User
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedReactionGroup) Reactors(ctx context.Context, obj *model.ReactionGroup, after *string, before *string, first *int, last *int) (*model.ReactorConnection, error) {
+	var zero *model.ReactorConnection
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedRepository) AssignableUsers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, query *string) (*model.UserConnection, error) {

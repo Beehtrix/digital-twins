@@ -334,7 +334,7 @@ func TestUpdatedAtFollowsTheDoc(t *testing.T) {
 
 func checkUpdatedAt(t *testing.T, events []eventlog.Event) {
 	t.Helper()
-	o := &bumpOracle{updated: map[string]string{}, opened: map[string]int{}, head: map[string]string{}, base: map[string]string{}, open: map[string]bool{}, labels: map[string]map[string]bool{}, milestone: map[string]int{}}
+	o := &bumpOracle{updated: map[string]string{}, opened: map[string]int{}, head: map[string]string{}, base: map[string]string{}, open: map[string]bool{}, labels: map[string]map[string]bool{}, milestone: map[string]int{}, assignees: map[string]int{}}
 	w := newTwin(t)
 	w.replay(events, func(i int, ev eventlog.Event) {
 		o.apply(ev)
@@ -359,6 +359,8 @@ type bumpOracle struct {
 	labels  map[string]map[string]bool // "repo#n" to the folded names of its labels
 	// milestone is the number of the milestone each issue is in.
 	milestone map[string]int
+	// assignees is how many assignees each issue has (card 096).
+	assignees map[string]int
 }
 
 // pushed bumps the open pull requests whose head is the branch.
@@ -386,14 +388,16 @@ func (o *bumpOracle) applyMoves(ev eventlog.Event, at string, pullOf func() stri
 		delete(o.updated, pullOf())
 		delete(o.labels, pullOf())
 		delete(o.milestone, pullOf())
+		delete(o.assignees, pullOf())
 	case prdomain.IssueTransferred:
 		// It takes the target's next number, and is bumped there
 		// (believed); its labels go with it (the target has them).
 		from, k := pullOf(), o.number(p.To)
-		o.updated[k], o.labels[k] = at, o.labels[from]
+		o.updated[k], o.labels[k], o.assignees[k] = at, o.labels[from], o.assignees[from]
 		delete(o.updated, from)
 		delete(o.labels, from)
 		delete(o.milestone, from)
+		delete(o.assignees, from)
 	default:
 		return false
 	}
@@ -407,7 +411,7 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 		repo, n := ev.Payload.(prdomain.IssueEvent).Issue() //nolint:forcetypeassert // only called for cases that are pull events
 		return key(repo, n)
 	}
-	if o.applyLabels(ev, at, pullOf) || o.applyMoves(ev, at, pullOf) || o.applyMilestones(ev, at, pullOf) {
+	if o.applyLabels(ev, at, pullOf) || o.applyMoves(ev, at, pullOf) || o.applyMilestones(ev, at, pullOf) || o.applyAssignees(ev, at, pullOf) {
 		return
 	}
 	switch p := ev.Payload.(type) {
@@ -444,7 +448,7 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 		}
 	case prdomain.PRReadyForReview, prdomain.PRConvertedToDraft,
 		prdomain.IssueEdited, prdomain.IssueClosed, prdomain.IssueReopened, prdomain.IssueReasonChanged, prdomain.IssueTypeChanged,
-		prdomain.IssueAssigned, prdomain.IssueUnassigned, prdomain.PRReviewRequested, prdomain.PRReviewRequestRemoved,
+		prdomain.PRReviewRequested, prdomain.PRReviewRequestRemoved,
 		prdomain.IssueLocked, prdomain.IssueUnlocked, prdomain.HeadRefDeleted,
 		prdomain.IssueCommentPosted, prdomain.IssueCommentEdited, prdomain.IssueCommentDeleted,
 		prdomain.ReviewSubmitted, prdomain.ReviewDismissed, prdomain.ReviewEdited, prdomain.ReviewCommentDeleted:
@@ -455,11 +459,34 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 	// milestone, or mergeability (believed).
 }
 
+// applyAssignees is apply for an assignment, true if the event was one: it
+// bumps only when it leaves the issue with one assignee, or a removal with
+// none (card 096).
+func (o *bumpOracle) applyAssignees(ev eventlog.Event, at string, pullOf func() string) bool {
+	switch ev.Payload.(type) {
+	case prdomain.IssueAssigned:
+		k := pullOf()
+		o.assignees[k]++
+		if o.assignees[k] == 1 {
+			o.updated[k] = at
+		}
+	case prdomain.IssueUnassigned:
+		k := pullOf()
+		o.assignees[k]--
+		if o.assignees[k] == 0 {
+			o.updated[k] = at
+		}
+	default:
+		return false
+	}
+	return true
+}
+
 // issueOpened is an issue's opening: the labels and milestone given are its from
 // the start.
 func (o *bumpOracle) issueOpened(p prdomain.IssueOpened, at string) {
 	k := o.number(p.Repo)
-	o.updated[k], o.labels[k] = at, map[string]bool{}
+	o.updated[k], o.labels[k], o.assignees[k] = at, map[string]bool{}, len(p.Assignees)
 	for _, l := range p.Labels {
 		o.labels[k][strings.ToLower(l)] = true
 	}

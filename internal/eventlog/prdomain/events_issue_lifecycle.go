@@ -152,17 +152,18 @@ func (d *Domain) issueType(repo, name string) (orgdomain.IssueTypeInfo, error) {
 }
 
 // checkAssignable requires login to be someone who can be assigned to the
-// repository's issues: a user who can see it (checkPerson) and has triage
-// on it or is an active member of the organisation that owns it (captured
+// repository's issues: a user who can see it (checkPerson) and has
+// orgdomain.AssignableAtLeast on it or is an active member of the
+// organisation that owns it (orgdomain.CanBeAssigned, the one rule; captured
 // 2026-12-03, issues-rest 015: charlie, a non-member with read on a public
 // repository, "cannot be assigned"; the rest of the rule is believed, from
-// GitHub's docs: collaborators with access, and organisation members).
+// GitHub's docs: collaborators with write, and organisation members).
 func (d *Domain) checkAssignable(login, repo string) error {
 	if err := d.checkPerson(login, repo); err != nil {
 		return err
 	}
 	owner, _, _ := orgdomain.SplitRepo(repo)
-	if p, _ := d.org.Permission(login, repo); p.AtLeast(orgdomain.Triage) || d.org.IsActiveMember(owner, login) {
+	if p, _ := d.org.Permission(login, repo); orgdomain.CanBeAssigned(p, d.org.IsActiveMember(owner, login)) {
 		return nil
 	}
 	return fmt.Errorf("%w: %q can't be assigned in %s", eventlog.ErrNotAllowed, login, repo)

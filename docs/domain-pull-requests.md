@@ -432,7 +432,8 @@ The rules that matter most: a sync windows on the PR's `updatedAt`, so a missed 
 | `pr_edited` (title, body) | Yes, at once | **Captured**. Base change not captured |
 | `pr_closed`, `pr_reopened`, `pr_merged` | Yes, at once | **Captured** (squash merge); also observed in the sample |
 | `pr_ready_for_review`, `pr_converted_to_draft` | Yes, at once | **Captured** |
-| `issue_labeled`, `issue_unlabeled`, `issue_milestoned`, `issue_demilestoned`, `issue_assigned`, `issue_unassigned`, `pr_review_requested`, `pr_review_request_removed`, `issue_locked`, `issue_unlocked` | Yes, at once | **Captured**, each on its own |
+| `issue_labeled`, `issue_unlabeled`, `issue_milestoned`, `issue_demilestoned`, `pr_review_requested`, `pr_review_request_removed`, `issue_locked`, `issue_unlocked` | Yes, at once | **Captured**, each on its own |
+| `issue_assigned`, `issue_unassigned` | Yes, at once, **when the assignment leaves one assignee, or the removal none**: a second assignee, and taking one of two off, bump nothing | **Captured** for one assignee added and taken off (`pr-bumps`); the other two on plain issues in `issues-rest` (card 096, [issues](domain-issues.md#updatedat)), believed as a rule about the count |
 | A label on the PR **renamed** in the repository | **No** (14 s) | **Captured** |
 | A label on the PR **deleted** from the repository | Yes, delayed | **Captured** |
 | `commits_pushed` to the head | Yes, when the push reaches the PR, not at the commits' dates: a second or two after the push, readable 2 s after it with the head and commits (`push_visibility_delay`, [consistency](consistency.md#the-push-lag-captured)) | **Captured**: a contents-API commit, and a fast-forward ref update to a commit dated 2021 |

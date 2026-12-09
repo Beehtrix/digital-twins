@@ -182,6 +182,13 @@ var mutationWrites = map[string]struct { //nolint:gochecknoglobals // a constant
 	"addLabelsToLabelable":      {auth.BotUnmodelled, issuesOrPullsWrite},
 	"removeLabelsFromLabelable": {auth.BotUnmodelled, issuesOrPullsWrite},
 	"clearLabelsFromLabelable":  {auth.BotUnmodelled, issuesOrPullsWrite},
+	// Card 096: the assignee and reaction mutations, as REST's botWrites for
+	// the same writes (a pull request's need pull_requests=write too).
+	"addAssigneesToAssignable":      {auth.BotUnmodelled, issuesOrPullsWrite},
+	"removeAssigneesFromAssignable": {auth.BotUnmodelled, issuesOrPullsWrite},
+	"replaceActorsForAssignable":    {auth.BotUnmodelled, issuesOrPullsWrite},
+	"addReaction":                   {auth.BotUnmodelled, issuesOrPullsWrite},
+	"removeReaction":                {auth.BotUnmodelled, issuesOrPullsWrite},
 }
 
 var (

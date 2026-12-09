@@ -147,6 +147,13 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		"Mutation.addLabelsToLabelable":      repoScopes,
 		"Mutation.removeLabelsFromLabelable": repoScopes,
 		"Mutation.clearLabelsFromLabelable":  repoScopes,
+		// Card 096: the assignee and reaction mutations, as the issue ones
+		// (believed).
+		"Mutation.addAssigneesToAssignable":      repoScopes,
+		"Mutation.removeAssigneesFromAssignable": repoScopes,
+		"Mutation.replaceActorsForAssignable":    repoScopes,
+		"Mutation.addReaction":                   repoScopes,
+		"Mutation.removeReaction":                repoScopes,
 	}
 }
 

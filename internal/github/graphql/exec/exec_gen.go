@@ -44,6 +44,7 @@ type ResolverRoot interface {
 	PullRequestReviewComment() PullRequestReviewCommentResolver
 	PullRequestReviewThread() PullRequestReviewThreadResolver
 	Query() QueryResolver
+	ReactionGroup() ReactionGroupResolver
 	Repository() RepositoryResolver
 	RepositoryInvitation() RepositoryInvitationResolver
 	Team() TeamResolver
@@ -9914,6 +9915,9 @@ type CommitResolver interface {
 	Parents(ctx context.Context, obj *model.Commit, after *string, before *string, first *int, last *int) (*model.CommitConnection, error)
 }
 type IssueResolver interface {
+	AssignedActors(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int) (*model.AssigneeConnection, error)
+	Assignees(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int) (*model.UserConnection, error)
+
 	Comments(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.IssueCommentOrder) (*model.IssueCommentConnection, error)
 
 	DuplicateOf(ctx context.Context, obj *model.Issue) (*model.Issue, error)
@@ -9922,6 +9926,11 @@ type IssueResolver interface {
 	Labels(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder) (*model.LabelConnection, error)
 
 	PinnedIssueComment(ctx context.Context, obj *model.Issue) (*model.PinnedIssueComment, error)
+
+	ReactionGroups(ctx context.Context, obj *model.Issue) ([]*model.ReactionGroup, error)
+	Reactions(ctx context.Context, obj *model.Issue, after *string, before *string, content *model.ReactionContent, first *int, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error)
+
+	SuggestedActors(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, query *string) (*model.AssigneeConnection, error)
 
 	TitleHTML(ctx context.Context, obj *model.Issue) (string, error)
 
@@ -10370,6 +10379,9 @@ type QueryResolver interface {
 	Topic(ctx context.Context, name string) (*model.Topic, error)
 	User(ctx context.Context, login string) (*model.User, error)
 	Viewer(ctx context.Context) (*model.User, error)
+}
+type ReactionGroupResolver interface {
+	Reactors(ctx context.Context, obj *model.ReactionGroup, after *string, before *string, first *int, last *int) (*model.ReactorConnection, error)
 }
 type RepositoryResolver interface {
 	AssignableUsers(ctx context.Context, obj *model.Repository, after *string, before *string, first *int, last *int, query *string) (*model.UserConnection, error)
@@ -216230,7 +216242,8 @@ func (ec *executionContext) _Issue_assignedActors(ctx context.Context, field gra
 			return ec.fieldContext_Issue_assignedActors(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.AssignedActors, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Issue().AssignedActors(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.AssigneeConnection) graphql.Marshaler {
@@ -216244,8 +216257,8 @@ func (ec *executionContext) fieldContext_Issue_assignedActors(ctx context.Contex
 	fc = &graphql.FieldContext{
 		Object:     "Issue",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_AssigneeConnection(ctx, field)
 		},
@@ -216273,7 +216286,8 @@ func (ec *executionContext) _Issue_assignees(ctx context.Context, field graphql.
 			return ec.fieldContext_Issue_assignees(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Assignees, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Issue().Assignees(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.UserConnection) graphql.Marshaler {
@@ -216287,8 +216301,8 @@ func (ec *executionContext) fieldContext_Issue_assignees(ctx context.Context, fi
 	fc = &graphql.FieldContext{
 		Object:     "Issue",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_UserConnection(ctx, field)
 		},
@@ -217616,7 +217630,7 @@ func (ec *executionContext) _Issue_reactionGroups(ctx context.Context, field gra
 			return ec.fieldContext_Issue_reactionGroups(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.ReactionGroups, nil
+			return ec.Resolvers.Issue().ReactionGroups(ctx, obj)
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*model.ReactionGroup) graphql.Marshaler {
@@ -217630,8 +217644,8 @@ func (ec *executionContext) fieldContext_Issue_reactionGroups(_ context.Context,
 	fc = &graphql.FieldContext{
 		Object:     "Issue",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ReactionGroup(ctx, field)
 		},
@@ -217648,7 +217662,8 @@ func (ec *executionContext) _Issue_reactions(ctx context.Context, field graphql.
 			return ec.fieldContext_Issue_reactions(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Reactions, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Issue().Reactions(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["content"].(*model.ReactionContent), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["orderBy"].(*model.ReactionOrder))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.ReactionConnection) graphql.Marshaler {
@@ -217662,8 +217677,8 @@ func (ec *executionContext) fieldContext_Issue_reactions(ctx context.Context, fi
 	fc = &graphql.FieldContext{
 		Object:     "Issue",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ReactionConnection(ctx, field)
 		},
@@ -217962,7 +217977,8 @@ func (ec *executionContext) _Issue_suggestedActors(ctx context.Context, field gr
 			return ec.fieldContext_Issue_suggestedActors(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.SuggestedActors, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Issue().SuggestedActors(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["query"].(*string))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.AssigneeConnection) graphql.Marshaler {
@@ -217976,8 +217992,8 @@ func (ec *executionContext) fieldContext_Issue_suggestedActors(ctx context.Conte
 	fc = &graphql.FieldContext{
 		Object:     "Issue",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_AssigneeConnection(ctx, field)
 		},
@@ -299988,7 +300004,8 @@ func (ec *executionContext) _ReactionGroup_reactors(ctx context.Context, field g
 			return ec.fieldContext_ReactionGroup_reactors(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
-			return obj.Reactors, nil
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.ReactionGroup().Reactors(ctx, obj, fc.Args["after"].(*string), fc.Args["before"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.ReactorConnection) graphql.Marshaler {
@@ -300002,8 +300019,8 @@ func (ec *executionContext) fieldContext_ReactionGroup_reactors(ctx context.Cont
 	fc = &graphql.FieldContext{
 		Object:     "ReactionGroup",
 		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
+		IsMethod:   true,
+		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_ReactorConnection(ctx, field)
 		},
@@ -426251,15 +426268,17 @@ func (ec *executionContext) _Issue(ctx context.Context, sel ast.SelectionSet, ob
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "assignedActors":
-			out.Values[i] = ec._Issue_assignedActors(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_assignedActors(ctx, field, obj)
+				})
 		case "assignees":
-			out.Values[i] = ec._Issue_assignees(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_assignees(ctx, field, obj)
+				})
 		case "author":
 			out.Values[i] = ec._Issue_author(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -426476,15 +426495,17 @@ func (ec *executionContext) _Issue(ctx context.Context, sel ast.SelectionSet, ob
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "reactionGroups":
-			out.Values[i] = ec._Issue_reactionGroups(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_reactionGroups(ctx, field, obj)
+				})
 		case "reactions":
-			out.Values[i] = ec._Issue_reactions(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_reactions(ctx, field, obj)
+				})
 		case "relatesTo":
 			out.Values[i] = ec._Issue_relatesTo(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -426526,10 +426547,11 @@ func (ec *executionContext) _Issue(ctx context.Context, sel ast.SelectionSet, ob
 				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "suggestedActors":
-			out.Values[i] = ec._Issue_suggestedActors(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				atomic.AddUint32(&out.Invalids, 1)
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Issue_suggestedActors(ctx, field, obj)
+				})
 		case "timeline":
 			out.Values[i] = ec._Issue_timeline(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -449436,32 +449458,33 @@ func (ec *executionContext) _ReactionGroup(ctx context.Context, sel ast.Selectio
 		case "content":
 			out.Values[i] = ec._ReactionGroup_content(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "createdAt":
 			out.Values[i] = ec._ReactionGroup_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "reactors":
-			out.Values[i] = ec._ReactionGroup_reactors(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._ReactionGroup_reactors(ctx, field, obj)
+				})
 		case "subject":
 			out.Values[i] = ec._ReactionGroup_subject(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "users":
 			out.Values[i] = ec._ReactionGroup_users(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		case "viewerHasReacted":
 			out.Values[i] = ec._ReactionGroup_viewerHasReacted(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
-				out.Invalids++
+				atomic.AddUint32(&out.Invalids, 1)
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))

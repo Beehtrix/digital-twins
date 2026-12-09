@@ -288,3 +288,23 @@ issues/get-milestone                           | repo                           
 issues/create-milestone                        |                                          | =
 issues/update-milestone                        |                                          | -
 issues/delete-milestone                        |                                          | =
+# Assignees and reactions (card 096), captured (issues-rest, pr-bumps): the
+# assignee reads send repo on every 200 and 404 (an anonymous caller none);
+# the check against an issue is believed to send repo on its 204 as it does
+# on its 404, and the repository check's. The writes send no scope on any
+# answer but a 404 for a missing issue (repo); an add's 404 for an assignee
+# who can't be assigned sent none (180), which the handler sets. A comment's
+# reaction write's 404 wasn't captured.
+issues/list-assignees                          | repo                                     | -
+issues/check-user-can-be-assigned              | repo                                     | =
+issues/check-user-can-be-assigned-to-issue     | repo                                     | =
+issues/add-assignees                           |                                          | repo
+issues/remove-assignees                        |                                          | -
+reactions/create-for-issue                     |                                          | repo
+reactions/create-for-issue-comment             |                                          | -
+reactions/delete-for-issue                     |                                          | repo
+reactions/delete-for-issue-comment             |                                          | -
+# The review comment's reaction writes (card 096, captured: pr-bumps 255 and
+# 263, "" on both 2xx; no 404 was).
+reactions/create-for-pull-request-review-comment | | -
+reactions/delete-for-pull-request-comment      |                                          | -

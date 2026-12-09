@@ -24,7 +24,7 @@ func issueRoots(s string) (root, inner string) {
 
 // plainIssueCols are a plain issue's core fields, with REST's single GET
 // names.
-var plainIssueCols = []column{
+var plainIssueCols = append([]column{
 	{name: "id", rest: "id", gql: "databaseId"},
 	{name: "full_id", rest: "id", gql: "fullDatabaseId", gqlMap: toNumber},
 	{name: "node_id", rest: "node_id", gql: "id"},
@@ -48,16 +48,16 @@ var plainIssueCols = []column{
 	{name: "repo", rest: "repository_url", gql: "repository.nameWithOwner", restMap: repoOfURL},
 	{name: "html_url", rest: "html_url", gql: "url"},
 	{name: "path", rest: "html_url", gql: "resourcePath", restMap: webPath},
-}
+}, rollupCols...)
 
 var plainIssueOnlyREST = []reasoned{
 	{"url", "the API URL"},
 	{"*_url", "API and web URLs GraphQL has no field for"},
 	{"labels", "compared by the issue labels entity"},
-	{"assignees", "assignees are card 096's on GraphQL"},
-	{"assignee", "the first assignee, 2022-11-28 only; card 096's"},
+	{"assignees", "compared by the issue assignees entity"},
+	{"assignee", "the first assignee, 2022-11-28 only; compared through assignees"},
 	{"comments", "the comments entity lists them, and the count is the list's length"},
-	{"reactions", "reactions are card 096's on GraphQL"},
+	{"reactions", "compared as counts (rollupCols), and by the issue reactions entity"},
 	{"closed_by", "GraphQL has no closer on an Issue (its ClosedEvent, card 100, does)"},
 	{"sub_issues_summary", "sub-issues are card 097's"},
 	{"issue_dependencies_summary", "dependencies are card 097's"},

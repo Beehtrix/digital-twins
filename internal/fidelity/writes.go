@@ -203,6 +203,28 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	"Mutation.addLabelsToLabelable":      {prdomain.TypeIssueLabeled},
 	"Mutation.removeLabelsFromLabelable": {prdomain.TypeIssueUnlabeled},
 	"Mutation.clearLabelsFromLabelable":  {prdomain.TypeIssueUnlabeled},
+
+	// Card 096: an issue's or pull request's assignees and its reactions and
+	// its comments', over REST and GraphQL. The mutations' reactions also
+	// reach a review's and a review comment's (addReaction on a review,
+	// pr-bumps 327), which claims the type for the whole of that capture.
+	"issues/add-assignees":               {prdomain.TypeIssueAssigned},
+	"issues/remove-assignees":            {prdomain.TypeIssueUnassigned},
+	"reactions/create-for-issue":         {prdomain.TypeReactionAdded},
+	"reactions/create-for-issue-comment": {prdomain.TypeReactionAdded},
+	"reactions/delete-for-issue":         {prdomain.TypeReactionRemoved},
+	"reactions/delete-for-issue-comment": {prdomain.TypeReactionRemoved},
+	// Pulled forward from milestone 4: the lab's review comment reaction
+	// shares its event type with the others, so a replay that claimed the
+	// type without these would lose its act (and shift every sequence
+	// number after it).
+	"reactions/create-for-pull-request-review-comment": {prdomain.TypeReactionAdded},
+	"reactions/delete-for-pull-request-comment":        {prdomain.TypeReactionRemoved},
+	"Mutation.addAssigneesToAssignable":                {prdomain.TypeIssueAssigned},
+	"Mutation.removeAssigneesFromAssignable":           {prdomain.TypeIssueUnassigned},
+	"Mutation.replaceActorsForAssignable":              {prdomain.TypeIssueAssigned, prdomain.TypeIssueUnassigned},
+	"Mutation.addReaction":                             {prdomain.TypeReactionAdded},
+	"Mutation.removeReaction":                          {prdomain.TypeReactionRemoved},
 }
 
 // sent is effects narrowed to the write operations a recording sends: a REST

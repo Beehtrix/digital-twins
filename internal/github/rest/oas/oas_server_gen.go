@@ -259,12 +259,39 @@ type Handler interface {
 	//
 	// DELETE /installation/token
 	AppsRevokeInstallationAccessToken(ctx context.Context) error
+	// IssuesAddAssignees implements issues/add-assignees operation.
+	//
+	// Adds up to 10 assignees to an issue. Users already assigned to an issue are not replaced.
+	//
+	// POST /repos/{owner}/{repo}/issues/{issue_number}/assignees
+	IssuesAddAssignees(ctx context.Context, req OptIssuesAddAssigneesReq, params IssuesAddAssigneesParams) (*Issue, error)
 	// IssuesAddLabels implements issues/add-labels operation.
 	//
 	// Adds labels to an issue.
 	//
 	// POST /repos/{owner}/{repo}/issues/{issue_number}/labels
 	IssuesAddLabels(ctx context.Context, req jx.Raw, params IssuesAddLabelsParams) (IssuesAddLabelsRes, error)
+	// IssuesCheckUserCanBeAssigned implements issues/check-user-can-be-assigned operation.
+	//
+	// Checks if a user has permission to be assigned to an issue in this repository.
+	//
+	// If the `assignee` can be assigned to issues in the repository, a `204` header with no content is
+	// returned.
+	//
+	// Otherwise a `404` status code is returned.
+	//
+	// GET /repos/{owner}/{repo}/assignees/{assignee}
+	IssuesCheckUserCanBeAssigned(ctx context.Context, params IssuesCheckUserCanBeAssignedParams) (IssuesCheckUserCanBeAssignedRes, error)
+	// IssuesCheckUserCanBeAssignedToIssue implements issues/check-user-can-be-assigned-to-issue operation.
+	//
+	// Checks if a user has permission to be assigned to a specific issue.
+	//
+	// If the `assignee` can be assigned to this issue, a `204` status code with no content is returned.
+	//
+	// Otherwise a `404` status code is returned.
+	//
+	// GET /repos/{owner}/{repo}/issues/{issue_number}/assignees/{assignee}
+	IssuesCheckUserCanBeAssignedToIssue(ctx context.Context, params IssuesCheckUserCanBeAssignedToIssueParams) (IssuesCheckUserCanBeAssignedToIssueRes, error)
 	// IssuesCreate implements issues/create operation.
 	//
 	// Any user with pull access to a repository can create an issue. If
@@ -447,6 +474,14 @@ type Handler interface {
 	//
 	// GET /issues
 	IssuesList(ctx context.Context, params IssuesListParams) (IssuesListRes, error)
+	// IssuesListAssignees implements issues/list-assignees operation.
+	//
+	// Lists the [available assignees] for issues in a repository.
+	//
+	// [available assignees]: https://docs.github.com/articles/assigning-issues-and-pull-requests-to-other-github-users/
+	//
+	// GET /repos/{owner}/{repo}/assignees
+	IssuesListAssignees(ctx context.Context, params IssuesListAssigneesParams) (IssuesListAssigneesRes, error)
 	// IssuesListComments implements issues/list-comments operation.
 	//
 	// You can use the REST API to list comments on issues and pull requests. Every pull request is an
@@ -629,6 +664,12 @@ type Handler interface {
 	//
 	// DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels
 	IssuesRemoveAllLabels(ctx context.Context, params IssuesRemoveAllLabelsParams) (IssuesRemoveAllLabelsRes, error)
+	// IssuesRemoveAssignees implements issues/remove-assignees operation.
+	//
+	// Removes one or more assignees from an issue.
+	//
+	// DELETE /repos/{owner}/{repo}/issues/{issue_number}/assignees
+	IssuesRemoveAssignees(ctx context.Context, req OptIssuesRemoveAssigneesReq, params IssuesRemoveAssigneesParams) (*Issue, error)
 	// IssuesRemoveLabel implements issues/remove-label operation.
 	//
 	// Removes the specified label from the issue, and returns the remaining labels on the issue. This
@@ -1461,6 +1502,66 @@ type Handler interface {
 	//
 	// GET /rate_limit
 	RateLimitGet(ctx context.Context) (RateLimitGetRes, error)
+	// ReactionsCreateForIssue implements reactions/create-for-issue operation.
+	//
+	// Create a reaction to an [issue]. A response with an HTTP `200` status means that you already added
+	// the reaction type to this issue.
+	//
+	// [issue]: https://docs.github.com/rest/issues/issues#get-an-issue
+	//
+	// POST /repos/{owner}/{repo}/issues/{issue_number}/reactions
+	ReactionsCreateForIssue(ctx context.Context, req *ReactionsCreateForIssueReq, params ReactionsCreateForIssueParams) (ReactionsCreateForIssueRes, error)
+	// ReactionsCreateForIssueComment implements reactions/create-for-issue-comment operation.
+	//
+	// Create a reaction to an [issue comment]. A response with an HTTP `200` status means that you already
+	// added the reaction type to this issue comment.
+	//
+	// [issue comment]: https://docs.github.com/rest/issues/comments#get-an-issue-comment
+	//
+	// POST /repos/{owner}/{repo}/issues/comments/{comment_id}/reactions
+	ReactionsCreateForIssueComment(ctx context.Context, req *ReactionsCreateForIssueCommentReq, params ReactionsCreateForIssueCommentParams) (ReactionsCreateForIssueCommentRes, error)
+	// ReactionsCreateForPullRequestReviewComment implements reactions/create-for-pull-request-review-comment operation.
+	//
+	// Create a reaction to a [pull request review comment]. A response with an HTTP `200` status means
+	// that you already added the reaction type to this pull request review comment.
+	//
+	// [pull request review comment]: https://docs.github.com/rest/pulls/comments#get-a-review-comment-for-a-pull-request
+	//
+	// POST /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions
+	ReactionsCreateForPullRequestReviewComment(ctx context.Context, req *ReactionsCreateForPullRequestReviewCommentReq, params ReactionsCreateForPullRequestReviewCommentParams) (ReactionsCreateForPullRequestReviewCommentRes, error)
+	// ReactionsDeleteForIssue implements reactions/delete-for-issue operation.
+	//
+	// 	[!NOTE] You can also specify a repository by `repository_id` using the route
+	// 	`DELETE /repositories/:repository_id/issues/:issue_number/reactions/:reaction_id`.
+	//
+	// Delete a reaction to an [issue].
+	//
+	// [issue]: https://docs.github.com/rest/issues/issues#get-an-issue
+	//
+	// DELETE /repos/{owner}/{repo}/issues/{issue_number}/reactions/{reaction_id}
+	ReactionsDeleteForIssue(ctx context.Context, params ReactionsDeleteForIssueParams) error
+	// ReactionsDeleteForIssueComment implements reactions/delete-for-issue-comment operation.
+	//
+	// 	[!NOTE] You can also specify a repository by `repository_id` using the route
+	// 	`DELETE delete /repositories/:repository_id/issues/comments/:comment_id/reactions/:reaction_id`.
+	//
+	// Delete a reaction to an [issue comment].
+	//
+	// [issue comment]: https://docs.github.com/rest/issues/comments#get-an-issue-comment
+	//
+	// DELETE /repos/{owner}/{repo}/issues/comments/{comment_id}/reactions/{reaction_id}
+	ReactionsDeleteForIssueComment(ctx context.Context, params ReactionsDeleteForIssueCommentParams) error
+	// ReactionsDeleteForPullRequestComment implements reactions/delete-for-pull-request-comment operation.
+	//
+	// 	[!NOTE] You can also specify a repository by `repository_id` using the route
+	// 	`DELETE /repositories/:repository_id/pulls/comments/:comment_id/reactions/:reaction_id.`
+	//
+	// Delete a reaction to a [pull request review comment].
+	//
+	// [pull request review comment]: https://docs.github.com/rest/pulls/comments#get-a-review-comment-for-a-pull-request
+	//
+	// DELETE /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions/{reaction_id}
+	ReactionsDeleteForPullRequestComment(ctx context.Context, params ReactionsDeleteForPullRequestCommentParams) error
 	// ReactionsListForIssue implements reactions/list-for-issue operation.
 	//
 	// List the reactions to an [issue].

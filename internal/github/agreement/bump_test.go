@@ -312,8 +312,12 @@ func pullCases() []bumpCase {
 		{name: "unlabelled", typ: "issue_unlabeled", event: fixed(`{"actor":"alice","type":"issue_unlabeled","payload":{` + p3 + `,"label":"bug"}}`), want: pr3},
 		{name: "demilestoned", typ: "issue_demilestoned", event: fixed(`{"actor":"alice","type":"issue_demilestoned","payload":{` + p3 + `}}`), want: pr3},
 		{name: "milestoned", typ: "issue_milestoned", event: fixed(`{"actor":"alice","type":"issue_milestoned","payload":{` + p3 + `,"milestone":2}}`), want: pr3},
-		{name: "assigned", typ: "issue_assigned", event: fixed(`{"actor":"alice","type":"issue_assigned","payload":{` + p3 + `,"user":"bob"}}`), want: pr3},
-		{name: "unassigned", typ: "issue_unassigned", event: fixed(`{"actor":"alice","type":"issue_unassigned","payload":{` + p3 + `,"user":"bob"}}`), want: pr3},
+		// An assignment bumps only when it leaves the issue with one assignee
+		// or with none (card 096, believed): the pull request has alice.
+		{name: "a second assignee", typ: "issue_assigned", event: fixed(`{"actor":"alice","type":"issue_assigned","payload":{` + p3 + `,"user":"bob"}}`), want: nothing},
+		{name: "one of two taken off", typ: "issue_unassigned", event: fixed(`{"actor":"alice","type":"issue_unassigned","payload":{` + p3 + `,"user":"alice"}}`), want: nothing},
+		{name: "the last taken off", typ: "issue_unassigned", event: fixed(`{"actor":"alice","type":"issue_unassigned","payload":{` + p3 + `,"user":"bob"}}`), want: pr3},
+		{name: "the first assigned", typ: "issue_assigned", event: fixed(`{"actor":"alice","type":"issue_assigned","payload":{` + p3 + `,"user":"alice"}}`), want: pr3},
 		{name: "review requested", typ: "pr_review_requested", event: fixed(`{"actor":"alice","type":"pr_review_requested","payload":{` + p3 + `,"reviewer":"owen"}}`), want: pr3},
 		{name: "review request removed", typ: "pr_review_request_removed", event: fixed(`{"actor":"alice","type":"pr_review_request_removed","payload":{` + p3 + `,"reviewer":"owen"}}`), want: pr3},
 		{name: "locked", typ: "issue_locked", event: fixed(`{"actor":"alice","type":"issue_locked","payload":{` + p3 + `,"reason":"resolved"}}`), want: pr3},

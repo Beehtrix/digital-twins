@@ -99,6 +99,7 @@ func checkHiddenEverywhere(t *testing.T, r *prproj.Reader, v prproj.Viewer, p pr
 			return errOf(r.Reactions(ctx, v, p.IssueID(), prdomain.OnIssue, 0, prproj.ReactionQuery{Page: page}))
 		}},
 		{"ReactionGroups", func() error { return errOf(r.ReactionGroups(ctx, v, p.IssueID(), prdomain.OnIssue, 0)) }},
+		{"ViewerReacted", func() error { return errOf(r.ViewerReacted(ctx, v, p.IssueID(), prdomain.OnIssue, 0)) }},
 		{"ReviewDecision", func() error { return errOf(r.ReviewDecision(ctx, v, p.ID)) }},
 	}
 	if p.MergeCommit != nil {

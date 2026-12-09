@@ -79,6 +79,7 @@ func (r *Resolver) commentRead(ctx context.Context, id int64) (*model.IssueComme
 // commentSubject is the issue or pull request an addComment names.
 type commentSubject struct {
 	repo     string
+	repoID   int64
 	number   int
 	issueID  int64
 	archived bool
@@ -96,7 +97,7 @@ func (r *Resolver) commentSubjectOfNode(ctx context.Context, id string) (comment
 		if err != nil {
 			return commentSubject{}, err
 		}
-		return commentSubject{repo: is.Repo, number: is.Number, issueID: is.ID, archived: is.Repository.Archived, perm: is.Repository.Permission, read: func() (model.Node, error) {
+		return commentSubject{repo: is.Repo, repoID: is.RepoID, number: is.Number, issueID: is.ID, archived: is.Repository.Archived, perm: is.Repository.Permission, read: func() (model.Node, error) {
 			return r.issueRead(ctx, is.ID)
 		}}, nil
 	case err == nil && kind == ids.PullRequest:
@@ -107,7 +108,7 @@ func (r *Resolver) commentSubjectOfNode(ctx context.Context, id string) (comment
 		if err != nil {
 			return commentSubject{}, fail(err, "Could not resolve to a node with the global id of '"+id+"'.")
 		}
-		return commentSubject{repo: p.Repo, number: p.Number, issueID: p.IssueID(), archived: p.Repository.Archived, perm: p.Repository.Permission, read: func() (model.Node, error) {
+		return commentSubject{repo: p.Repo, repoID: p.RepoID, number: p.Number, issueID: p.IssueID(), archived: p.Repository.Archived, perm: p.Repository.Permission, read: func() (model.Node, error) {
 			return r.pullByID(ctx, p.ID)
 		}}, nil
 	}

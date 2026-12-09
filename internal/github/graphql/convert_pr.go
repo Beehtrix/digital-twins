@@ -441,17 +441,22 @@ func reactionContentOf(c model.ReactionContent) (prdomain.Content, error) {
 	return "", fmt.Errorf("%w: reaction content %q", ErrUnexpected, c)
 }
 
-func reactionModel(r prproj.Reaction) (*model.Reaction, error) {
+// reactionModel is a reaction on the subject, which is its reactable.
+func reactionModel(r prproj.Reaction, subject model.Reactable) (*model.Reaction, error) {
 	content, err := reactionContent(r.Content)
 	if err != nil {
 		return nil, err
 	}
 	return &model.Reaction{
 		ID: r.NodeID(), DatabaseID: intp(r.ID), Content: content, CreatedAt: timestamp(r.CreatedAt), User: userOnly(r.User),
+		Reactable: subject,
 	}, nil
 }
 
-func reactionGroupModels(groups []prproj.ReactionGroup) ([]*model.ReactionGroup, error) {
+// reactionGroupModels are the eight groups of the subject's reactions. A
+// group holds its subject (ReactionGroup.subject, and the identity its
+// reactors resolver reads), and whether the viewer is among its actors.
+func reactionGroupModels(groups []prproj.ReactionGroup, subject model.Reactable) ([]*model.ReactionGroup, error) {
 	out := make([]*model.ReactionGroup, len(groups))
 	for i, g := range groups {
 		content, err := reactionContent(g.Content)
@@ -459,9 +464,8 @@ func reactionGroupModels(groups []prproj.ReactionGroup) ([]*model.ReactionGroup,
 			return nil, err
 		}
 		out[i] = &model.ReactionGroup{
-			Content: content, CreatedAt: optionalTimestamp(g.CreatedAt),
-			Users:    &model.ReactingUserConnection{TotalCount: g.Count},
-			Reactors: &model.ReactorConnection{TotalCount: g.Count},
+			Content: content, CreatedAt: optionalTimestamp(g.CreatedAt), Subject: subject, ViewerHasReacted: g.ViewerHasReacted,
+			Users: &model.ReactingUserConnection{TotalCount: g.Count},
 		}
 	}
 	return out, nil

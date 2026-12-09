@@ -296,7 +296,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, x *exchange, pat
 	}
 	req := r.WithContext(ctx)
 	jsonBody(req)
-	if issueBodyRule(x, req) {
+	if issueBodyRule(x, req) || reactionBodyRule(x, req) {
 		x.problem.write(w, x)
 		return
 	}

@@ -1465,6 +1465,8 @@ type ReactionGroup struct {
 	// earliest reaction's).
 	Count     int
 	CreatedAt *time.Time
+	// ViewerHasReacted is whether the viewer is one of the group's actors.
+	ViewerHasReacted bool
 }
 
 // ReactionContents are the eight emoji in GitHub's order (observed: a pull
@@ -1490,12 +1492,14 @@ func (r *Reader) ReactionGroups(ctx context.Context, v Viewer, issueID int64, su
 		content string
 		n       int
 		first   string
+		viewer  bool
 	}
 	rows, err := queryAll(ctx, e.db, func(rows *sql.Rows) (row, error) {
 		var x row
-		return x, scanErr(rows.Scan(&x.content, &x.n, &x.first))
-	}, `SELECT content, COUNT(*), MIN(created_at) FROM reactions WHERE issue_id = ? AND subject = ? AND subject_id = ? GROUP BY content`,
-		issueID, string(subject), subjectID)
+		return x, scanErr(rows.Scan(&x.content, &x.n, &x.first, &x.viewer))
+	}, `SELECT content, COUNT(*), MIN(created_at), COALESCE(MAX(user_id = (SELECT id FROM actors WHERE login_key = ?)), 0)
+		FROM reactions WHERE issue_id = ? AND subject = ? AND subject_id = ? GROUP BY content`,
+		key(string(v)), issueID, string(subject), subjectID)
 	if err != nil {
 		return nil, err
 	}
@@ -1507,7 +1511,7 @@ func (r *Reader) ReactionGroups(ctx context.Context, v Viewer, issueID int64, su
 	for _, c := range ReactionContents() {
 		g := ReactionGroup{Content: c}
 		if x, ok := byContent[string(c)]; ok {
-			g.Count = x.n
+			g.Count, g.ViewerHasReacted = x.n, x.viewer
 			t, err := parseTime(x.first, "created_at", issueID)
 			if err != nil {
 				return nil, err
@@ -1517,4 +1521,62 @@ func (r *Reader) ReactionGroups(ctx context.Context, v Viewer, issueID int64, su
 		groups = append(groups, g)
 	}
 	return groups, nil
+}
+
+// ViewerReacted says whether the viewer has any reaction on the issue or
+// pull request (subjectID 0) or the comment or review of it (card 096:
+// GraphQL's ReactionConnection.viewerHasReacted, which is any emoji).
+func (r *Reader) ViewerReacted(ctx context.Context, v Viewer, issueID int64, subject prdomain.Subject, subjectID int64) (bool, error) {
+	e, err := r.env(ctx, v)
+	if err != nil {
+		return false, err
+	}
+	if _, err := e.requireIssue(ctx, issueID); err != nil {
+		return false, err
+	}
+	got, err := queryAll(ctx, e.db, func(rows *sql.Rows) (bool, error) {
+		var b bool
+		return b, scanErr(rows.Scan(&b))
+	}, `SELECT EXISTS (SELECT 1 FROM reactions WHERE issue_id = ? AND subject = ? AND subject_id = ?
+		AND user_id = (SELECT id FROM actors WHERE login_key = ?))`, issueID, string(subject), subjectID, key(string(v)))
+	if err != nil {
+		return false, err
+	}
+	return got[0], nil
+}
+
+// ReactionByID is a reaction by its database ID, on an issue the viewer can
+// see: ErrNotFound for one that isn't there or that they can't see (card
+// 096: REST's delete names a reaction by ID).
+func (r *Reader) ReactionByID(ctx context.Context, v Viewer, id int64) (Reaction, error) {
+	e, err := r.env(ctx, v)
+	if err != nil {
+		return Reaction{}, err
+	}
+	type row struct {
+		issue, subjectID, user int64
+		subject, content       string
+		created                string
+	}
+	rows, err := queryAll(ctx, e.db, func(rows *sql.Rows) (row, error) {
+		var x row
+		return x, scanErr(rows.Scan(&x.issue, &x.subject, &x.subjectID, &x.user, &x.content, &x.created))
+	}, `SELECT issue_id, subject, subject_id, user_id, content, created_at FROM reactions WHERE id = ?`, id)
+	if err != nil {
+		return Reaction{}, err
+	}
+	if len(rows) == 0 {
+		return Reaction{}, fmt.Errorf("%w: reaction %d", ErrNotFound, id)
+	}
+	x := rows[0]
+	ref, err := e.requireIssue(ctx, x.issue)
+	if err != nil {
+		return Reaction{}, err
+	}
+	rc := Reaction{IssueRef: ref, ID: id, Subject: prdomain.Subject(x.subject), SubjectID: x.subjectID, Content: prdomain.Content(x.content)}
+	if rc.User, err = e.account(ctx, x.user); err != nil {
+		return Reaction{}, err
+	}
+	rc.CreatedAt, err = parseTime(x.created, "created_at", id)
+	return rc, err
 }

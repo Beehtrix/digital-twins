@@ -391,7 +391,7 @@ func (pr pullRequestResolver) Reactions(ctx context.Context, obj *model.PullRequ
 	if err != nil {
 		return nil, err
 	}
-	return pr.r.reactions(ctx, id, prdomain.OnIssue, 0, after, before, content, first, last, orderBy)
+	return pr.r.reactions(ctx, reactSubject{id, prdomain.OnIssue, 0, obj}, after, before, content, first, last, orderBy)
 }
 
 func (pr pullRequestResolver) ReactionGroups(ctx context.Context, obj *model.PullRequest) ([]*model.ReactionGroup, error) {
@@ -399,12 +399,24 @@ func (pr pullRequestResolver) ReactionGroups(ctx context.Context, obj *model.Pul
 	if err != nil {
 		return nil, err
 	}
-	return pr.r.reactionGroups(ctx, id, prdomain.OnIssue, 0)
+	return pr.r.reactionGroups(ctx, reactSubject{id, prdomain.OnIssue, 0, obj})
 }
 
-// ---- reactions, shared by the four things that can be reacted to ----
+// ---- reactions, shared by the five things that can be reacted to ----
 
-func (r *Resolver) reactions(ctx context.Context, issueID int64, subject prdomain.Subject, subjectID int64, after, before *string, content *model.ReactionContent, first, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error) {
+// reactSubject is a thing that can be reacted to, as a reaction list or a
+// group of them hangs off it: the issue it is on (a pull request's too), what
+// it is there (the issue itself, a comment, a review, a review comment) and
+// the model it is, which is every reaction's reactable and every group's
+// subject.
+type reactSubject struct {
+	issueID int64
+	kind    prdomain.Subject
+	id      int64
+	model   model.Reactable
+}
+
+func (r *Resolver) reactions(ctx context.Context, sub reactSubject, after, before *string, content *model.ReactionContent, first, last *int, orderBy *model.ReactionOrder) (*model.ReactionConnection, error) {
 	q := prproj.ReactionQuery{}
 	if content != nil {
 		c, err := reactionContentOf(*content)
@@ -419,26 +431,32 @@ func (r *Resolver) reactions(ctx context.Context, issueID int64, subject prdomai
 		q.Descending = orderBy.Direction == model.OrderDirectionDesc
 	}
 	v := viewerOf(ctx)
+	// Whether the viewer reacted is about the subject, not the page or the
+	// content asked for (believed: no capture selects it).
+	reacted, err := r.pulls.ViewerReacted(ctx, v, sub.issueID, sub.kind, sub.id)
+	if err != nil {
+		return nil, fail(err, "Could not resolve to a node.")
+	}
 	return serveConn(ctx, prArgs(first, last, after, before, "reactions"), false,
 		func(p projection.PageArgs) (projection.Paged[prproj.Reaction], error) {
 			q.Page = p
-			return r.pulls.Reactions(ctx, v, issueID, subject, subjectID, q)
+			return r.pulls.Reactions(ctx, v, sub.issueID, sub.kind, sub.id, q)
 		},
 		connModel[prproj.Reaction, model.Reaction, model.ReactionEdge, model.ReactionConnection]{
-			node: reactionModel,
+			node: func(rc prproj.Reaction) (*model.Reaction, error) { return reactionModel(rc, sub.model) },
 			edge: func(c string, n *model.Reaction) *model.ReactionEdge { return &model.ReactionEdge{Cursor: c, Node: n} },
 			assemble: func(nodes []*model.Reaction, edges []*model.ReactionEdge, total int, info *model.PageInfo) *model.ReactionConnection {
-				return &model.ReactionConnection{Nodes: nodes, Edges: edges, TotalCount: total, PageInfo: info}
+				return &model.ReactionConnection{Nodes: nodes, Edges: edges, TotalCount: total, PageInfo: info, ViewerHasReacted: reacted}
 			},
 		})
 }
 
-func (r *Resolver) reactionGroups(ctx context.Context, issueID int64, subject prdomain.Subject, subjectID int64) ([]*model.ReactionGroup, error) {
-	groups, err := r.pulls.ReactionGroups(ctx, viewerOf(ctx), issueID, subject, subjectID)
+func (r *Resolver) reactionGroups(ctx context.Context, sub reactSubject) ([]*model.ReactionGroup, error) {
+	groups, err := r.pulls.ReactionGroups(ctx, viewerOf(ctx), sub.issueID, sub.kind, sub.id)
 	if err != nil {
 		return nil, fail(err, "Could not resolve to a PullRequest.")
 	}
-	return reactionGroupModels(groups)
+	return reactionGroupModels(groups, sub.model)
 }
 
 // pullByID is a pull request by its database ID, as the viewer sees it.
@@ -503,7 +521,7 @@ func (ic issueCommentResolver) Reactions(ctx context.Context, obj *model.IssueCo
 	if err != nil {
 		return nil, err
 	}
-	return ic.r.reactions(ctx, c.IssueRef.ID, prdomain.OnIssueComment, c.ID, after, before, content, first, last, orderBy)
+	return ic.r.reactions(ctx, reactSubject{c.IssueRef.ID, prdomain.OnIssueComment, c.ID, obj}, after, before, content, first, last, orderBy)
 }
 
 func (ic issueCommentResolver) ReactionGroups(ctx context.Context, obj *model.IssueComment) ([]*model.ReactionGroup, error) {
@@ -511,7 +529,7 @@ func (ic issueCommentResolver) ReactionGroups(ctx context.Context, obj *model.Is
 	if err != nil {
 		return nil, err
 	}
-	return ic.r.reactionGroups(ctx, c.IssueRef.ID, prdomain.OnIssueComment, c.ID)
+	return ic.r.reactionGroups(ctx, reactSubject{c.IssueRef.ID, prdomain.OnIssueComment, c.ID, obj})
 }
 
 // ---- reviews ----
@@ -568,7 +586,7 @@ func (rr reviewResolver) Reactions(ctx context.Context, obj *model.PullRequestRe
 	if err != nil {
 		return nil, err
 	}
-	return rr.r.reactions(ctx, rv.IssueID(), prdomain.OnReview, rv.ID, after, before, content, first, last, orderBy)
+	return rr.r.reactions(ctx, reactSubject{rv.IssueID(), prdomain.OnReview, rv.ID, obj}, after, before, content, first, last, orderBy)
 }
 
 func (rr reviewResolver) ReactionGroups(ctx context.Context, obj *model.PullRequestReview) ([]*model.ReactionGroup, error) {
@@ -576,7 +594,7 @@ func (rr reviewResolver) ReactionGroups(ctx context.Context, obj *model.PullRequ
 	if err != nil {
 		return nil, err
 	}
-	return rr.r.reactionGroups(ctx, rv.IssueID(), prdomain.OnReview, rv.ID)
+	return rr.r.reactionGroups(ctx, reactSubject{rv.IssueID(), prdomain.OnReview, rv.ID, obj})
 }
 
 // ---- threads ----
@@ -701,7 +719,7 @@ func (cr reviewCommentResolver) Reactions(ctx context.Context, obj *model.PullRe
 	if err != nil {
 		return nil, err
 	}
-	return cr.r.reactions(ctx, c.IssueID(), prdomain.OnReviewComment, c.ID, after, before, content, first, last, orderBy)
+	return cr.r.reactions(ctx, reactSubject{c.IssueID(), prdomain.OnReviewComment, c.ID, obj}, after, before, content, first, last, orderBy)
 }
 
 func (cr reviewCommentResolver) ReactionGroups(ctx context.Context, obj *model.PullRequestReviewComment) ([]*model.ReactionGroup, error) {
@@ -709,7 +727,7 @@ func (cr reviewCommentResolver) ReactionGroups(ctx context.Context, obj *model.P
 	if err != nil {
 		return nil, err
 	}
-	return cr.r.reactionGroups(ctx, c.IssueID(), prdomain.OnReviewComment, c.ID)
+	return cr.r.reactionGroups(ctx, reactSubject{c.IssueID(), prdomain.OnReviewComment, c.ID, obj})
 }
 
 // ---- commits ----

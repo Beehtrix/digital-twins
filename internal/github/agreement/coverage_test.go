@@ -20,6 +20,9 @@ import (
 // (fidelity's WriteEffects) needs no line: a writes test sends it and reads
 // back what it did, which everyWriteSent (main_test.go) checks.
 var restUnmatched = []reasoned{
+	// card 096
+	{"issues/check-user-can-be-assigned", "a status with no body (204 or 404); it reads the assignable users the assignable users entity compares, by login (TestAssigneeChecks in internal/github/rest)"},
+	{"issues/check-user-can-be-assigned-to-issue", "a status with no body (204, or 404 with its own message); the same users for an issue that exists (TestAssigneeChecks in internal/github/rest)"},
 	// card 095
 	{"issues/list-labels-for-milestone", "GraphQL has no list of the labels of a milestone's issues: tested by TestMilestoneLabels in internal/github/rest"},
 	{"apps/get-authenticated", "REST only: the App's JWT, which GraphQL doesn't take (TestAnAppAuthenticatesAndReads in internal/github/rest)"},
@@ -115,7 +118,6 @@ var gqlUnmatched = []reasoned{
 	{"Repository.isBlankIssuesEnabled", "GraphQL only: from an issue template config; tested in internal/github/graphql"},
 	{"Repository.isSecurityPolicyEnabled", "GraphQL only: REST's community profile is later; tested in internal/github/graphql"},
 	{"Repository.securityPolicyUrl", "GraphQL only: REST's community profile is later; tested in internal/github/graphql"},
-	{"Repository.assignableUsers", "REST's issues/list-assignees is the issues domain's (milestone 3), not served yet; tested in internal/github/graphql"},
 	{"Repository.mentionableUsers", "GraphQL only: REST has no mentionable users; tested in internal/github/graphql"},
 	{"Repository.suggestedActors", "GraphQL only: the assignable users by capability; tested in internal/github/graphql"},
 	{"Repository.viewerCanCreateIssues", "GraphQL only: derived from hasIssuesEnabled, isArchived and blocks, which other entities compare; tested in internal/github/graphql"},

@@ -18,12 +18,14 @@ type RepoUserKind int
 // The kinds.
 const (
 	// Assignable are the users an issue or a pull request of the repository
-	// can be assigned to: everyone with write access or above, and the
-	// owning organisation's members who can read it (believed, from GitHub's
-	// docs on assigning: "anyone with write permissions to the repository,
-	// and organization members with read permissions to the repository";
-	// an issue's own commenters, the rest of that rule, are the issue's,
-	// not the repository's).
+	// can be assigned to: orgdomain.CanBeAssigned, the one rule (card 096),
+	// that is everyone with write access or above, and the owning
+	// organisation's members who can read it (believed, from GitHub's docs
+	// on assigning: "anyone with write permissions to the repository, and
+	// organization members with read permissions to the repository"; an
+	// issue's own commenters, the rest of that rule, are the issue's, not
+	// the repository's). REST's assignees and the check of one user use it
+	// too.
 	Assignable RepoUserKind = iota + 1
 	// Mentionable are the users with access to the repository beyond
 	// reading it as the public may, and those who took part in it
@@ -56,7 +58,7 @@ func (r *Reader) RepoUsers(ctx context.Context, v Viewer, fullName string, q Rep
 	if err != nil {
 		return projection.Paged[Account]{}, err
 	}
-	visible, visibleArgs, err := r.repoUserVisible(ctx, v, repo)
+	visible, visibleArgs, err := r.repoUserVisible(ctx, v, repo, q.Kind)
 	if err != nil {
 		return projection.Paged[Account]{}, err
 	}
@@ -106,7 +108,13 @@ func (r *Reader) RepoUsers(ctx context.Context, v Viewer, fullName string, q Rep
 // from who may be assigned or mentioned. A participant, whom
 // RepoUserQuery.Participants adds to the mentionable users, took part in
 // public and isn't narrowed.
-func (r *Reader) repoUserVisible(ctx context.Context, v Viewer, repo Repo) (string, []any, error) {
+//
+// The assignable users add the repository's direct collaborators, whom any
+// viewer who can read the repository sees (card 096, captured: issues-rest
+// 168 to 170, where charlie, who has read, and an anonymous reader saw the
+// one direct collaborator, bravo, and not admin and alpha, who are members
+// without a public membership; the rule beyond that datum is believed).
+func (r *Reader) repoUserVisible(ctx context.Context, v Viewer, repo Repo, kind RepoUserKind) (string, []any, error) {
 	if repo.Permission.AtLeast(orgdomain.Write) {
 		return `1`, nil, nil
 	}
@@ -117,9 +125,14 @@ func (r *Reader) repoUserVisible(ctx context.Context, v Viewer, repo Repo) (stri
 			return "", nil, err
 		}
 	}
-	return `(a.login_key = ? OR a.id = ? OR EXISTS (SELECT 1 FROM memberships vm
-		WHERE vm.org_id = ? AND vm.user_id = a.id AND vm.state = 'active' AND (vm.public = 1 OR ?)))`,
-		[]any{key(string(v)), repo.Owner.ID, repo.Owner.ID, seeAll}, nil
+	cond := `a.login_key = ? OR a.id = ? OR EXISTS (SELECT 1 FROM memberships vm
+		WHERE vm.org_id = ? AND vm.user_id = a.id AND vm.state = 'active' AND (vm.public = 1 OR ?))`
+	args := []any{key(string(v)), repo.Owner.ID, repo.Owner.ID, seeAll}
+	if kind == Assignable {
+		cond += ` OR EXISTS (SELECT 1 FROM collaborations c WHERE c.repo_id = ? AND c.user_id = a.id)`
+		args = append(args, repo.ID)
+	}
+	return `(` + cond + `)`, args, nil
 }
 
 // repoUserKind is the condition (and its binds) keeping the users of the
@@ -133,7 +146,7 @@ func repoUserKind(repo Repo, q RepoUserQuery, visible string, visibleArgs []any)
 		conds = append(conds, `EXISTS (SELECT 1 FROM repo_permissions rp WHERE rp.repo_id = ? AND rp.actor_id = a.id
 			AND (rp.rank >= ? OR EXISTS (SELECT 1 FROM memberships m
 				WHERE m.org_id = ? AND m.user_id = a.id AND m.state = 'active')))`, visible)
-		args = append(args, repo.ID, orgdomain.Write.Rank(), repo.Owner.ID)
+		args = append(args, repo.ID, orgdomain.AssignableAtLeast.Rank(), repo.Owner.ID)
 		args = append(args, visibleArgs...)
 	case Mentionable:
 		ids, err := json.Marshal(append([]int64{}, q.Participants...))

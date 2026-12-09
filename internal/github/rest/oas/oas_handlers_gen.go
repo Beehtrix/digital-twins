@@ -2267,6 +2267,113 @@ func (s *Server) handleAppsRevokeInstallationAccessTokenRequest(args [0]string, 
 	}
 }
 
+// handleIssuesAddAssigneesRequest handles issues/add-assignees operation.
+//
+// Adds up to 10 assignees to an issue. Users already assigned to an issue are not replaced.
+//
+// POST /repos/{owner}/{repo}/issues/{issue_number}/assignees
+func (s *Server) handleIssuesAddAssigneesRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesAddAssigneesOperation,
+			ID:   "issues/add-assignees",
+		}
+	)
+	params, err := decodeIssuesAddAssigneesParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeIssuesAddAssigneesRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response *Issue
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesAddAssigneesOperation,
+			OperationSummary: "Add assignees to an issue",
+			OperationID:      "issues/add-assignees",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptIssuesAddAssigneesReq
+			Params   = IssuesAddAssigneesParams
+			Response = *Issue
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesAddAssigneesParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesAddAssignees(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesAddAssignees(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesAddAssigneesResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleIssuesAddLabelsRequest handles issues/add-labels operation.
 //
 // Adds labels to an issue.
@@ -2366,6 +2473,203 @@ func (s *Server) handleIssuesAddLabelsRequest(args [3]string, argsEscaped bool, 
 	}
 
 	if err := encodeIssuesAddLabelsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesCheckUserCanBeAssignedRequest handles issues/check-user-can-be-assigned operation.
+//
+// Checks if a user has permission to be assigned to an issue in this repository.
+//
+// If the `assignee` can be assigned to issues in the repository, a `204` header with no content is
+// returned.
+//
+// Otherwise a `404` status code is returned.
+//
+// GET /repos/{owner}/{repo}/assignees/{assignee}
+func (s *Server) handleIssuesCheckUserCanBeAssignedRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesCheckUserCanBeAssignedOperation,
+			ID:   "issues/check-user-can-be-assigned",
+		}
+	)
+	params, err := decodeIssuesCheckUserCanBeAssignedParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesCheckUserCanBeAssignedRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesCheckUserCanBeAssignedOperation,
+			OperationSummary: "Check if a user can be assigned",
+			OperationID:      "issues/check-user-can-be-assigned",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "assignee",
+					In:   "path",
+				}: params.Assignee,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesCheckUserCanBeAssignedParams
+			Response = IssuesCheckUserCanBeAssignedRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesCheckUserCanBeAssignedParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesCheckUserCanBeAssigned(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesCheckUserCanBeAssigned(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesCheckUserCanBeAssignedResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesCheckUserCanBeAssignedToIssueRequest handles issues/check-user-can-be-assigned-to-issue operation.
+//
+// Checks if a user has permission to be assigned to a specific issue.
+//
+// If the `assignee` can be assigned to this issue, a `204` status code with no content is returned.
+//
+// Otherwise a `404` status code is returned.
+//
+// GET /repos/{owner}/{repo}/issues/{issue_number}/assignees/{assignee}
+func (s *Server) handleIssuesCheckUserCanBeAssignedToIssueRequest(args [4]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesCheckUserCanBeAssignedToIssueOperation,
+			ID:   "issues/check-user-can-be-assigned-to-issue",
+		}
+	)
+	params, err := decodeIssuesCheckUserCanBeAssignedToIssueParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesCheckUserCanBeAssignedToIssueRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesCheckUserCanBeAssignedToIssueOperation,
+			OperationSummary: "Check if a user can be assigned to a issue",
+			OperationID:      "issues/check-user-can-be-assigned-to-issue",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+				{
+					Name: "assignee",
+					In:   "path",
+				}: params.Assignee,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesCheckUserCanBeAssignedToIssueParams
+			Response = IssuesCheckUserCanBeAssignedToIssueRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesCheckUserCanBeAssignedToIssueParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesCheckUserCanBeAssignedToIssue(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesCheckUserCanBeAssignedToIssue(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesCheckUserCanBeAssignedToIssueResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -3666,6 +3970,104 @@ func (s *Server) handleIssuesListRequest(args [0]string, argsEscaped bool, w htt
 	}
 
 	if err := encodeIssuesListResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesListAssigneesRequest handles issues/list-assignees operation.
+//
+// Lists the [available assignees] for issues in a repository.
+//
+// GET /repos/{owner}/{repo}/assignees
+//
+// [available assignees]: https://docs.github.com/articles/assigning-issues-and-pull-requests-to-other-github-users/
+func (s *Server) handleIssuesListAssigneesRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesListAssigneesOperation,
+			ID:   "issues/list-assignees",
+		}
+	)
+	params, err := decodeIssuesListAssigneesParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response IssuesListAssigneesRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesListAssigneesOperation,
+			OperationSummary: "List assignees",
+			OperationID:      "issues/list-assignees",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = IssuesListAssigneesParams
+			Response = IssuesListAssigneesRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesListAssigneesParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesListAssignees(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesListAssignees(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesListAssigneesResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -5058,6 +5460,113 @@ func (s *Server) handleIssuesRemoveAllLabelsRequest(args [3]string, argsEscaped 
 	}
 
 	if err := encodeIssuesRemoveAllLabelsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleIssuesRemoveAssigneesRequest handles issues/remove-assignees operation.
+//
+// Removes one or more assignees from an issue.
+//
+// DELETE /repos/{owner}/{repo}/issues/{issue_number}/assignees
+func (s *Server) handleIssuesRemoveAssigneesRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: IssuesRemoveAssigneesOperation,
+			ID:   "issues/remove-assignees",
+		}
+	)
+	params, err := decodeIssuesRemoveAssigneesParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeIssuesRemoveAssigneesRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response *Issue
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    IssuesRemoveAssigneesOperation,
+			OperationSummary: "Remove assignees from an issue",
+			OperationID:      "issues/remove-assignees",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = OptIssuesRemoveAssigneesReq
+			Params   = IssuesRemoveAssigneesParams
+			Response = *Issue
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackIssuesRemoveAssigneesParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.IssuesRemoveAssignees(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.IssuesRemoveAssignees(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeIssuesRemoveAssigneesResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -11341,6 +11850,639 @@ func (s *Server) handleRateLimitGetRequest(args [0]string, argsEscaped bool, w h
 	}
 
 	if err := encodeRateLimitGetResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReactionsCreateForIssueRequest handles reactions/create-for-issue operation.
+//
+// Create a reaction to an [issue]. A response with an HTTP `200` status means that you already added
+// the reaction type to this issue.
+//
+// POST /repos/{owner}/{repo}/issues/{issue_number}/reactions
+//
+// [issue]: https://docs.github.com/rest/issues/issues#get-an-issue
+func (s *Server) handleReactionsCreateForIssueRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReactionsCreateForIssueOperation,
+			ID:   "reactions/create-for-issue",
+		}
+	)
+	params, err := decodeReactionsCreateForIssueParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeReactionsCreateForIssueRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response ReactionsCreateForIssueRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReactionsCreateForIssueOperation,
+			OperationSummary: "Create reaction for an issue",
+			OperationID:      "reactions/create-for-issue",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = *ReactionsCreateForIssueReq
+			Params   = ReactionsCreateForIssueParams
+			Response = ReactionsCreateForIssueRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReactionsCreateForIssueParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReactionsCreateForIssue(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReactionsCreateForIssue(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReactionsCreateForIssueResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReactionsCreateForIssueCommentRequest handles reactions/create-for-issue-comment operation.
+//
+// Create a reaction to an [issue comment]. A response with an HTTP `200` status means that you already
+// added the reaction type to this issue comment.
+//
+// POST /repos/{owner}/{repo}/issues/comments/{comment_id}/reactions
+//
+// [issue comment]: https://docs.github.com/rest/issues/comments#get-an-issue-comment
+func (s *Server) handleReactionsCreateForIssueCommentRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReactionsCreateForIssueCommentOperation,
+			ID:   "reactions/create-for-issue-comment",
+		}
+	)
+	params, err := decodeReactionsCreateForIssueCommentParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeReactionsCreateForIssueCommentRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response ReactionsCreateForIssueCommentRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReactionsCreateForIssueCommentOperation,
+			OperationSummary: "Create reaction for an issue comment",
+			OperationID:      "reactions/create-for-issue-comment",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "comment_id",
+					In:   "path",
+				}: params.CommentID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = *ReactionsCreateForIssueCommentReq
+			Params   = ReactionsCreateForIssueCommentParams
+			Response = ReactionsCreateForIssueCommentRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReactionsCreateForIssueCommentParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReactionsCreateForIssueComment(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReactionsCreateForIssueComment(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReactionsCreateForIssueCommentResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReactionsCreateForPullRequestReviewCommentRequest handles reactions/create-for-pull-request-review-comment operation.
+//
+// Create a reaction to a [pull request review comment]. A response with an HTTP `200` status means
+// that you already added the reaction type to this pull request review comment.
+//
+// POST /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions
+//
+// [pull request review comment]: https://docs.github.com/rest/pulls/comments#get-a-review-comment-for-a-pull-request
+func (s *Server) handleReactionsCreateForPullRequestReviewCommentRequest(args [3]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReactionsCreateForPullRequestReviewCommentOperation,
+			ID:   "reactions/create-for-pull-request-review-comment",
+		}
+	)
+	params, err := decodeReactionsCreateForPullRequestReviewCommentParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+	request, rawBody, close, err := s.decodeReactionsCreateForPullRequestReviewCommentRequest(r)
+	if err != nil {
+		err = &ogenerrors.DecodeRequestError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeRequest", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+	defer func() {
+		if err := close(); err != nil {
+			recordError("CloseRequest", err)
+		}
+	}()
+
+	var response ReactionsCreateForPullRequestReviewCommentRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReactionsCreateForPullRequestReviewCommentOperation,
+			OperationSummary: "Create reaction for a pull request review comment",
+			OperationID:      "reactions/create-for-pull-request-review-comment",
+			Body:             request,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "comment_id",
+					In:   "path",
+				}: params.CommentID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = *ReactionsCreateForPullRequestReviewCommentReq
+			Params   = ReactionsCreateForPullRequestReviewCommentParams
+			Response = ReactionsCreateForPullRequestReviewCommentRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReactionsCreateForPullRequestReviewCommentParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.ReactionsCreateForPullRequestReviewComment(ctx, request, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.ReactionsCreateForPullRequestReviewComment(ctx, request, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReactionsCreateForPullRequestReviewCommentResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReactionsDeleteForIssueRequest handles reactions/delete-for-issue operation.
+//
+//	[!NOTE] You can also specify a repository by `repository_id` using the route
+//	`DELETE /repositories/:repository_id/issues/:issue_number/reactions/:reaction_id`.
+//
+// Delete a reaction to an [issue].
+//
+// DELETE /repos/{owner}/{repo}/issues/{issue_number}/reactions/{reaction_id}
+//
+// [issue]: https://docs.github.com/rest/issues/issues#get-an-issue
+func (s *Server) handleReactionsDeleteForIssueRequest(args [4]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReactionsDeleteForIssueOperation,
+			ID:   "reactions/delete-for-issue",
+		}
+	)
+	params, err := decodeReactionsDeleteForIssueParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *ReactionsDeleteForIssueNoContent
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReactionsDeleteForIssueOperation,
+			OperationSummary: "Delete an issue reaction",
+			OperationID:      "reactions/delete-for-issue",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "issue_number",
+					In:   "path",
+				}: params.IssueNumber,
+				{
+					Name: "reaction_id",
+					In:   "path",
+				}: params.ReactionID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReactionsDeleteForIssueParams
+			Response = *ReactionsDeleteForIssueNoContent
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReactionsDeleteForIssueParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				err = s.h.ReactionsDeleteForIssue(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		err = s.h.ReactionsDeleteForIssue(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReactionsDeleteForIssueResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReactionsDeleteForIssueCommentRequest handles reactions/delete-for-issue-comment operation.
+//
+//	[!NOTE] You can also specify a repository by `repository_id` using the route
+//	`DELETE delete /repositories/:repository_id/issues/comments/:comment_id/reactions/:reaction_id`.
+//
+// Delete a reaction to an [issue comment].
+//
+// DELETE /repos/{owner}/{repo}/issues/comments/{comment_id}/reactions/{reaction_id}
+//
+// [issue comment]: https://docs.github.com/rest/issues/comments#get-an-issue-comment
+func (s *Server) handleReactionsDeleteForIssueCommentRequest(args [4]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReactionsDeleteForIssueCommentOperation,
+			ID:   "reactions/delete-for-issue-comment",
+		}
+	)
+	params, err := decodeReactionsDeleteForIssueCommentParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *ReactionsDeleteForIssueCommentNoContent
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReactionsDeleteForIssueCommentOperation,
+			OperationSummary: "Delete an issue comment reaction",
+			OperationID:      "reactions/delete-for-issue-comment",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "comment_id",
+					In:   "path",
+				}: params.CommentID,
+				{
+					Name: "reaction_id",
+					In:   "path",
+				}: params.ReactionID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReactionsDeleteForIssueCommentParams
+			Response = *ReactionsDeleteForIssueCommentNoContent
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReactionsDeleteForIssueCommentParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				err = s.h.ReactionsDeleteForIssueComment(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		err = s.h.ReactionsDeleteForIssueComment(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReactionsDeleteForIssueCommentResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleReactionsDeleteForPullRequestCommentRequest handles reactions/delete-for-pull-request-comment operation.
+//
+//	[!NOTE] You can also specify a repository by `repository_id` using the route
+//	`DELETE /repositories/:repository_id/pulls/comments/:comment_id/reactions/:reaction_id.`
+//
+// Delete a reaction to a [pull request review comment].
+//
+// DELETE /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions/{reaction_id}
+//
+// [pull request review comment]: https://docs.github.com/rest/pulls/comments#get-a-review-comment-for-a-pull-request
+func (s *Server) handleReactionsDeleteForPullRequestCommentRequest(args [4]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ReactionsDeleteForPullRequestCommentOperation,
+			ID:   "reactions/delete-for-pull-request-comment",
+		}
+	)
+	params, err := decodeReactionsDeleteForPullRequestCommentParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response *ReactionsDeleteForPullRequestCommentNoContent
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    ReactionsDeleteForPullRequestCommentOperation,
+			OperationSummary: "Delete a pull request comment reaction",
+			OperationID:      "reactions/delete-for-pull-request-comment",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "owner",
+					In:   "path",
+				}: params.Owner,
+				{
+					Name: "repo",
+					In:   "path",
+				}: params.Repo,
+				{
+					Name: "comment_id",
+					In:   "path",
+				}: params.CommentID,
+				{
+					Name: "reaction_id",
+					In:   "path",
+				}: params.ReactionID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = ReactionsDeleteForPullRequestCommentParams
+			Response = *ReactionsDeleteForPullRequestCommentNoContent
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackReactionsDeleteForPullRequestCommentParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				err = s.h.ReactionsDeleteForPullRequestComment(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		err = s.h.ReactionsDeleteForPullRequestComment(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeReactionsDeleteForPullRequestCommentResponse(response, w); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

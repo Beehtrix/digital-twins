@@ -336,12 +336,48 @@ func (UnimplementedHandler) AppsRevokeInstallationAccessToken(ctx context.Contex
 	return ht.ErrNotImplemented
 }
 
+// IssuesAddAssignees implements issues/add-assignees operation.
+//
+// Adds up to 10 assignees to an issue. Users already assigned to an issue are not replaced.
+//
+// POST /repos/{owner}/{repo}/issues/{issue_number}/assignees
+func (UnimplementedHandler) IssuesAddAssignees(ctx context.Context, req OptIssuesAddAssigneesReq, params IssuesAddAssigneesParams) (r *Issue, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // IssuesAddLabels implements issues/add-labels operation.
 //
 // Adds labels to an issue.
 //
 // POST /repos/{owner}/{repo}/issues/{issue_number}/labels
 func (UnimplementedHandler) IssuesAddLabels(ctx context.Context, req jx.Raw, params IssuesAddLabelsParams) (r IssuesAddLabelsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesCheckUserCanBeAssigned implements issues/check-user-can-be-assigned operation.
+//
+// Checks if a user has permission to be assigned to an issue in this repository.
+//
+// If the `assignee` can be assigned to issues in the repository, a `204` header with no content is
+// returned.
+//
+// Otherwise a `404` status code is returned.
+//
+// GET /repos/{owner}/{repo}/assignees/{assignee}
+func (UnimplementedHandler) IssuesCheckUserCanBeAssigned(ctx context.Context, params IssuesCheckUserCanBeAssignedParams) (r IssuesCheckUserCanBeAssignedRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesCheckUserCanBeAssignedToIssue implements issues/check-user-can-be-assigned-to-issue operation.
+//
+// Checks if a user has permission to be assigned to a specific issue.
+//
+// If the `assignee` can be assigned to this issue, a `204` status code with no content is returned.
+//
+// Otherwise a `404` status code is returned.
+//
+// GET /repos/{owner}/{repo}/issues/{issue_number}/assignees/{assignee}
+func (UnimplementedHandler) IssuesCheckUserCanBeAssignedToIssue(ctx context.Context, params IssuesCheckUserCanBeAssignedToIssueParams) (r IssuesCheckUserCanBeAssignedToIssueRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -565,6 +601,17 @@ func (UnimplementedHandler) IssuesList(ctx context.Context, params IssuesListPar
 	return r, ht.ErrNotImplemented
 }
 
+// IssuesListAssignees implements issues/list-assignees operation.
+//
+// Lists the [available assignees] for issues in a repository.
+//
+// GET /repos/{owner}/{repo}/assignees
+//
+// [available assignees]: https://docs.github.com/articles/assigning-issues-and-pull-requests-to-other-github-users/
+func (UnimplementedHandler) IssuesListAssignees(ctx context.Context, params IssuesListAssigneesParams) (r IssuesListAssigneesRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // IssuesListComments implements issues/list-comments operation.
 //
 // You can use the REST API to list comments on issues and pull requests. Every pull request is an
@@ -783,6 +830,15 @@ func (UnimplementedHandler) IssuesPinComment(ctx context.Context, params IssuesP
 //
 // DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels
 func (UnimplementedHandler) IssuesRemoveAllLabels(ctx context.Context, params IssuesRemoveAllLabelsParams) (r IssuesRemoveAllLabelsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// IssuesRemoveAssignees implements issues/remove-assignees operation.
+//
+// Removes one or more assignees from an issue.
+//
+// DELETE /repos/{owner}/{repo}/issues/{issue_number}/assignees
+func (UnimplementedHandler) IssuesRemoveAssignees(ctx context.Context, req OptIssuesRemoveAssigneesReq, params IssuesRemoveAssigneesParams) (r *Issue, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -1813,6 +1869,84 @@ func (UnimplementedHandler) PullsListReviews(ctx context.Context, params PullsLi
 // [API Versions]: https://docs.github.com/rest/about-the-rest-api/api-versions
 func (UnimplementedHandler) RateLimitGet(ctx context.Context) (r RateLimitGetRes, _ error) {
 	return r, ht.ErrNotImplemented
+}
+
+// ReactionsCreateForIssue implements reactions/create-for-issue operation.
+//
+// Create a reaction to an [issue]. A response with an HTTP `200` status means that you already added
+// the reaction type to this issue.
+//
+// POST /repos/{owner}/{repo}/issues/{issue_number}/reactions
+//
+// [issue]: https://docs.github.com/rest/issues/issues#get-an-issue
+func (UnimplementedHandler) ReactionsCreateForIssue(ctx context.Context, req *ReactionsCreateForIssueReq, params ReactionsCreateForIssueParams) (r ReactionsCreateForIssueRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReactionsCreateForIssueComment implements reactions/create-for-issue-comment operation.
+//
+// Create a reaction to an [issue comment]. A response with an HTTP `200` status means that you already
+// added the reaction type to this issue comment.
+//
+// POST /repos/{owner}/{repo}/issues/comments/{comment_id}/reactions
+//
+// [issue comment]: https://docs.github.com/rest/issues/comments#get-an-issue-comment
+func (UnimplementedHandler) ReactionsCreateForIssueComment(ctx context.Context, req *ReactionsCreateForIssueCommentReq, params ReactionsCreateForIssueCommentParams) (r ReactionsCreateForIssueCommentRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReactionsCreateForPullRequestReviewComment implements reactions/create-for-pull-request-review-comment operation.
+//
+// Create a reaction to a [pull request review comment]. A response with an HTTP `200` status means
+// that you already added the reaction type to this pull request review comment.
+//
+// POST /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions
+//
+// [pull request review comment]: https://docs.github.com/rest/pulls/comments#get-a-review-comment-for-a-pull-request
+func (UnimplementedHandler) ReactionsCreateForPullRequestReviewComment(ctx context.Context, req *ReactionsCreateForPullRequestReviewCommentReq, params ReactionsCreateForPullRequestReviewCommentParams) (r ReactionsCreateForPullRequestReviewCommentRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReactionsDeleteForIssue implements reactions/delete-for-issue operation.
+//
+//	[!NOTE] You can also specify a repository by `repository_id` using the route
+//	`DELETE /repositories/:repository_id/issues/:issue_number/reactions/:reaction_id`.
+//
+// Delete a reaction to an [issue].
+//
+// DELETE /repos/{owner}/{repo}/issues/{issue_number}/reactions/{reaction_id}
+//
+// [issue]: https://docs.github.com/rest/issues/issues#get-an-issue
+func (UnimplementedHandler) ReactionsDeleteForIssue(ctx context.Context, params ReactionsDeleteForIssueParams) error {
+	return ht.ErrNotImplemented
+}
+
+// ReactionsDeleteForIssueComment implements reactions/delete-for-issue-comment operation.
+//
+//	[!NOTE] You can also specify a repository by `repository_id` using the route
+//	`DELETE delete /repositories/:repository_id/issues/comments/:comment_id/reactions/:reaction_id`.
+//
+// Delete a reaction to an [issue comment].
+//
+// DELETE /repos/{owner}/{repo}/issues/comments/{comment_id}/reactions/{reaction_id}
+//
+// [issue comment]: https://docs.github.com/rest/issues/comments#get-an-issue-comment
+func (UnimplementedHandler) ReactionsDeleteForIssueComment(ctx context.Context, params ReactionsDeleteForIssueCommentParams) error {
+	return ht.ErrNotImplemented
+}
+
+// ReactionsDeleteForPullRequestComment implements reactions/delete-for-pull-request-comment operation.
+//
+//	[!NOTE] You can also specify a repository by `repository_id` using the route
+//	`DELETE /repositories/:repository_id/pulls/comments/:comment_id/reactions/:reaction_id.`
+//
+// Delete a reaction to a [pull request review comment].
+//
+// DELETE /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions/{reaction_id}
+//
+// [pull request review comment]: https://docs.github.com/rest/pulls/comments#get-a-review-comment-for-a-pull-request
+func (UnimplementedHandler) ReactionsDeleteForPullRequestComment(ctx context.Context, params ReactionsDeleteForPullRequestCommentParams) error {
+	return ht.ErrNotImplemented
 }
 
 // ReactionsListForIssue implements reactions/list-for-issue operation.

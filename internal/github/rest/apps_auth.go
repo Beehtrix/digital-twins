@@ -272,6 +272,14 @@ issues/remove-all-labels                        unmodelled
 issues/create-milestone                         unmodelled
 issues/update-milestone                         unmodelled
 issues/delete-milestone                         unmodelled
+issues/add-assignees                            unmodelled
+issues/remove-assignees                         unmodelled
+reactions/create-for-issue                      unmodelled
+reactions/create-for-issue-comment              unmodelled
+reactions/delete-for-issue                      unmodelled
+reactions/delete-for-issue-comment              unmodelled
+reactions/create-for-pull-request-review-comment unmodelled
+reactions/delete-for-pull-request-comment       unmodelled
 repos/create-for-authenticated-user             refused
 repos/accept-invitation-for-authenticated-user  refused
 repos/decline-invitation-for-authenticated-user refused
