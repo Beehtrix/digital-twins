@@ -51,6 +51,13 @@ type Settings struct {
 	// mergeable, and no bump; then all of it at once, with updatedAt the
 	// moment it showed. Clones see the push at once. 0 applies it at once.
 	PushVisibilityDelay int `json:"push_visibility_delay"`
+	// SearchDelay is how many seconds after an issue or a pull request is
+	// opened the search index has it: until then GET /search/issues and
+	// GraphQL's search(type: ISSUE) don't find it (card 098). Fixed in the
+	// tick that opens it, like the other delays. 0 indexes it at once. An
+	// edit is searchable at once whatever the delay: the twin keeps no
+	// earlier version of an issue to show instead.
+	SearchDelay int `json:"search_delay"`
 	// IssueListsExcludePulls leaves pull requests out of REST's issue lists
 	// (issues/list-for-repo, issues/list, issues/list-for-authenticated-user
 	// and issues/list-for-org), which list them as issues, with a
@@ -69,6 +76,8 @@ type ConsistencySet struct {
 	MergeableDelay      *int `json:"mergeable_delay,omitempty"`
 	MergeablePushDelay  *int `json:"mergeable_push_delay,omitempty"`
 	PushVisibilityDelay *int `json:"push_visibility_delay,omitempty"`
+	// SearchDelay is Settings'.
+	SearchDelay *int `json:"search_delay,omitempty"`
 	// IssueListsExcludePulls is Settings'.
 	IssueListsExcludePulls *bool `json:"issue_lists_exclude_pulls,omitempty"`
 }
@@ -96,6 +105,7 @@ func (c ConsistencySet) fields(s *Settings) []struct {
 		{"mergeable_delay", c.MergeableDelay, &s.MergeableDelay},
 		{"mergeable_push_delay", c.MergeablePushDelay, &s.MergeablePushDelay},
 		{"push_visibility_delay", c.PushVisibilityDelay, &s.PushVisibilityDelay},
+		{"search_delay", c.SearchDelay, &s.SearchDelay},
 	}
 }
 
@@ -126,7 +136,7 @@ func (c ConsistencySet) Validate() error {
 		}
 	}
 	if !given {
-		return fmt.Errorf("%w: consistency_set: give at least one of updated_at_delay, mergeable_delay, mergeable_push_delay, push_visibility_delay and issue_lists_exclude_pulls", eventlog.ErrInvalid)
+		return fmt.Errorf("%w: consistency_set: give at least one of updated_at_delay, mergeable_delay, mergeable_push_delay, push_visibility_delay, search_delay and issue_lists_exclude_pulls", eventlog.ErrInvalid)
 	}
 	return nil
 }

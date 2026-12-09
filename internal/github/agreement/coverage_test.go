@@ -74,12 +74,30 @@ var restUnmatched = []reasoned{
 	{"issues/list", "GraphQL has no list across the repositories of an organisation or of a viewer's: its User.issues is the issues the user wrote in every repository the viewer can read, where REST's covers the repositories the viewer owns or belongs to and lists pull requests too, so the repository list entity compares the rows and the filters, and the scope is tested by TestIssueListsFilters and TestIssueListsHavePullRequestsAndRepositories in internal/github/rest"},
 	{"issues/list-for-authenticated-user", "as issues/list, for the repositories the viewer owns or has a direct grant on; tested by TestUserIssuesAreOwnedAndDirectRepositories in internal/github/rest"},
 	{"issues/list-for-org", "GraphQL has no list of an organisation's issues; its rows are the repository list entity's and its members-only 404, page links and type filter are tested by TestOrgIssuesAreForMembers and TestIssueListsByType in internal/github/rest"},
+	// card 098
+	{"search/issues-and-pull-requests", "the rows are the issue and pull request entities' (REST's issue list body, less closed_by, with score) and the query, the qualifiers, the sorts, the pages, who finds what and the search delay are tested by TestSearchIssues* in internal/github/rest; GraphQL's Query.search reads the same query, and TestSearchIssues* in internal/github/graphql test it"},
+	{"search/labels", "GraphQL has no label search (a repository's labels are the label entities'); the label rows are the repository labels entity's with score, and the query, the sorts, the pages and the 422 and 404 are tested by TestSearchLabels in internal/github/rest"},
 	// card 090
 	{"users/list-issue-types-for-authenticated-user", "403 to every user (captured); GraphQL's User.issueTypes is not implemented, its answer not recorded; tested by TestIssueTypesREST in internal/github/rest"},
 }
 
 // gqlUnmatched are served GraphQL fields no entity compares, and why.
 var gqlUnmatched = []reasoned{
+	// card 098
+	{"Query.search", "search(type: ISSUE) over issues and pull requests: the nodes are the issue and pull request entities' (Repository.issues and pullRequests read the same rows), and the query, the sorts, the position cursors, the counts and the search delay are tested by TestSearchIssues* in internal/github/graphql; REST's GET /search/issues reads the same query"},
+	{"SearchResultItemConnection.issueCount", "search's own connection; tested by TestSearchIssues in internal/github/graphql"},
+	{"SearchResultItemConnection.issueSearchType", "search's own connection; tested by TestSearchIssues in internal/github/graphql"},
+	{"SearchResultItemConnection.lexicalFallbackReason", "search's own connection; null for a lexical search (TestSearchIssuesRefusals in internal/github/graphql)"},
+	{"SearchResultItemConnection.codeCount", "0 for a search of issues (believed); TestSearchIssuesRefusals in internal/github/graphql"},
+	{"SearchResultItemConnection.discussionCount", "0 for a search of issues (believed); TestSearchIssuesRefusals in internal/github/graphql"},
+	{"SearchResultItemConnection.repositoryCount", "0 for a search of issues (believed); TestSearchIssuesRefusals in internal/github/graphql"},
+	{"SearchResultItemConnection.userCount", "0 for a search of issues (believed); TestSearchIssuesRefusals in internal/github/graphql"},
+	{"SearchResultItemConnection.wikiCount", "0 for a search of issues (believed); TestSearchIssuesRefusals in internal/github/graphql"},
+	{"SearchResultItemConnection.nodes", "search's own connection; tested by TestSearchIssues in internal/github/graphql"},
+	{"SearchResultItemConnection.edges", "search's own connection; tested by TestSearchIssuesPages in internal/github/graphql"},
+	{"SearchResultItemConnection.pageInfo", "search's own connection; tested by TestSearchIssuesPages in internal/github/graphql"},
+	{"SearchResultItemEdge.cursor", "search's position cursors; tested by TestSearchIssuesPages in internal/github/graphql"},
+	{"SearchResultItemEdge.node", "the node of the same row; tested by TestSearchIssues in internal/github/graphql"},
 	// card 097
 	{"Repository.pinnedIssues", "GraphQL only: REST has no pinned issues (GitHub's REST has no pin operation); TestSubIssueWritesReadBackAcrossAPIs reads it after each pin, and it is tested in internal/github/graphql"},
 	{"Issue.isPinned", "GraphQL only: REST has no pinned issues; compared with Repository.pinnedIssues by TestSubIssueWritesReadBackAcrossAPIs"},

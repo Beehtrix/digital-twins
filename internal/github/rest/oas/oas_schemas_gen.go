@@ -11637,6 +11637,624 @@ func (s *IssuePullRequest) SetURL(val NilString) {
 	s.URL = val
 }
 
+// Issue Search Result Item.
+// Ref: #/components/schemas/issue-search-result-item
+type IssueSearchResultItem struct {
+	// The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject
+	// to change.
+	Status                   OptNilIssueSearchResultItemStatus   `json:"status"`
+	URL                      string                              `json:"url"`
+	RepositoryURL            string                              `json:"repository_url"`
+	LabelsURL                string                              `json:"labels_url"`
+	CommentsURL              string                              `json:"comments_url"`
+	EventsURL                string                              `json:"events_url"`
+	HTMLURL                  string                              `json:"html_url"`
+	ID                       int64                               `json:"id"`
+	NodeID                   string                              `json:"node_id"`
+	Number                   int                                 `json:"number"`
+	Title                    string                              `json:"title"`
+	Locked                   bool                                `json:"locked"`
+	ActiveLockReason         OptNilString                        `json:"active_lock_reason"`
+	Assignees                OptNilSimpleUserArray               `json:"assignees"`
+	User                     NilNullableSimpleUser               `json:"user"`
+	Labels                   []IssueSearchResultItemLabelsItem   `json:"labels"`
+	SubIssuesSummary         OptSubIssuesSummary                 `json:"sub_issues_summary"`
+	IssueDependenciesSummary OptIssueDependenciesSummary         `json:"issue_dependencies_summary"`
+	IssueFieldValues         []IssueFieldValue                   `json:"issue_field_values"`
+	State                    string                              `json:"state"`
+	StateReason              OptNilString                        `json:"state_reason"`
+	Assignee                 OptNilNullableSimpleUser            `json:"assignee"`
+	Milestone                NilNullableMilestone                `json:"milestone"`
+	Comments                 int                                 `json:"comments"`
+	CreatedAt                time.Time                           `json:"created_at"`
+	UpdatedAt                time.Time                           `json:"updated_at"`
+	ClosedAt                 NilDateTime                         `json:"closed_at"`
+	PullRequest              OptIssueSearchResultItemPullRequest `json:"pull_request"`
+	Body                     OptNilString                        `json:"body"`
+	Score                    float64                             `json:"score"`
+	AuthorAssociation        AuthorAssociation                   `json:"author_association"`
+	Draft                    OptBool                             `json:"draft"`
+	TimelineURL              OptString                           `json:"timeline_url"`
+	Type                     OptNilIssueType                     `json:"type"`
+	PerformedViaGithubApp    OptNilNullableIntegration           `json:"performed_via_github_app"`
+	PinnedComment            OptNilNullableIssueComment          `json:"pinned_comment"`
+	Reactions                OptReactionRollup                   `json:"reactions"`
+}
+
+// GetStatus returns the value of Status.
+func (s *IssueSearchResultItem) GetStatus() OptNilIssueSearchResultItemStatus {
+	return s.Status
+}
+
+// GetURL returns the value of URL.
+func (s *IssueSearchResultItem) GetURL() string {
+	return s.URL
+}
+
+// GetRepositoryURL returns the value of RepositoryURL.
+func (s *IssueSearchResultItem) GetRepositoryURL() string {
+	return s.RepositoryURL
+}
+
+// GetLabelsURL returns the value of LabelsURL.
+func (s *IssueSearchResultItem) GetLabelsURL() string {
+	return s.LabelsURL
+}
+
+// GetCommentsURL returns the value of CommentsURL.
+func (s *IssueSearchResultItem) GetCommentsURL() string {
+	return s.CommentsURL
+}
+
+// GetEventsURL returns the value of EventsURL.
+func (s *IssueSearchResultItem) GetEventsURL() string {
+	return s.EventsURL
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *IssueSearchResultItem) GetHTMLURL() string {
+	return s.HTMLURL
+}
+
+// GetID returns the value of ID.
+func (s *IssueSearchResultItem) GetID() int64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *IssueSearchResultItem) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetNumber returns the value of Number.
+func (s *IssueSearchResultItem) GetNumber() int {
+	return s.Number
+}
+
+// GetTitle returns the value of Title.
+func (s *IssueSearchResultItem) GetTitle() string {
+	return s.Title
+}
+
+// GetLocked returns the value of Locked.
+func (s *IssueSearchResultItem) GetLocked() bool {
+	return s.Locked
+}
+
+// GetActiveLockReason returns the value of ActiveLockReason.
+func (s *IssueSearchResultItem) GetActiveLockReason() OptNilString {
+	return s.ActiveLockReason
+}
+
+// GetAssignees returns the value of Assignees.
+func (s *IssueSearchResultItem) GetAssignees() OptNilSimpleUserArray {
+	return s.Assignees
+}
+
+// GetUser returns the value of User.
+func (s *IssueSearchResultItem) GetUser() NilNullableSimpleUser {
+	return s.User
+}
+
+// GetLabels returns the value of Labels.
+func (s *IssueSearchResultItem) GetLabels() []IssueSearchResultItemLabelsItem {
+	return s.Labels
+}
+
+// GetSubIssuesSummary returns the value of SubIssuesSummary.
+func (s *IssueSearchResultItem) GetSubIssuesSummary() OptSubIssuesSummary {
+	return s.SubIssuesSummary
+}
+
+// GetIssueDependenciesSummary returns the value of IssueDependenciesSummary.
+func (s *IssueSearchResultItem) GetIssueDependenciesSummary() OptIssueDependenciesSummary {
+	return s.IssueDependenciesSummary
+}
+
+// GetIssueFieldValues returns the value of IssueFieldValues.
+func (s *IssueSearchResultItem) GetIssueFieldValues() []IssueFieldValue {
+	return s.IssueFieldValues
+}
+
+// GetState returns the value of State.
+func (s *IssueSearchResultItem) GetState() string {
+	return s.State
+}
+
+// GetStateReason returns the value of StateReason.
+func (s *IssueSearchResultItem) GetStateReason() OptNilString {
+	return s.StateReason
+}
+
+// GetAssignee returns the value of Assignee.
+func (s *IssueSearchResultItem) GetAssignee() OptNilNullableSimpleUser {
+	return s.Assignee
+}
+
+// GetMilestone returns the value of Milestone.
+func (s *IssueSearchResultItem) GetMilestone() NilNullableMilestone {
+	return s.Milestone
+}
+
+// GetComments returns the value of Comments.
+func (s *IssueSearchResultItem) GetComments() int {
+	return s.Comments
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *IssueSearchResultItem) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *IssueSearchResultItem) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// GetClosedAt returns the value of ClosedAt.
+func (s *IssueSearchResultItem) GetClosedAt() NilDateTime {
+	return s.ClosedAt
+}
+
+// GetPullRequest returns the value of PullRequest.
+func (s *IssueSearchResultItem) GetPullRequest() OptIssueSearchResultItemPullRequest {
+	return s.PullRequest
+}
+
+// GetBody returns the value of Body.
+func (s *IssueSearchResultItem) GetBody() OptNilString {
+	return s.Body
+}
+
+// GetScore returns the value of Score.
+func (s *IssueSearchResultItem) GetScore() float64 {
+	return s.Score
+}
+
+// GetAuthorAssociation returns the value of AuthorAssociation.
+func (s *IssueSearchResultItem) GetAuthorAssociation() AuthorAssociation {
+	return s.AuthorAssociation
+}
+
+// GetDraft returns the value of Draft.
+func (s *IssueSearchResultItem) GetDraft() OptBool {
+	return s.Draft
+}
+
+// GetTimelineURL returns the value of TimelineURL.
+func (s *IssueSearchResultItem) GetTimelineURL() OptString {
+	return s.TimelineURL
+}
+
+// GetType returns the value of Type.
+func (s *IssueSearchResultItem) GetType() OptNilIssueType {
+	return s.Type
+}
+
+// GetPerformedViaGithubApp returns the value of PerformedViaGithubApp.
+func (s *IssueSearchResultItem) GetPerformedViaGithubApp() OptNilNullableIntegration {
+	return s.PerformedViaGithubApp
+}
+
+// GetPinnedComment returns the value of PinnedComment.
+func (s *IssueSearchResultItem) GetPinnedComment() OptNilNullableIssueComment {
+	return s.PinnedComment
+}
+
+// GetReactions returns the value of Reactions.
+func (s *IssueSearchResultItem) GetReactions() OptReactionRollup {
+	return s.Reactions
+}
+
+// SetStatus sets the value of Status.
+func (s *IssueSearchResultItem) SetStatus(val OptNilIssueSearchResultItemStatus) {
+	s.Status = val
+}
+
+// SetURL sets the value of URL.
+func (s *IssueSearchResultItem) SetURL(val string) {
+	s.URL = val
+}
+
+// SetRepositoryURL sets the value of RepositoryURL.
+func (s *IssueSearchResultItem) SetRepositoryURL(val string) {
+	s.RepositoryURL = val
+}
+
+// SetLabelsURL sets the value of LabelsURL.
+func (s *IssueSearchResultItem) SetLabelsURL(val string) {
+	s.LabelsURL = val
+}
+
+// SetCommentsURL sets the value of CommentsURL.
+func (s *IssueSearchResultItem) SetCommentsURL(val string) {
+	s.CommentsURL = val
+}
+
+// SetEventsURL sets the value of EventsURL.
+func (s *IssueSearchResultItem) SetEventsURL(val string) {
+	s.EventsURL = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *IssueSearchResultItem) SetHTMLURL(val string) {
+	s.HTMLURL = val
+}
+
+// SetID sets the value of ID.
+func (s *IssueSearchResultItem) SetID(val int64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *IssueSearchResultItem) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetNumber sets the value of Number.
+func (s *IssueSearchResultItem) SetNumber(val int) {
+	s.Number = val
+}
+
+// SetTitle sets the value of Title.
+func (s *IssueSearchResultItem) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetLocked sets the value of Locked.
+func (s *IssueSearchResultItem) SetLocked(val bool) {
+	s.Locked = val
+}
+
+// SetActiveLockReason sets the value of ActiveLockReason.
+func (s *IssueSearchResultItem) SetActiveLockReason(val OptNilString) {
+	s.ActiveLockReason = val
+}
+
+// SetAssignees sets the value of Assignees.
+func (s *IssueSearchResultItem) SetAssignees(val OptNilSimpleUserArray) {
+	s.Assignees = val
+}
+
+// SetUser sets the value of User.
+func (s *IssueSearchResultItem) SetUser(val NilNullableSimpleUser) {
+	s.User = val
+}
+
+// SetLabels sets the value of Labels.
+func (s *IssueSearchResultItem) SetLabels(val []IssueSearchResultItemLabelsItem) {
+	s.Labels = val
+}
+
+// SetSubIssuesSummary sets the value of SubIssuesSummary.
+func (s *IssueSearchResultItem) SetSubIssuesSummary(val OptSubIssuesSummary) {
+	s.SubIssuesSummary = val
+}
+
+// SetIssueDependenciesSummary sets the value of IssueDependenciesSummary.
+func (s *IssueSearchResultItem) SetIssueDependenciesSummary(val OptIssueDependenciesSummary) {
+	s.IssueDependenciesSummary = val
+}
+
+// SetIssueFieldValues sets the value of IssueFieldValues.
+func (s *IssueSearchResultItem) SetIssueFieldValues(val []IssueFieldValue) {
+	s.IssueFieldValues = val
+}
+
+// SetState sets the value of State.
+func (s *IssueSearchResultItem) SetState(val string) {
+	s.State = val
+}
+
+// SetStateReason sets the value of StateReason.
+func (s *IssueSearchResultItem) SetStateReason(val OptNilString) {
+	s.StateReason = val
+}
+
+// SetAssignee sets the value of Assignee.
+func (s *IssueSearchResultItem) SetAssignee(val OptNilNullableSimpleUser) {
+	s.Assignee = val
+}
+
+// SetMilestone sets the value of Milestone.
+func (s *IssueSearchResultItem) SetMilestone(val NilNullableMilestone) {
+	s.Milestone = val
+}
+
+// SetComments sets the value of Comments.
+func (s *IssueSearchResultItem) SetComments(val int) {
+	s.Comments = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *IssueSearchResultItem) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *IssueSearchResultItem) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// SetClosedAt sets the value of ClosedAt.
+func (s *IssueSearchResultItem) SetClosedAt(val NilDateTime) {
+	s.ClosedAt = val
+}
+
+// SetPullRequest sets the value of PullRequest.
+func (s *IssueSearchResultItem) SetPullRequest(val OptIssueSearchResultItemPullRequest) {
+	s.PullRequest = val
+}
+
+// SetBody sets the value of Body.
+func (s *IssueSearchResultItem) SetBody(val OptNilString) {
+	s.Body = val
+}
+
+// SetScore sets the value of Score.
+func (s *IssueSearchResultItem) SetScore(val float64) {
+	s.Score = val
+}
+
+// SetAuthorAssociation sets the value of AuthorAssociation.
+func (s *IssueSearchResultItem) SetAuthorAssociation(val AuthorAssociation) {
+	s.AuthorAssociation = val
+}
+
+// SetDraft sets the value of Draft.
+func (s *IssueSearchResultItem) SetDraft(val OptBool) {
+	s.Draft = val
+}
+
+// SetTimelineURL sets the value of TimelineURL.
+func (s *IssueSearchResultItem) SetTimelineURL(val OptString) {
+	s.TimelineURL = val
+}
+
+// SetType sets the value of Type.
+func (s *IssueSearchResultItem) SetType(val OptNilIssueType) {
+	s.Type = val
+}
+
+// SetPerformedViaGithubApp sets the value of PerformedViaGithubApp.
+func (s *IssueSearchResultItem) SetPerformedViaGithubApp(val OptNilNullableIntegration) {
+	s.PerformedViaGithubApp = val
+}
+
+// SetPinnedComment sets the value of PinnedComment.
+func (s *IssueSearchResultItem) SetPinnedComment(val OptNilNullableIssueComment) {
+	s.PinnedComment = val
+}
+
+// SetReactions sets the value of Reactions.
+func (s *IssueSearchResultItem) SetReactions(val OptReactionRollup) {
+	s.Reactions = val
+}
+
+type IssueSearchResultItemLabelsItem struct {
+	ID          OptInt64     `json:"id"`
+	NodeID      OptString    `json:"node_id"`
+	URL         OptString    `json:"url"`
+	Name        OptString    `json:"name"`
+	Color       OptString    `json:"color"`
+	Default     OptBool      `json:"default"`
+	Description OptNilString `json:"description"`
+	// Timestamp indicating when the label was archived, or `null` if it has not been archived.
+	ArchivedAt OptNilDateTime `json:"archived_at"`
+	// The user who archived the label, or `null` if it has not been archived.
+	ArchivedBy OptNilSimpleUser `json:"archived_by"`
+}
+
+// GetID returns the value of ID.
+func (s *IssueSearchResultItemLabelsItem) GetID() OptInt64 {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *IssueSearchResultItemLabelsItem) GetNodeID() OptString {
+	return s.NodeID
+}
+
+// GetURL returns the value of URL.
+func (s *IssueSearchResultItemLabelsItem) GetURL() OptString {
+	return s.URL
+}
+
+// GetName returns the value of Name.
+func (s *IssueSearchResultItemLabelsItem) GetName() OptString {
+	return s.Name
+}
+
+// GetColor returns the value of Color.
+func (s *IssueSearchResultItemLabelsItem) GetColor() OptString {
+	return s.Color
+}
+
+// GetDefault returns the value of Default.
+func (s *IssueSearchResultItemLabelsItem) GetDefault() OptBool {
+	return s.Default
+}
+
+// GetDescription returns the value of Description.
+func (s *IssueSearchResultItemLabelsItem) GetDescription() OptNilString {
+	return s.Description
+}
+
+// GetArchivedAt returns the value of ArchivedAt.
+func (s *IssueSearchResultItemLabelsItem) GetArchivedAt() OptNilDateTime {
+	return s.ArchivedAt
+}
+
+// GetArchivedBy returns the value of ArchivedBy.
+func (s *IssueSearchResultItemLabelsItem) GetArchivedBy() OptNilSimpleUser {
+	return s.ArchivedBy
+}
+
+// SetID sets the value of ID.
+func (s *IssueSearchResultItemLabelsItem) SetID(val OptInt64) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *IssueSearchResultItemLabelsItem) SetNodeID(val OptString) {
+	s.NodeID = val
+}
+
+// SetURL sets the value of URL.
+func (s *IssueSearchResultItemLabelsItem) SetURL(val OptString) {
+	s.URL = val
+}
+
+// SetName sets the value of Name.
+func (s *IssueSearchResultItemLabelsItem) SetName(val OptString) {
+	s.Name = val
+}
+
+// SetColor sets the value of Color.
+func (s *IssueSearchResultItemLabelsItem) SetColor(val OptString) {
+	s.Color = val
+}
+
+// SetDefault sets the value of Default.
+func (s *IssueSearchResultItemLabelsItem) SetDefault(val OptBool) {
+	s.Default = val
+}
+
+// SetDescription sets the value of Description.
+func (s *IssueSearchResultItemLabelsItem) SetDescription(val OptNilString) {
+	s.Description = val
+}
+
+// SetArchivedAt sets the value of ArchivedAt.
+func (s *IssueSearchResultItemLabelsItem) SetArchivedAt(val OptNilDateTime) {
+	s.ArchivedAt = val
+}
+
+// SetArchivedBy sets the value of ArchivedBy.
+func (s *IssueSearchResultItemLabelsItem) SetArchivedBy(val OptNilSimpleUser) {
+	s.ArchivedBy = val
+}
+
+type IssueSearchResultItemPullRequest struct {
+	MergedAt OptNilDateTime `json:"merged_at"`
+	DiffURL  NilString      `json:"diff_url"`
+	HTMLURL  NilString      `json:"html_url"`
+	PatchURL NilString      `json:"patch_url"`
+	URL      NilString      `json:"url"`
+}
+
+// GetMergedAt returns the value of MergedAt.
+func (s *IssueSearchResultItemPullRequest) GetMergedAt() OptNilDateTime {
+	return s.MergedAt
+}
+
+// GetDiffURL returns the value of DiffURL.
+func (s *IssueSearchResultItemPullRequest) GetDiffURL() NilString {
+	return s.DiffURL
+}
+
+// GetHTMLURL returns the value of HTMLURL.
+func (s *IssueSearchResultItemPullRequest) GetHTMLURL() NilString {
+	return s.HTMLURL
+}
+
+// GetPatchURL returns the value of PatchURL.
+func (s *IssueSearchResultItemPullRequest) GetPatchURL() NilString {
+	return s.PatchURL
+}
+
+// GetURL returns the value of URL.
+func (s *IssueSearchResultItemPullRequest) GetURL() NilString {
+	return s.URL
+}
+
+// SetMergedAt sets the value of MergedAt.
+func (s *IssueSearchResultItemPullRequest) SetMergedAt(val OptNilDateTime) {
+	s.MergedAt = val
+}
+
+// SetDiffURL sets the value of DiffURL.
+func (s *IssueSearchResultItemPullRequest) SetDiffURL(val NilString) {
+	s.DiffURL = val
+}
+
+// SetHTMLURL sets the value of HTMLURL.
+func (s *IssueSearchResultItemPullRequest) SetHTMLURL(val NilString) {
+	s.HTMLURL = val
+}
+
+// SetPatchURL sets the value of PatchURL.
+func (s *IssueSearchResultItemPullRequest) SetPatchURL(val NilString) {
+	s.PatchURL = val
+}
+
+// SetURL sets the value of URL.
+func (s *IssueSearchResultItemPullRequest) SetURL(val NilString) {
+	s.URL = val
+}
+
+// The status of the issue, or `null` if it has none. Issue statuses are in public preview and subject
+// to change.
+type IssueSearchResultItemStatus struct {
+	// The stable identifier of the planning status.
+	ID int64 `json:"id"`
+	// The display name of the planning status, which may change in the future.
+	Name string `json:"name"`
+	// A stable identifier for the category, such as `backlog`, `planned`, `started`, `completed`,
+	// `not_planned` or `duplicate`. Clients should expect new keys to be added.
+	Category string `json:"category"`
+}
+
+// GetID returns the value of ID.
+func (s *IssueSearchResultItemStatus) GetID() int64 {
+	return s.ID
+}
+
+// GetName returns the value of Name.
+func (s *IssueSearchResultItemStatus) GetName() string {
+	return s.Name
+}
+
+// GetCategory returns the value of Category.
+func (s *IssueSearchResultItemStatus) GetCategory() string {
+	return s.Category
+}
+
+// SetID sets the value of ID.
+func (s *IssueSearchResultItemStatus) SetID(val int64) {
+	s.ID = val
+}
+
+// SetName sets the value of Name.
+func (s *IssueSearchResultItemStatus) SetName(val string) {
+	s.Name = val
+}
+
+// SetCategory sets the value of Category.
+func (s *IssueSearchResultItemStatus) SetCategory(val string) {
+	s.Category = val
+}
+
 // The reason for the current state.
 type IssueStateReason string
 
@@ -17127,6 +17745,123 @@ func (s *LabelHeaders) SetResponse(val Label) {
 
 func (*LabelHeaders) issuesCreateLabelRes() {}
 
+// Label Search Result Item.
+// Ref: #/components/schemas/label-search-result-item
+type LabelSearchResultItem struct {
+	ID          int       `json:"id"`
+	NodeID      string    `json:"node_id"`
+	URL         string    `json:"url"`
+	Name        string    `json:"name"`
+	Color       string    `json:"color"`
+	Default     bool      `json:"default"`
+	Description NilString `json:"description"`
+	// Timestamp indicating when the label was archived, or `null` if it has not been archived.
+	ArchivedAt NilDateTime `json:"archived_at"`
+	// The user who archived the label, or `null` if it has not been archived.
+	ArchivedBy NilSimpleUser `json:"archived_by"`
+	Score      float64       `json:"score"`
+}
+
+// GetID returns the value of ID.
+func (s *LabelSearchResultItem) GetID() int {
+	return s.ID
+}
+
+// GetNodeID returns the value of NodeID.
+func (s *LabelSearchResultItem) GetNodeID() string {
+	return s.NodeID
+}
+
+// GetURL returns the value of URL.
+func (s *LabelSearchResultItem) GetURL() string {
+	return s.URL
+}
+
+// GetName returns the value of Name.
+func (s *LabelSearchResultItem) GetName() string {
+	return s.Name
+}
+
+// GetColor returns the value of Color.
+func (s *LabelSearchResultItem) GetColor() string {
+	return s.Color
+}
+
+// GetDefault returns the value of Default.
+func (s *LabelSearchResultItem) GetDefault() bool {
+	return s.Default
+}
+
+// GetDescription returns the value of Description.
+func (s *LabelSearchResultItem) GetDescription() NilString {
+	return s.Description
+}
+
+// GetArchivedAt returns the value of ArchivedAt.
+func (s *LabelSearchResultItem) GetArchivedAt() NilDateTime {
+	return s.ArchivedAt
+}
+
+// GetArchivedBy returns the value of ArchivedBy.
+func (s *LabelSearchResultItem) GetArchivedBy() NilSimpleUser {
+	return s.ArchivedBy
+}
+
+// GetScore returns the value of Score.
+func (s *LabelSearchResultItem) GetScore() float64 {
+	return s.Score
+}
+
+// SetID sets the value of ID.
+func (s *LabelSearchResultItem) SetID(val int) {
+	s.ID = val
+}
+
+// SetNodeID sets the value of NodeID.
+func (s *LabelSearchResultItem) SetNodeID(val string) {
+	s.NodeID = val
+}
+
+// SetURL sets the value of URL.
+func (s *LabelSearchResultItem) SetURL(val string) {
+	s.URL = val
+}
+
+// SetName sets the value of Name.
+func (s *LabelSearchResultItem) SetName(val string) {
+	s.Name = val
+}
+
+// SetColor sets the value of Color.
+func (s *LabelSearchResultItem) SetColor(val string) {
+	s.Color = val
+}
+
+// SetDefault sets the value of Default.
+func (s *LabelSearchResultItem) SetDefault(val bool) {
+	s.Default = val
+}
+
+// SetDescription sets the value of Description.
+func (s *LabelSearchResultItem) SetDescription(val NilString) {
+	s.Description = val
+}
+
+// SetArchivedAt sets the value of ArchivedAt.
+func (s *LabelSearchResultItem) SetArchivedAt(val NilDateTime) {
+	s.ArchivedAt = val
+}
+
+// SetArchivedBy sets the value of ArchivedBy.
+func (s *LabelSearchResultItem) SetArchivedBy(val NilSimpleUser) {
+	s.ArchivedBy = val
+}
+
+// SetScore sets the value of Score.
+func (s *LabelSearchResultItem) SetScore(val float64) {
+	s.Score = val
+}
+
 // Hypermedia Link.
 // Ref: #/components/schemas/link
 type Link struct {
@@ -19432,6 +20167,8 @@ func (*NotModified) reposCreateForAuthenticatedUserRes()                    {}
 func (*NotModified) reposDeclineInvitationForAuthenticatedUserRes()         {}
 func (*NotModified) reposListForAuthenticatedUserRes()                      {}
 func (*NotModified) reposListInvitationsForAuthenticatedUserRes()           {}
+func (*NotModified) searchIssuesAndPullRequestsRes()                        {}
+func (*NotModified) searchLabelsRes()                                       {}
 func (*NotModified) searchReposRes()                                        {}
 func (*NotModified) searchUsersRes()                                        {}
 func (*NotModified) teamsListForAuthenticatedUserRes()                      {}
@@ -26346,6 +27083,52 @@ func (o OptIssuePullRequest) Or(d IssuePullRequest) IssuePullRequest {
 	return d
 }
 
+// NewOptIssueSearchResultItemPullRequest returns new OptIssueSearchResultItemPullRequest with value set to v.
+func NewOptIssueSearchResultItemPullRequest(v IssueSearchResultItemPullRequest) OptIssueSearchResultItemPullRequest {
+	return OptIssueSearchResultItemPullRequest{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptIssueSearchResultItemPullRequest is optional IssueSearchResultItemPullRequest.
+type OptIssueSearchResultItemPullRequest struct {
+	Value IssueSearchResultItemPullRequest
+	Set   bool
+}
+
+// IsSet returns true if OptIssueSearchResultItemPullRequest was set.
+func (o OptIssueSearchResultItemPullRequest) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptIssueSearchResultItemPullRequest) Reset() {
+	var v IssueSearchResultItemPullRequest
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptIssueSearchResultItemPullRequest) SetTo(v IssueSearchResultItemPullRequest) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptIssueSearchResultItemPullRequest) Get() (v IssueSearchResultItemPullRequest, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptIssueSearchResultItemPullRequest) Or(d IssueSearchResultItemPullRequest) IssueSearchResultItemPullRequest {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptIssuesAddAssigneesReq returns new OptIssuesAddAssigneesReq with value set to v.
 func NewOptIssuesAddAssigneesReq(v IssuesAddAssigneesReq) OptIssuesAddAssigneesReq {
 	return OptIssuesAddAssigneesReq{
@@ -27924,6 +28707,74 @@ func (o OptNilInt) Get() (v int, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilInt) Or(d int) int {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilIssueSearchResultItemStatus returns new OptNilIssueSearchResultItemStatus with value set to v.
+func NewOptNilIssueSearchResultItemStatus(v IssueSearchResultItemStatus) OptNilIssueSearchResultItemStatus {
+	return OptNilIssueSearchResultItemStatus{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilIssueSearchResultItemStatus is optional nullable IssueSearchResultItemStatus.
+type OptNilIssueSearchResultItemStatus struct {
+	Value IssueSearchResultItemStatus
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilIssueSearchResultItemStatus was set.
+func (o OptNilIssueSearchResultItemStatus) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilIssueSearchResultItemStatus) Reset() {
+	var v IssueSearchResultItemStatus
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilIssueSearchResultItemStatus) SetTo(v IssueSearchResultItemStatus) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilIssueSearchResultItemStatus) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilIssueSearchResultItemStatus) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v IssueSearchResultItemStatus
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilIssueSearchResultItemStatus) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilIssueSearchResultItemStatus) Get() (v IssueSearchResultItemStatus, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilIssueSearchResultItemStatus) Or(d IssueSearchResultItemStatus) IssueSearchResultItemStatus {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -29828,6 +30679,74 @@ func (o OptNilSimpleUser) Get() (v SimpleUser, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilSimpleUser) Or(d SimpleUser) SimpleUser {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilSimpleUserArray returns new OptNilSimpleUserArray with value set to v.
+func NewOptNilSimpleUserArray(v []SimpleUser) OptNilSimpleUserArray {
+	return OptNilSimpleUserArray{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilSimpleUserArray is optional nullable []SimpleUser.
+type OptNilSimpleUserArray struct {
+	Value []SimpleUser
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilSimpleUserArray was set.
+func (o OptNilSimpleUserArray) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilSimpleUserArray) Reset() {
+	var v []SimpleUser
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilSimpleUserArray) SetTo(v []SimpleUser) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilSimpleUserArray) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilSimpleUserArray) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v []SimpleUser
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilSimpleUserArray) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilSimpleUserArray) Get() (v []SimpleUser, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilSimpleUserArray) Or(d []SimpleUser) []SimpleUser {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -46934,6 +47853,255 @@ func (*ScimError) issuesRemoveSubIssueRes()            {}
 func (*ScimError) reposCreateForAuthenticatedUserRes() {}
 func (*ScimError) reposListForksRes()                  {}
 
+type SearchIssuesAndPullRequestsForbidden BasicError
+
+func (*SearchIssuesAndPullRequestsForbidden) searchIssuesAndPullRequestsRes() {}
+
+type SearchIssuesAndPullRequestsOK struct {
+	TotalCount        int                     `json:"total_count"`
+	IncompleteResults bool                    `json:"incomplete_results"`
+	Items             []IssueSearchResultItem `json:"items"`
+	// The type of search that was performed. Possible values are `lexical`, `semantic`, or `hybrid`.
+	SearchType SearchIssuesAndPullRequestsOKSearchType `json:"search_type"`
+	// When a semantic or hybrid search falls back to lexical search, this field contains the reasons for
+	// the fallback. Only present when a fallback occurred.
+	LexicalFallbackReason []SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem `json:"lexical_fallback_reason"`
+}
+
+// GetTotalCount returns the value of TotalCount.
+func (s *SearchIssuesAndPullRequestsOK) GetTotalCount() int {
+	return s.TotalCount
+}
+
+// GetIncompleteResults returns the value of IncompleteResults.
+func (s *SearchIssuesAndPullRequestsOK) GetIncompleteResults() bool {
+	return s.IncompleteResults
+}
+
+// GetItems returns the value of Items.
+func (s *SearchIssuesAndPullRequestsOK) GetItems() []IssueSearchResultItem {
+	return s.Items
+}
+
+// GetSearchType returns the value of SearchType.
+func (s *SearchIssuesAndPullRequestsOK) GetSearchType() SearchIssuesAndPullRequestsOKSearchType {
+	return s.SearchType
+}
+
+// GetLexicalFallbackReason returns the value of LexicalFallbackReason.
+func (s *SearchIssuesAndPullRequestsOK) GetLexicalFallbackReason() []SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem {
+	return s.LexicalFallbackReason
+}
+
+// SetTotalCount sets the value of TotalCount.
+func (s *SearchIssuesAndPullRequestsOK) SetTotalCount(val int) {
+	s.TotalCount = val
+}
+
+// SetIncompleteResults sets the value of IncompleteResults.
+func (s *SearchIssuesAndPullRequestsOK) SetIncompleteResults(val bool) {
+	s.IncompleteResults = val
+}
+
+// SetItems sets the value of Items.
+func (s *SearchIssuesAndPullRequestsOK) SetItems(val []IssueSearchResultItem) {
+	s.Items = val
+}
+
+// SetSearchType sets the value of SearchType.
+func (s *SearchIssuesAndPullRequestsOK) SetSearchType(val SearchIssuesAndPullRequestsOKSearchType) {
+	s.SearchType = val
+}
+
+// SetLexicalFallbackReason sets the value of LexicalFallbackReason.
+func (s *SearchIssuesAndPullRequestsOK) SetLexicalFallbackReason(val []SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem) {
+	s.LexicalFallbackReason = val
+}
+
+func (*SearchIssuesAndPullRequestsOK) searchIssuesAndPullRequestsRes() {}
+
+type SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem string
+
+const (
+	SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNoTextTerms                    SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem = "no_text_terms"
+	SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemQuotedText                     SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem = "quoted_text"
+	SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNonIssueTarget                 SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem = "non_issue_target"
+	SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemOrBooleanNotSupported          SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem = "or_boolean_not_supported"
+	SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNoAccessibleRepos              SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem = "no_accessible_repos"
+	SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemServerError                    SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem = "server_error"
+	SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemOnlyNonSemanticFieldsRequested SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem = "only_non_semantic_fields_requested"
+	SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemServiceUnavailable             SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem = "service_unavailable"
+)
+
+// AllValues returns all SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem values.
+func (SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem) AllValues() []SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem {
+	return []SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem{
+		SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNoTextTerms,
+		SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemQuotedText,
+		SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNonIssueTarget,
+		SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemOrBooleanNotSupported,
+		SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNoAccessibleRepos,
+		SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemServerError,
+		SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemOnlyNonSemanticFieldsRequested,
+		SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemServiceUnavailable,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem) MarshalText() ([]byte, error) {
+	switch s {
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNoTextTerms:
+		return []byte(s), nil
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemQuotedText:
+		return []byte(s), nil
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNonIssueTarget:
+		return []byte(s), nil
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemOrBooleanNotSupported:
+		return []byte(s), nil
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNoAccessibleRepos:
+		return []byte(s), nil
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemServerError:
+		return []byte(s), nil
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemOnlyNonSemanticFieldsRequested:
+		return []byte(s), nil
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemServiceUnavailable:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem) UnmarshalText(data []byte) error {
+	switch SearchIssuesAndPullRequestsOKLexicalFallbackReasonItem(data) {
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNoTextTerms:
+		*s = SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNoTextTerms
+		return nil
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemQuotedText:
+		*s = SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemQuotedText
+		return nil
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNonIssueTarget:
+		*s = SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNonIssueTarget
+		return nil
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemOrBooleanNotSupported:
+		*s = SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemOrBooleanNotSupported
+		return nil
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNoAccessibleRepos:
+		*s = SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemNoAccessibleRepos
+		return nil
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemServerError:
+		*s = SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemServerError
+		return nil
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemOnlyNonSemanticFieldsRequested:
+		*s = SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemOnlyNonSemanticFieldsRequested
+		return nil
+	case SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemServiceUnavailable:
+		*s = SearchIssuesAndPullRequestsOKLexicalFallbackReasonItemServiceUnavailable
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// The type of search that was performed. Possible values are `lexical`, `semantic`, or `hybrid`.
+type SearchIssuesAndPullRequestsOKSearchType string
+
+const (
+	SearchIssuesAndPullRequestsOKSearchTypeLexical  SearchIssuesAndPullRequestsOKSearchType = "lexical"
+	SearchIssuesAndPullRequestsOKSearchTypeSemantic SearchIssuesAndPullRequestsOKSearchType = "semantic"
+	SearchIssuesAndPullRequestsOKSearchTypeHybrid   SearchIssuesAndPullRequestsOKSearchType = "hybrid"
+)
+
+// AllValues returns all SearchIssuesAndPullRequestsOKSearchType values.
+func (SearchIssuesAndPullRequestsOKSearchType) AllValues() []SearchIssuesAndPullRequestsOKSearchType {
+	return []SearchIssuesAndPullRequestsOKSearchType{
+		SearchIssuesAndPullRequestsOKSearchTypeLexical,
+		SearchIssuesAndPullRequestsOKSearchTypeSemantic,
+		SearchIssuesAndPullRequestsOKSearchTypeHybrid,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s SearchIssuesAndPullRequestsOKSearchType) MarshalText() ([]byte, error) {
+	switch s {
+	case SearchIssuesAndPullRequestsOKSearchTypeLexical:
+		return []byte(s), nil
+	case SearchIssuesAndPullRequestsOKSearchTypeSemantic:
+		return []byte(s), nil
+	case SearchIssuesAndPullRequestsOKSearchTypeHybrid:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *SearchIssuesAndPullRequestsOKSearchType) UnmarshalText(data []byte) error {
+	switch SearchIssuesAndPullRequestsOKSearchType(data) {
+	case SearchIssuesAndPullRequestsOKSearchTypeLexical:
+		*s = SearchIssuesAndPullRequestsOKSearchTypeLexical
+		return nil
+	case SearchIssuesAndPullRequestsOKSearchTypeSemantic:
+		*s = SearchIssuesAndPullRequestsOKSearchTypeSemantic
+		return nil
+	case SearchIssuesAndPullRequestsOKSearchTypeHybrid:
+		*s = SearchIssuesAndPullRequestsOKSearchTypeHybrid
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type SearchIssuesAndPullRequestsUnauthorized BasicError
+
+func (*SearchIssuesAndPullRequestsUnauthorized) searchIssuesAndPullRequestsRes() {}
+
+type SearchLabelsForbidden BasicError
+
+func (*SearchLabelsForbidden) searchLabelsRes() {}
+
+type SearchLabelsNotFound BasicError
+
+func (*SearchLabelsNotFound) searchLabelsRes() {}
+
+type SearchLabelsOK struct {
+	TotalCount        int                     `json:"total_count"`
+	IncompleteResults bool                    `json:"incomplete_results"`
+	Items             []LabelSearchResultItem `json:"items"`
+}
+
+// GetTotalCount returns the value of TotalCount.
+func (s *SearchLabelsOK) GetTotalCount() int {
+	return s.TotalCount
+}
+
+// GetIncompleteResults returns the value of IncompleteResults.
+func (s *SearchLabelsOK) GetIncompleteResults() bool {
+	return s.IncompleteResults
+}
+
+// GetItems returns the value of Items.
+func (s *SearchLabelsOK) GetItems() []LabelSearchResultItem {
+	return s.Items
+}
+
+// SetTotalCount sets the value of TotalCount.
+func (s *SearchLabelsOK) SetTotalCount(val int) {
+	s.TotalCount = val
+}
+
+// SetIncompleteResults sets the value of IncompleteResults.
+func (s *SearchLabelsOK) SetIncompleteResults(val bool) {
+	s.IncompleteResults = val
+}
+
+// SetItems sets the value of Items.
+func (s *SearchLabelsOK) SetItems(val []LabelSearchResultItem) {
+	s.Items = val
+}
+
+func (*SearchLabelsOK) searchLabelsRes() {}
+
 type SearchReposOK struct {
 	TotalCount        int                    `json:"total_count"`
 	IncompleteResults bool                   `json:"incomplete_results"`
@@ -47388,14 +48556,15 @@ func (s *ServiceUnavailable) SetDocumentationURL(val OptString) {
 	s.DocumentationURL = val
 }
 
-func (*ServiceUnavailable) issuesCreateRes()               {}
-func (*ServiceUnavailable) issuesReprioritizeSubIssueRes() {}
-func (*ServiceUnavailable) issuesUnpinCommentRes()         {}
-func (*ServiceUnavailable) issuesUpdateRes()               {}
-func (*ServiceUnavailable) pullsGetRes()                   {}
-func (*ServiceUnavailable) pullsListFilesRes()             {}
-func (*ServiceUnavailable) searchReposRes()                {}
-func (*ServiceUnavailable) searchUsersRes()                {}
+func (*ServiceUnavailable) issuesCreateRes()                {}
+func (*ServiceUnavailable) issuesReprioritizeSubIssueRes()  {}
+func (*ServiceUnavailable) issuesUnpinCommentRes()          {}
+func (*ServiceUnavailable) issuesUpdateRes()                {}
+func (*ServiceUnavailable) pullsGetRes()                    {}
+func (*ServiceUnavailable) pullsListFilesRes()              {}
+func (*ServiceUnavailable) searchIssuesAndPullRequestsRes() {}
+func (*ServiceUnavailable) searchReposRes()                 {}
+func (*ServiceUnavailable) searchUsersRes()                 {}
 
 // A GitHub user.
 // Ref: #/components/schemas/simple-user
@@ -51555,6 +52724,8 @@ func (*ValidationError) reposCreateInOrgRes()                                   
 func (*ValidationError) reposListForAuthenticatedUserRes()                      {}
 func (*ValidationError) reposRemoveCollaboratorRes()                            {}
 func (*ValidationError) reposUpdateRes()                                        {}
+func (*ValidationError) searchIssuesAndPullRequestsRes()                        {}
+func (*ValidationError) searchLabelsRes()                                       {}
 func (*ValidationError) searchReposRes()                                        {}
 func (*ValidationError) searchUsersRes()                                        {}
 func (*ValidationError) teamsCreateRes()                                        {}

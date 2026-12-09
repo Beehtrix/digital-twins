@@ -3,10 +3,14 @@ package prproj
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/ids"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection"
+	"github.com/jay-aye-see-kay/digital-twins/internal/projection/consistproj"
 )
 
 // The issue's rows (card 089): a plain issue's life, and the facets an issue
@@ -40,9 +44,14 @@ func insertIssue(ctx context.Context, tx *sql.Tx, ev eventlog.Event, repoID int6
 	if pull != 0 {
 		pullID = pull
 	}
-	return execOne(ctx, tx, `INSERT INTO issues (id, repo_id, number, pull_id, author_id, title, body, state, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)`,
-		ids.Child(ev.Seq, 1), repoID, number, pullID, author, title, null(body), ts(ev), ts(ev))
+	settings, err := consistproj.Load(ctx, tx)
+	if err != nil {
+		return fmt.Errorf("search delay: %w", err)
+	}
+	indexed := projection.FormatTime(ev.At.Add(time.Duration(settings.SearchDelay) * time.Second))
+	return execOne(ctx, tx, `INSERT INTO issues (id, repo_id, number, pull_id, author_id, title, body, state, created_at, updated_at, search_visible_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?)`,
+		ids.Child(ev.Seq, 1), repoID, number, pullID, author, title, null(body), ts(ev), ts(ev), indexed)
 }
 
 // editIssue changes an issue's title and body (setBody says the body is

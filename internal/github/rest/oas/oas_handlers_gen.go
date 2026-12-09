@@ -16321,6 +16321,258 @@ func (s *Server) handleReposUpdateInvitationRequest(args [3]string, argsEscaped 
 	}
 }
 
+// handleSearchIssuesAndPullRequestsRequest handles search/issues-and-pull-requests operation.
+//
+// Find issues by state and keyword. This method returns up to 100 results [per page].
+//
+// When searching for issues, you can get text match metadata for the issue title, issue body, and
+// issue comment body fields when you pass the `text-match` media type. For more details about how to
+// receive highlighted search results, see [Text match metadata].
+//
+// For example, if you want to find the oldest unresolved Python bugs on Windows. Your query might look
+// something like this.
+//
+// `q=windows+label:bug+language:python+state:open&sort=created&order=asc`
+//
+// This query searches for the keyword `windows`, within any open issue that is labeled as `bug`. The
+// search runs across repositories whose primary language is Python. The results are sorted by creation
+// date in ascending order, which means the oldest issues appear first in the search results.
+//
+//	[!NOTE] For requests made by GitHub Apps with a user access token, you can't retrieve a combination
+//	of issues and pull requests in a single query. Requests that don't include the `is:issue` or
+//	`is:pull-request` qualifier will receive an HTTP `422 Unprocessable Entity` response. To get
+//	results for both issues and pull requests, you must send separate queries for issues and pull
+//	requests. For more information about the `is` qualifier, see
+//	"[Searching only issues or pull requests].".
+//
+// GET /search/issues
+//
+// [per page]: https://docs.github.com/rest/guides/using-pagination-in-the-rest-api
+// [Text match metadata]: https://docs.github.com/rest/search/search#text-match-metadata
+//
+// [Searching only issues or pull requests]: https://docs.github.com/github/searching-for-information-on-github/searching-issues-and-pull-requests#search-only-issues-or-pull-requests
+func (s *Server) handleSearchIssuesAndPullRequestsRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: SearchIssuesAndPullRequestsOperation,
+			ID:   "search/issues-and-pull-requests",
+		}
+	)
+	params, err := decodeSearchIssuesAndPullRequestsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response SearchIssuesAndPullRequestsRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    SearchIssuesAndPullRequestsOperation,
+			OperationSummary: "Search issues and pull requests",
+			OperationID:      "search/issues-and-pull-requests",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "q",
+					In:   "query",
+				}: params.Q,
+				{
+					Name: "sort",
+					In:   "query",
+				}: params.Sort,
+				{
+					Name: "order",
+					In:   "query",
+				}: params.Order,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+				{
+					Name: "advanced_search",
+					In:   "query",
+				}: params.AdvancedSearch,
+				{
+					Name: "search_type",
+					In:   "query",
+				}: params.SearchType,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = SearchIssuesAndPullRequestsParams
+			Response = SearchIssuesAndPullRequestsRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackSearchIssuesAndPullRequestsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.SearchIssuesAndPullRequests(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.SearchIssuesAndPullRequests(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeSearchIssuesAndPullRequestsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleSearchLabelsRequest handles search/labels operation.
+//
+// Find labels in a repository with names or descriptions that match search keywords. Returns up to 100
+// results [per page].
+//
+// When searching for labels, you can get text match metadata for the label name and description fields
+// when you pass the `text-match` media type. For more details about how to receive highlighted search
+// results, see [Text match metadata].
+//
+// For example, if you want to find labels in the `linguist` repository that match `bug`, `defect`, or
+// `enhancement`. Your query might look like this:
+//
+// `q=bug+defect+enhancement&repository_id=64778136`
+//
+// The labels that best match the query appear first in the search results.
+//
+// GET /search/labels
+//
+// [per page]: https://docs.github.com/rest/guides/using-pagination-in-the-rest-api
+// [Text match metadata]: https://docs.github.com/rest/search/search#text-match-metadata
+func (s *Server) handleSearchLabelsRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	ctx := r.Context()
+
+	var (
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: SearchLabelsOperation,
+			ID:   "search/labels",
+		}
+	)
+	params, err := decodeSearchLabelsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response SearchLabelsRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    SearchLabelsOperation,
+			OperationSummary: "Search labels",
+			OperationID:      "search/labels",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "repository_id",
+					In:   "query",
+				}: params.RepositoryID,
+				{
+					Name: "q",
+					In:   "query",
+				}: params.Q,
+				{
+					Name: "sort",
+					In:   "query",
+				}: params.Sort,
+				{
+					Name: "order",
+					In:   "query",
+				}: params.Order,
+				{
+					Name: "per_page",
+					In:   "query",
+				}: params.PerPage,
+				{
+					Name: "page",
+					In:   "query",
+				}: params.Page,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = SearchLabelsParams
+			Response = SearchLabelsRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackSearchLabelsParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.SearchLabels(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.SearchLabels(ctx, params)
+	}
+	if err != nil {
+		defer recordError("Internal", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	if err := encodeSearchLabelsResponse(response, w); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleSearchReposRequest handles search/repos operation.
 //
 // Find repositories via various criteria. This method returns up to 100 results [per page].

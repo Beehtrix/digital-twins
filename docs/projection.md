@@ -43,7 +43,7 @@ The `tokens` table (orgproj) holds each bearer token and the user or bot it acts
 
 ## Search
 
-Search (card 071) has no index: `Reader.SearchableRepos` reads every repository the viewer can see (the same visibility rule as every listing) with its star and fork counts, and `SearchableAccounts` every user and organisation with its follower and public repository counts. `internal/github/search` parses the query and filters, sorts and pages them in Go, which the twin's small worlds afford ([REST organisation: search](rest-organisation.md#search)).
+Search (card 071) has no index: `Reader.SearchableRepos` reads every repository the viewer can see (the same visibility rule as every listing) with its star and fork counts, and `SearchableAccounts` every user and organisation with its follower and public repository counts. `internal/github/search` parses the query and filters, sorts and pages them in Go, which the twin's small worlds afford ([REST organisation: search](rest-organisation.md#search)). Card 098's issue search reads the same way: `prproj.Reader.SearchableIssues` returns each issue and pull request the viewer can read with its label names, assignee and mention logins, comment texts and type name, leaving out the rows whose `search_visible_at` the clock hasn't reached ([consistency: search](consistency.md#search)), and `SearchableLabels` a visible repository's labels ([issues: search](domain-issues.md#search)).
 
 ## Pull requests
 

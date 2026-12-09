@@ -36,6 +36,13 @@ var (
 // qualCreated is the created: qualifier, of repositories and users alike.
 const qualCreated = "created"
 
+// The order parameter's values, and the state a closed issue has.
+const (
+	orderAsc    = "asc"
+	orderDesc   = "desc"
+	stateClosed = "closed"
+)
+
 // MaxLength is the longest query GitHub takes, in characters, qualifiers
 // included (believed: GitHub's docs).
 const MaxLength = 256

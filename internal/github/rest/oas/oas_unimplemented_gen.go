@@ -2568,6 +2568,64 @@ func (UnimplementedHandler) ReposUpdateInvitation(ctx context.Context, req OptRe
 	return r, ht.ErrNotImplemented
 }
 
+// SearchIssuesAndPullRequests implements search/issues-and-pull-requests operation.
+//
+// Find issues by state and keyword. This method returns up to 100 results [per page].
+//
+// When searching for issues, you can get text match metadata for the issue title, issue body, and
+// issue comment body fields when you pass the `text-match` media type. For more details about how to
+// receive highlighted search results, see [Text match metadata].
+//
+// For example, if you want to find the oldest unresolved Python bugs on Windows. Your query might look
+// something like this.
+//
+// `q=windows+label:bug+language:python+state:open&sort=created&order=asc`
+//
+// This query searches for the keyword `windows`, within any open issue that is labeled as `bug`. The
+// search runs across repositories whose primary language is Python. The results are sorted by creation
+// date in ascending order, which means the oldest issues appear first in the search results.
+//
+//	[!NOTE] For requests made by GitHub Apps with a user access token, you can't retrieve a combination
+//	of issues and pull requests in a single query. Requests that don't include the `is:issue` or
+//	`is:pull-request` qualifier will receive an HTTP `422 Unprocessable Entity` response. To get
+//	results for both issues and pull requests, you must send separate queries for issues and pull
+//	requests. For more information about the `is` qualifier, see
+//	"[Searching only issues or pull requests].".
+//
+// GET /search/issues
+//
+// [per page]: https://docs.github.com/rest/guides/using-pagination-in-the-rest-api
+// [Text match metadata]: https://docs.github.com/rest/search/search#text-match-metadata
+//
+// [Searching only issues or pull requests]: https://docs.github.com/github/searching-for-information-on-github/searching-issues-and-pull-requests#search-only-issues-or-pull-requests
+func (UnimplementedHandler) SearchIssuesAndPullRequests(ctx context.Context, params SearchIssuesAndPullRequestsParams) (r SearchIssuesAndPullRequestsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// SearchLabels implements search/labels operation.
+//
+// Find labels in a repository with names or descriptions that match search keywords. Returns up to 100
+// results [per page].
+//
+// When searching for labels, you can get text match metadata for the label name and description fields
+// when you pass the `text-match` media type. For more details about how to receive highlighted search
+// results, see [Text match metadata].
+//
+// For example, if you want to find labels in the `linguist` repository that match `bug`, `defect`, or
+// `enhancement`. Your query might look like this:
+//
+// `q=bug+defect+enhancement&repository_id=64778136`
+//
+// The labels that best match the query appear first in the search results.
+//
+// GET /search/labels
+//
+// [per page]: https://docs.github.com/rest/guides/using-pagination-in-the-rest-api
+// [Text match metadata]: https://docs.github.com/rest/search/search#text-match-metadata
+func (UnimplementedHandler) SearchLabels(ctx context.Context, params SearchLabelsParams) (r SearchLabelsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // SearchRepos implements search/repos operation.
 //
 // Find repositories via various criteria. This method returns up to 100 results [per page].

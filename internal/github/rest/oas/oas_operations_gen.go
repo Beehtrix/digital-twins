@@ -165,6 +165,8 @@ const (
 	ReposReplaceAllTopicsOperation                              OperationName = "ReposReplaceAllTopics"
 	ReposUpdateOperation                                        OperationName = "ReposUpdate"
 	ReposUpdateInvitationOperation                              OperationName = "ReposUpdateInvitation"
+	SearchIssuesAndPullRequestsOperation                        OperationName = "SearchIssuesAndPullRequests"
+	SearchLabelsOperation                                       OperationName = "SearchLabels"
 	SearchReposOperation                                        OperationName = "SearchRepos"
 	SearchUsersOperation                                        OperationName = "SearchUsers"
 	TeamsAddOrUpdateMembershipForUserInOrgOperation             OperationName = "TeamsAddOrUpdateMembershipForUserInOrg"

@@ -164,7 +164,7 @@ func (rs *Repos) Match(r orgproj.SearchRepo) bool {
 	switch {
 	case rs.forks == "" && r.Fork, rs.forks == "only" && !r.Fork:
 		return false
-	case len(rs.Scopes) > 0 && !slices.ContainsFunc(rs.Scopes, func(s Scope) bool { return s.covers(r) }):
+	case len(rs.Scopes) > 0 && !slices.ContainsFunc(rs.Scopes, func(s Scope) bool { return s.covers(r.Repo) }):
 		return false
 	}
 	for _, f := range rs.filters {
@@ -188,7 +188,7 @@ func (rs *Repos) Match(r orgproj.SearchRepo) bool {
 // covers says whether the scope takes in the repository: user: names its
 // owner, a user or an organisation (believed); org: its organisation; repo:
 // it. Logins and names compare without case, as GitHub's do.
-func (s Scope) covers(r orgproj.SearchRepo) bool {
+func (s Scope) covers(r orgproj.Repo) bool {
 	switch s.Kind {
 	case ScopeUser:
 		return strings.EqualFold(r.Owner.Login, s.Name)
@@ -248,7 +248,7 @@ func sortBy[T any](items []T, key, id func(T) int64, order string) {
 		slices.SortStableFunc(items, func(a, b T) int { return cmp.Compare(id(a), id(b)) })
 		return
 	}
-	desc := order != "asc"
+	desc := order != orderAsc
 	slices.SortStableFunc(items, func(a, b T) int {
 		c := cmp.Or(cmp.Compare(key(a), key(b)), cmp.Compare(id(a), id(b)))
 		if desc {

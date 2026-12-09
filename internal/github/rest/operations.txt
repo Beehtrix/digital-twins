@@ -131,6 +131,9 @@ activity/list-repos-watched-by-user
 # repositories, from the projection, with the qualifiers the twin models
 search/users
 search/repos
+# Issue and label search (card 098)
+search/issues-and-pull-requests
+search/labels
 
 # Pull requests (docs/rest-pull-requests.md)
 pulls/list

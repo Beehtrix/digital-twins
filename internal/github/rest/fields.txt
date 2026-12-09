@@ -97,6 +97,17 @@ full-repository.permissions: admin maintain push triage pull
 user-search-result-item: login id node_id avatar_url gravatar_id url html_url followers_url following_url gists_url starred_url subscriptions_url organizations_url repos_url events_url received_events_url type site_admin user_view_type score
 repo-search-result-item: id node_id name full_name owner private html_url description fork url archive_url assignees_url blobs_url branches_url collaborators_url comments_url commits_url compare_url contents_url contributors_url deployments_url downloads_url events_url forks_url git_commits_url git_refs_url git_tags_url git_url issue_comment_url issue_events_url issues_url keys_url labels_url languages_url merges_url milestones_url notifications_url pulls_url releases_url ssh_url stargazers_url statuses_url subscribers_url subscription_url tags_url teams_url trees_url clone_url mirror_url hooks_url svn_url homepage language forks_count stargazers_count watchers_count default_branch open_issues_count is_template topics has_issues has_projects has_wiki has_pages has_downloads has_discussions has_pull_requests archived disabled visibility pushed_at created_at updated_at permissions forks open_issues watchers allow_forking license pull_request_creation_policy size web_commit_signoff_required score
 repo-search-result-item.permissions: admin maintain push triage pull
+# Issue and label search (card 098): an issue as search finds it is the issue
+# as the repository's list gives it, with score, less closed_by (captured:
+# issues-rest 340, 341, 666 and 667 have none, for either kind). Neither
+# repository, nor parent_issue_url, nor the text media types' bodies. A label
+# has the label's fields and score. `body` is nullable here (the description
+# says it is not; an issue without one sends null).
+issue-search-result-item: id node_id url repository_url labels_url comments_url events_url html_url number state state_reason title body? user labels assignee assignees milestone locked active_lock_reason comments pull_request closed_at created_at updated_at draft timeline_url type performed_via_github_app author_association reactions issue_field_values sub_issues_summary issue_dependencies_summary status pinned_comment score
+issue-search-result-item.labels: id node_id url name description color default archived_at archived_by
+issue-search-result-item.pull_request: merged_at diff_url html_url patch_url url
+issue-search-result-item.status: id name category
+label-search-result-item: id node_id url name color default description archived_at archived_by score
 
 # Stars and watching (card 069): a subscription and a week of the star
 # history. The star media type's wrappers (stargazer, starred-repository) are

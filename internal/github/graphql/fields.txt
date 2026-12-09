@@ -1202,3 +1202,21 @@ Mutation.unpinIssue
 UnpinIssuePayload.clientMutationId
 UnpinIssuePayload.id
 UnpinIssuePayload.issue
+
+# Search for issues (card 098): search(type: ISSUE) over issues and pull
+# requests. The counts of the types not searched are 0 (believed); textMatches
+# is not served.
+Query.search
+SearchResultItemConnection.issueCount
+SearchResultItemConnection.issueSearchType
+SearchResultItemConnection.lexicalFallbackReason
+SearchResultItemConnection.codeCount
+SearchResultItemConnection.discussionCount
+SearchResultItemConnection.repositoryCount
+SearchResultItemConnection.userCount
+SearchResultItemConnection.wikiCount
+SearchResultItemConnection.nodes
+SearchResultItemConnection.edges
+SearchResultItemConnection.pageInfo
+SearchResultItemEdge.cursor
+SearchResultItemEdge.node

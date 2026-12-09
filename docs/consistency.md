@@ -1,14 +1,14 @@
 # Consistency settings
 
-> How a harness turns on GitHub's delays through `/_twin/consistency`: a delayed `updatedAt` bump that is readable late and drops a second one, `mergeable` reading `null` after a change, and a push reaching its pull requests late, and the one setting that takes GitHub's REST issue lists' pull requests out. The settings are events, they are off by default, and each delay is fixed when the event it delays happens (cards 023, 032 and 093).
+> How a harness turns on GitHub's delays through `/_twin/consistency`: a delayed `updatedAt` bump that is readable late and drops a second one, `mergeable` reading `null` after a change, and a push reaching its pull requests late, a new issue reaching the search index late, and the one setting that takes GitHub's REST issue lists' pull requests out. The settings are events, they are off by default, and each delay is fixed when the event it delays happens (cards 023, 032, 093 and 098).
 
 The twin is consistent by default and inconsistent on request ([AGENTS.md](../AGENTS.md)): every value is readable in the tick that computes it, unless a setting says to show it late the way GitHub does. These are the inconsistencies that make a sync miss something. A consumer's test turns them on to prove it doesn't.
 
 ## Setting them
 
 ```sh
-curl -X POST localhost:8080/_twin/consistency -d '{"updated_at_delay": 10, "mergeable_delay": 3, "mergeable_push_delay": 1, "push_visibility_delay": 2}'
-curl localhost:8080/_twin/consistency   # {"updated_at_delay":10,"mergeable_delay":3,"mergeable_push_delay":1,"push_visibility_delay":2,"issue_lists_exclude_pulls":false}
+curl -X POST localhost:8080/_twin/consistency -d '{"updated_at_delay": 10, "mergeable_delay": 3, "mergeable_push_delay": 1, "push_visibility_delay": 2, "search_delay": 5}'
+curl localhost:8080/_twin/consistency   # {"updated_at_delay":10,"mergeable_delay":3,"mergeable_push_delay":1,"push_visibility_delay":2,"search_delay":5,"issue_lists_exclude_pulls":false}
 ```
 
 | Setting | Seconds that | Captured on GitHub |
@@ -17,9 +17,10 @@ curl localhost:8080/_twin/consistency   # {"updated_at_delay":10,"mergeable_dela
 | `mergeable_delay` | `mergeable` reads `null` (`UNKNOWN`) after the pull request is opened, reopened or given a new base, or its base branch moves | `null` 2 s after `created_at`, known by 3 s; about 2 s of `null` after a base move |
 | `mergeable_push_delay` | the same once a push to its head or base branch reaches it, or a merge moves either | `null` for about a second after the push shows, then known (push-lag, pr-bumps, merge-gate); a few pushes took longer |
 | `push_visibility_delay` | a push takes to reach the open pull requests whose head or base it moved: until then they read the old head SHA, commits, changed files, counts and `mergeable`, and no bump | 2 s after the push, all at once ([below](#the-push-lag-captured)) |
+| `search_delay` | an issue or pull request, once opened, takes to reach the search index: until then `GET /search/issues` and GraphQL's `search(type: ISSUE)` don't find it ([below](#search)) | Not seen: no capture shows search lagging ([below](#search)) |
 | `issue_lists_exclude_pulls` (a boolean) | leaves pull requests out of REST's four issue lists ([below](#issue-lists-and-pull-requests)) | GitHub never does: its lists always have them (every recording) |
 
-`POST` appends a `consistency_set` event and answers as `POST /_twin/events` does. A field left out keeps its value, `at` schedules the change, and the delays run from 0 to 3600. `GET` answers the settings in force at the clock's now. Only the harness (`twin`) may cause the event, so a seed line works too: `{"actor":"twin","type":"consistency_set","payload":{"updated_at_delay":10}}`. A story sets them with `w.Delays(consistdomain.Settings{...})`.
+`POST` appends a `consistency_set` event and answers as `POST /_twin/events` does. A field left out keeps its value, `at` schedules the change, and the delays run from 0 to 3600 seconds. `GET` answers the settings in force at the clock's now. Only the harness (`twin`) may cause the event, so a seed line works too: `{"actor":"twin","type":"consistency_set","payload":{"updated_at_delay":10}}`. A story sets them with `w.Delays(consistdomain.Settings{...})`.
 
 ## How they behave
 
@@ -54,6 +55,14 @@ REST's issue lists hold pull requests as issues, each with a `pull_request` obje
 
 Like the other settings it is an event and applies to reads at the clock's now (a read doesn't depend on when the event it hides happened, since nothing is fixed in a tick). It changes only the lists: `issues/get` of a pull request's number still answers with the pull request as an issue (GitHub's answer, captured), `open_issues_count` and a milestone's counts keep counting them, and GraphQL's issue connections never held them. A harness that wants the twin to behave as GitHub does leaves it off; the replay never turns it on.
 
+## Search
+
+Card 098. `search_delay` makes a new issue, or a pull request, searchable that many seconds after it is opened: the tick that opens it writes `issues.search_visible_at` (its time plus the setting then in force), and `prproj.Reader.SearchableIssues` leaves out the rows the clock hasn't reached, as a read of a delayed `updatedAt` does. So a test turns it on, opens an issue, searches (and finds nothing, over REST and GraphQL alike), moves the clock and searches again. Everything else reads the issue at once: its page, the repository's lists and GraphQL's `Repository.issues`, which GitHub reads from the database, not the index.
+
+- **Edits are searchable at once.** The twin keeps no earlier version of an issue to search instead, so a closed issue is `is:closed` as soon as it is closed, where GitHub's index may still call it open. A delay on edits would need that history.
+- **Labels aren't delayed.** `GET /search/labels` reads the label table: nothing shows a label search lagging.
+- **Not seen.** `issues-rest` calls the search "the index lags writes", but its answers don't show a lag: the first pass's search found bravo's first issue and none of admin's six minutes after they were opened, and the second pass, six minutes later still, found one more of bravo's and again none of admin's. The missing issues are the ones GitHub also leaves out of the repository's lists (`causeListHidden`), for a reason the captures don't show, so the twin's default is no delay, and the length of a real lag is for the test org to measure (card 098's Outcome).
+
 ## Evidence and what isn't modelled
 
 The [fidelity replay](fidelity.md) runs the lab world with GitHub's values (10, 3, 1 and 2). With them on, the delayed-review lag declared on 18 steps of `pr-bumps` and 20 of `review-decision` is gone, and so is the push lag declared on `push-lag`, `pr-bumps`, `review-decision`, `merge-gate` and `forks` (card 032: `push-lag` 91.2% to 96.6%). Turning any delay off in the lab fails the replay with unexplained divergences, so the declarations can't hide a regression.
@@ -87,4 +96,4 @@ What is left, declared:
 - **Not hidden in the window**: a stale approval's dismissal (its time is the arrival's, but it shows at once), review threads' `isOutdated` and current lines, a review comment's diff `position`, a review's or comment's commit, and `refs/pull/N/head` in clones all follow the new head in the push's tick. A delayed bump (a review) while a push is on its way is dropped, as one is while another delayed bump is pending. Another change to the pull request's git state in the window (a base edit) shows when the push does. A merge moves its branches' pull requests at once: no capture shows a lag.
 - **The sort key's own lag** (`ties` steps 18 and 19). Three pull requests bumped by comments in one second: one sorted by its old time for a few seconds while the other two sorted by the new one. That's an index catching up unevenly, and no rule reproduces it deterministically. It stays declared. A consumer's test can get a sort on stale values with `updated_at_delay`.
 - **Writes that straddle a second** (a review whose `updatedAt` is a second after its `createdAt`) stay declared as GitHub's asynchronous writes.
-- **Search lag** is another inconsistency for later ([backlog](../tasks/backlog/more-consistency-toggles.md)).
+- **Search lag** for users and repositories ([backlog](../tasks/backlog/search-extras.md)); issue search's is [above](#search).

@@ -180,6 +180,12 @@ apps/revoke-installation-access-token          |                                
 # sets it). No 404 was captured.
 search/users                                   |                                          | -
 search/repos                                   |                                          | -
+# Issue and label search (card 098, issues-rest 340 to 344 and 666 to 670,
+# both versions): the issue search sends "" on its 200 and repo on a missing
+# q's 422, the label search repo on both its 200 and its 422. No 404 was
+# captured.
+search/issues-and-pull-requests                |                                          | -
+search/labels                                  | repo                                     | -
 # Membership and invitation writes (card 076). Captured in org-lifecycle
 # (both versions): an invitation's create and cancel, a membership's removal
 # and a member's removal accept admin:org alone, on their 403 and (removing

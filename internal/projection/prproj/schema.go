@@ -61,6 +61,10 @@ func issueTables() []string {
 		type_id INTEGER,
 		created_at TEXT NOT NULL,
 		updated_at TEXT NOT NULL,
+		-- when the search index has the issue: created_at plus the
+		-- consistency setting search_delay as it was when it was opened
+		-- (card 098), set by insertIssue
+		search_visible_at TEXT NOT NULL,
 		pending_updated_at TEXT,
 		pending_visible_at TEXT,
 		closed_at TEXT,

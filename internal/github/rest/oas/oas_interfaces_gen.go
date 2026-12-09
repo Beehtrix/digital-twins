@@ -477,6 +477,14 @@ type ReposUpdateRes interface {
 	reposUpdateRes()
 }
 
+type SearchIssuesAndPullRequestsRes interface {
+	searchIssuesAndPullRequestsRes()
+}
+
+type SearchLabelsRes interface {
+	searchLabelsRes()
+}
+
 type SearchReposRes interface {
 	searchReposRes()
 }

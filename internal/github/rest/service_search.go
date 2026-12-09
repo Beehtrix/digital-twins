@@ -30,11 +30,16 @@ import (
 const (
 	opSearchUsers = "search/users"
 	opSearchRepos = "search/repos"
+	// Card 098: issues and pull requests, and labels (service_search_issues.go).
+	opSearchIssues = "search/issues-and-pull-requests"
+	opSearchLabels = "search/labels"
 )
 
 // searchOp says whether an operation is a search: it spends the search
 // budget, not core, and isn't cached.
-func searchOp(id string) bool { return id == opSearchUsers || id == opSearchRepos }
+func searchOp(id string) bool {
+	return id == opSearchUsers || id == opSearchRepos || id == opSearchIssues || id == opSearchLabels
+}
 
 // searchCap is how many results a search gives at most, however many match
 // (GitHub's docs: "up to 1,000 results for each search"). total_count
@@ -103,9 +108,14 @@ func searchPage[T any](items []T, p pagination) []T {
 // searchResult writes a page of results past the encoder, after checking
 // it fits the generated type (so score keeps GitHub's "1.0"): total_count,
 // incomplete_results (always false: the twin's searches don't time out) and
-// the items, with the page's Link.
-func (x *exchange) searchResult(path string, p pagination, total int, items []*obj, typed coder) error {
+// the items, then any more keys (the issue search's search_type), with the
+// page's Link.
+func (x *exchange) searchResult(path string, p pagination, total int, items []*obj, typed coder, more ...[2]any) error {
 	body := newObj().set("total_count", total).set("incomplete_results", false).set("items", items)
+	for _, kv := range more {
+		key, _ := kv[0].(string)
+		body.set(key, kv[1])
+	}
 	if err := decodeInto(body, typed); err != nil {
 		return err
 	}

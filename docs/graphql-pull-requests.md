@@ -65,6 +65,10 @@ Keyed cursors are made by `projection.Paginate` (now with an optional second key
 - **Constants** true for every state the model can produce, each a named function in `convert_pr.go` that `TestPullRequestConstants` guards (it fails when an event gains a field that would make the constant wrong): `Label.isDefault` false (no default labels), thread `subjectType` `LINE` (no file-level comments). `autoMergeRequest` null and a comment's `isMinimized` false are guarded by `TestNoMergeMethodCause` (no event enables auto-merge or minimises).
 - A bot is `Bot` with its slug as `login` (no `[bot]`, observed). Where the schema says `User` (a reaction's `user`, `GitActor.user`), a bot's is null (believed).
 
+## Search
+
+`Query.search(type: ISSUE)` (card 098) answers over issues and pull requests (an `Issue` or a `PullRequest` node each) with the query syntax of REST's `GET /search/issues` ([issues: search](domain-issues.md#search)), plus `sort:` as the only way to sort. `issueCount` counts every match, `issueSearchType` is `LEXICAL`, `lexicalFallbackReason` is null and the counts of the other types 0 (believed). Cursors are positions in the first 1,000 results, base64 of `cursor:N` (believed); a bad one has the position cursors' untyped error. Recorded in `issues-graphql` 155 and 156, where GitHub counted six issues and listed none (declared: `causeSearchNodes`). The other types (`REPOSITORY`, `USER`, `DISCUSSION`, the `ISSUE_*` variants), an empty or unsupported query and `textMatches` are `NOT_IMPLEMENTED`.
+
 ## Not implemented
 
 Arguments the twin can't honour answer `NOT_IMPLEMENTED` naming them: `labels(orderBy: ISSUE_COUNT)`, `Repository.labels(query:)`, a thread's `comments(skip:)`. Also not served: `timelineItems`, the `viewer*` fields, reaction group users and reactors beyond `totalCount`, file `viewerViewedState`, commit stats, signatures and checks, and node IDs of labels, milestones, review requests, reactions and commits.
