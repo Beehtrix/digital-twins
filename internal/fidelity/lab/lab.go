@@ -57,26 +57,61 @@ func Token(login string) string { return "fake-token-" + login }
 // tokens (`gh auth login`): GitHub names it in X-OAuth-Client-Id.
 const GHClientID = "178c6fc778ccc68e1d6a"
 
+// gh asks for gist and repo by default, so every persona's token has both.
+const (
+	scopeGist = "gist"
+	scopeRepo = "repo"
+)
+
 // Scopes are the scopes of a persona's token, as X-OAuth-Scopes shows them
 // (captured): gh's defaults, and for admin the ones docs/test-org.md asked for.
 func Scopes(login string) []string {
 	if login == Admin {
-		return []string{"admin:org", "delete_repo", "gist", "repo"}
+		return []string{"admin:org", "delete_repo", scopeGist, scopeRepo}
 	}
-	return []string{"gist", "read:org", "repo"}
+	return []string{scopeGist, "read:org", scopeRepo}
 }
 
 // InvalidToken is what the capture library sends as the "invalid" persona: a
 // well-formed token GitHub doesn't know, and neither does the twin.
 const InvalidToken = "ghp_000000000000000000000000000000000000"
 
+// refreshed is when alpha and bravo refreshed their gh logins with the
+// scopes card 049's writes need (gh auth refresh, 2026-12-09, before
+// restore-org.sh's first call at 02:03Z; the minute isn't recorded). Each
+// got a new token, which gh keeps from then on; the old one stays valid on
+// GitHub, but no later capture sends it.
+func refreshed() time.Time { return time.Date(2026, time.December, 9, 2, 0, 0, 0, time.UTC) }
+
+// RefreshedScopes are the scopes of alpha's and bravo's tokens from
+// refreshed() on, as X-OAuth-Scopes shows them (captured: org-lifecycle).
+func RefreshedScopes(login string) []string {
+	if login == Alpha {
+		return []string{"admin:public_key", "admin:ssh_signing_key", scopeGist, scopeRepo, "user", "write:org"}
+	}
+	return []string{scopeGist, "read:org", scopeRepo, "user"}
+}
+
+// RefreshedToken is a persona's token from refreshed() on.
+func RefreshedToken(login string) string { return Token(login) + "-refreshed" }
+
 // Personas maps the capture library's personas to the tokens the twin knows.
 // "anon" is missing: it sends no Authorization header.
 func Personas() map[string]string {
 	return map[string]string{
 		"admin": Token(Admin), "alpha": Token(Alpha), "bravo": Token(Bravo), "charlie": Token(Charlie),
-		"invalid": InvalidToken,
+		"invalid": InvalidToken, "reader-app": ReaderAppToken,
 	}
+}
+
+// PersonasAt is Personas for a capture that began at the given moment:
+// from refreshed() on, alpha and bravo send their refreshed tokens.
+func PersonasAt(at time.Time) map[string]string {
+	m := Personas()
+	if !at.Before(refreshed()) {
+		m["alpha"], m["bravo"] = RefreshedToken(Alpha), RefreshedToken(Bravo)
+	}
+	return m
 }
 
 // act is one cause at one moment.
@@ -115,7 +150,7 @@ func chapters() []struct {
 		name string
 		acts []act
 	}{
-		{Setup, append(setup(), mojomboProfile()...)}, {"pr-bumps", prBumps()}, {"review-decision", reviewDecision()}, {"bump-timing", bumpTiming()},
+		{Setup, slices.Concat(setup(), mojomboProfile(), restored())}, {"pr-bumps", prBumps()}, {"review-decision", reviewDecision()}, {"bump-timing", bumpTiming()},
 		{"ties", ties()}, {"edges", edges()}, {"diffs", diffs()}, {"diff-lines", diffLines()},
 		// 2026-12-02, one file each (card 029). validation and pr-orders only
 		// read, so they have no chapter.
@@ -326,7 +361,7 @@ func setup() []act {
 		{on(28, 11, 44, 42), repo("sandbox-a", "", orgdomain.Public)},
 		{on(28, 11, 45, 10), repo("sandbox-b", "", orgdomain.Public)},
 		{on(28, 11, 45, 29), repo("private-sandbox", "", orgdomain.Private)},
-		{on(28, 11, 54, 1), registerReader},
+		{on(28, 11, 50, 19), registerReader},
 		{on(28, 11, 55, 1), installReader},
 		{on(28, 12, 5, 57), user(Alpha)},
 		{on(28, 12, 8, 31), bio(Alpha)},
@@ -334,6 +369,7 @@ func setup() []act {
 			w.Do(Admin, orgdomain.OrgProfileChanged{Org: Org, Description: new(orgDescription)})
 			w.Do(Admin, orgdomain.OrgSettingChanged{Org: Org, MembersCanChangeRepoVisibility: &yes})
 		}},
+		{on(28, 12, 25, 48), changeReader},
 		{on(28, 12, 27, 16), widenReader},
 		{on(28, 12, 44, 19), repo("private-collab", "Test data only. Outside collaborator cases.", orgdomain.Private)},
 		{on(28, 12, 45, 59), user(Bravo)},
@@ -341,6 +377,10 @@ func setup() []act {
 		{on(28, 12, 48, 29), bio(Bravo)},
 		{on(28, 12, 49, 3), invite(Bravo)},
 		{on(28, 12, 52, 7), user(Charlie)},
+		// GitHub flagged charlie at or soon after signing up: the first
+		// sign of it, his hidden profile, was seen on 2026-11-28
+		// (docs/test-org.md); the moment isn't known.
+		{on(28, 12, 52, 7), func(w *story.World) { w.Do(orgdomain.HarnessActor, orgdomain.UserFlagged{Login: Charlie}) }},
 		{on(28, 12, 52, 38), bio(Charlie)},
 		{on(28, 13, 0, 0), invite(Charlie)},
 		{on(28, 13, 10, 0), func(w *story.World) {
@@ -361,6 +401,55 @@ func setup() []act {
 		}},
 	}
 }
+
+// restored is what happened to the org between the captures of 2026-12-03
+// and card 049's of 2026-12-09, as docs/test-org.md's leftovers record it.
+// On 2026-12-03 a stopped org-writes.sh run cancelled charlie's invitation
+// (about 14:15Z: the first of that day's invitation-type changes; the
+// moment isn't recorded, and nothing captured before 2026-12-09 reads the
+// invitation). It also made alpha an owner until restore-org.sh made her a
+// member again on 2026-12-09; that isn't told (its moments aren't recorded),
+// so the lab's alpha is a member throughout, as every capture but those of
+// 2026-12-03 after 14:15Z saw her. On 2026-12-09 alpha and bravo refreshed
+// their tokens (refreshed), and restore-org.sh invited charlie again: the
+// invitation's created_at, 13:05:21+11:00 (org-lifecycle 002).
+func restored() []act {
+	return []act{
+		{time.Date(2026, time.December, 3, 14, 15, 0, 0, time.UTC), func(w *story.World) {
+			w.Do(Admin, orgdomain.OrgInvitationCancelled{Org: Org, Invitee: Charlie})
+		}},
+		{refreshed(), func(w *story.World) {
+			for _, u := range []string{Alpha, Bravo} {
+				w.Do(u, orgdomain.TokenIssued{Token: RefreshedToken(u), Login: u, Scopes: RefreshedScopes(u), OAuthClientID: GHClientID})
+			}
+		}},
+		// The capture library minted the App's installation token off the
+		// record for org-apps (scripts/capture/lib.sh), at its start: an
+		// hour's life, all the installation's repositories and permissions.
+		{readerTokenAt(), func(w *story.World) {
+			exp := readerTokenAt().Add(time.Hour)
+			w.Do(orgdomain.HarnessActor, orgdomain.TokenIssued{Token: ReaderAppToken, Login: ReaderApp + orgdomain.BotSuffix, ExpiresAt: &exp})
+		}},
+		{time.Date(2026, time.December, 9, 2, 5, 21, 0, time.UTC), invite(Charlie)},
+	}
+}
+
+// readerTokenAt is when org-apps began (its capture's name).
+func readerTokenAt() time.Time { return time.Date(2026, time.December, 9, 2, 3, 28, 0, time.UTC) }
+
+// ReaderAppToken is the reader-app persona's installation token.
+const ReaderAppToken = "ghs_lab_reader_app" //nolint:gosec // G101: the lab's own made-up token, known only to the twin
+
+// JWTs are the personas that send a JWT the replay makes at each step's
+// time (fidelity.World.JWTs).
+func JWTs() map[string]func(time.Time) (string, error) {
+	return map[string]func(time.Time) (string, error){"reader-app-jwt": ReaderJWT}
+}
+
+// Minted are the personas that send the installation token the twin last
+// made in the replay: the capture's reader-app-made sent the one GitHub
+// made at the step before (fidelity.World.Minted).
+func Minted() map[string]bool { return map[string]bool{"reader-app-made": true} }
 
 // billingEmail is the address admin gave GitHub as the organisation's
 // billing email when creating it, as an owner's GET /orgs/{org} shows it

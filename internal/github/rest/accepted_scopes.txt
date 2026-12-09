@@ -53,9 +53,11 @@ orgs/list-members                              |                                
 orgs/check-membership-for-user                 | read:org, repo, user                     | =
 orgs/list-public-members                       |                                          | -
 orgs/check-public-membership-for-user          |                                          | =
-orgs/get-membership-for-user                   | admin:org, read:org, repo, user, write:org | -
+# get-membership-for-user's and get-membership-for-authenticated-user's 404
+# send the same (captured: org-lifecycle 008 and 009).
+orgs/get-membership-for-user                   | admin:org, read:org, repo, user, write:org | =
 orgs/list-memberships-for-authenticated-user   | admin:org, read:org, repo, user, write:org | -
-orgs/get-membership-for-authenticated-user     | admin:org, read:org, repo, user, write:org | -
+orgs/get-membership-for-authenticated-user     | admin:org, read:org, repo, user, write:org | =
 orgs/list-pending-invitations                  | admin:org, repo                          | -
 orgs/list-outside-collaborators                | admin:org, read:org, repo, write:org     | -
 # Card 065: captured in org-users.
@@ -165,28 +167,34 @@ repos/get-all-topics                           | repo                           
 repos/replace-all-topics                       | public_repo, repo                        | -
 # Apps (card 081): GET /orgs/{org}/installations is captured (org-users 023,
 # 055, 624 and 656: the owner's 200 and the members' 404 alike). GET
-# /apps/{slug} is believed to accept nothing, as GET /users/{user} does; no
-# 404 captured. The JWT operations and the installation token's send no
-# OAuth headers (installationOnly).
+# /apps/{slug} sends "" on its 200 and its 404 (captured: org-apps 027 and
+# 029). The JWT operations send no OAuth headers (installationOnly); the
+# installation token's send "" on a user's 403 (captured: org-apps 035 and
+# 036), and their 404 can't happen to a user.
 orgs/list-app-installations                    | admin:org, read:org, write:org           | =
-apps/get-by-slug                               |                                          | -
+apps/get-by-slug                               |                                          | =
+apps/list-repos-accessible-to-installation     |                                          | -
+apps/revoke-installation-access-token          |                                          | -
 # Search (card 071, org-users, every persona): "" on every 200 and on
 # charlie's flagged 422; a search without q names repo (service_search.go
 # sets it). No 404 was captured.
 search/users                                   |                                          | -
 search/repos                                   |                                          | -
-# Membership and invitation writes (card 076): believed, none recorded
-# (org-writes.sh records them). An owner's writes accept the organisation's
-# write scopes; accepting is believed to accept what reading the viewer's own
-# membership does.
-orgs/create-invitation                         | admin:org, write:org                     | -
-orgs/cancel-invitation                         | admin:org, write:org                     | -
+# Membership and invitation writes (card 076). Captured in org-lifecycle
+# (both versions): an invitation's create and cancel, a membership's removal
+# and a member's removal accept admin:org alone, on their 403 and (removing
+# a member) their 404 too; the outside collaborator writes admin:org and
+# repo, on the convert's 404 too; accepting an invitation is not what
+# reading one's membership is: no read:org (its 202 and a flagged account's
+# 422). set-membership-for-user is believed (org-writes.sh records it).
+orgs/create-invitation                         | admin:org                                | -
+orgs/cancel-invitation                         | admin:org                                | -
 orgs/set-membership-for-user                   | admin:org, write:org                     | -
-orgs/remove-membership-for-user                | admin:org, write:org                     | -
-orgs/remove-member                             | admin:org, write:org                     | -
-orgs/remove-outside-collaborator               | admin:org, write:org                     | -
-orgs/convert-member-to-outside-collaborator    | admin:org, write:org                     | -
-orgs/update-membership-for-authenticated-user  | admin:org, read:org, repo, user, write:org | -
+orgs/remove-membership-for-user                | admin:org                                | -
+orgs/remove-member                             | admin:org                                | =
+orgs/remove-outside-collaborator               | admin:org, repo                          | -
+orgs/convert-member-to-outside-collaborator    | admin:org, repo                          | =
+orgs/update-membership-for-authenticated-user  | admin:org, repo, user, write:org         | -
 orgs/set-public-membership-for-authenticated-user | admin:org, write:org                  | -
 orgs/remove-public-membership-for-authenticated-user | admin:org, write:org               | -
 # Team writes (card 077): create and delete captured (graphql-shape 002 and

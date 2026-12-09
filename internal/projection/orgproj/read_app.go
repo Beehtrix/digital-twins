@@ -223,11 +223,12 @@ func one[T any](rows []T, err error) (T, error) {
 
 // SeesApp reports whether the viewer may see the App (GET /apps/{slug},
 // GraphQL's node). A private App (the default) installs only on its owner,
-// and GitHub hides one from everyone else (test org, observed by hand: 404).
-// Believed: the App itself (its bot: a JWT or an installation token) and its
-// owner (the user, or an owner of the organisation) see it; and anyone sees
-// a public one (GitHub's docs: GET /apps/{app_slug} needs no authentication
-// for a public App).
+// and GitHub hides one from everyone else. Captured (org-apps 025 to 030):
+// the App's own installation token, an owner of its organisation and a
+// member see an organisation's private App, and an outside collaborator and
+// an anonymous caller get 404. Believed: a user's private App is seen by
+// that user alone; and anyone sees a public one (GitHub's docs: GET
+// /apps/{app_slug} needs no authentication for a public App).
 func (r *Reader) SeesApp(ctx context.Context, v Viewer, a App) (bool, error) {
 	switch {
 	case a.Public:
@@ -246,5 +247,5 @@ func (r *Reader) SeesApp(ctx context.Context, v Viewer, a App) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return o.ViewerIsOwner, nil
+	return o.ViewerIsMember || o.ViewerIsOwner, nil
 }

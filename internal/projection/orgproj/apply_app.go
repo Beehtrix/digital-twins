@@ -40,6 +40,24 @@ func applyAppRegistered(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p or
 	return nil
 }
 
+// applyAppPermissionsChanged replaces what the App asks for; its
+// updated_at is bumpRules'.
+func applyAppPermissionsChanged(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p orgdomain.AppPermissionsChanged) error {
+	const app = `(SELECT id FROM apps WHERE slug_key = ?)`
+	if err := exec(ctx, tx, `DELETE FROM app_permissions WHERE app_id = `+app, key(p.App)); err != nil {
+		return err
+	}
+	if err := execOne(ctx, tx, `UPDATE app_details SET permissions_told = 1 WHERE app_id = `+app, key(p.App)); err != nil {
+		return err
+	}
+	for _, name := range slices.Sorted(maps.Keys(p.Permissions)) {
+		if err := exec(ctx, tx, `INSERT INTO app_permissions (app_id, name, level) VALUES (`+app+`, ?, ?)`, key(p.App), name, p.Permissions[name]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 const installationID = `(SELECT id FROM installations
 	WHERE app_id = (SELECT id FROM apps WHERE slug_key = ?) AND org_id = ` + orgID + `)`
 

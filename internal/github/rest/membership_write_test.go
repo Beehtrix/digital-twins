@@ -107,7 +107,7 @@ func TestInvitationTeams(t *testing.T) {
 	twintest.WantAppended(t, f.tw, func() {
 		r = f.send(http.MethodPatch, world.Frank, "/user/memberships/orgs/acme", `{"state":"active"}`)
 	}, twintest.Want{Actor: world.Frank, Payload: orgdomain.InvitationAccepted{Org: world.Org, Invitee: world.Frank}})
-	wantStatus(t, r, http.StatusOK, "")
+	wantStatus(t, r, http.StatusAccepted, "") // captured: org-lifecycle
 	if got := r.object(t); got["state"] != "active" || got["role"] != "member" {
 		t.Errorf("accepted: %s", r.Raw)
 	}
@@ -169,6 +169,19 @@ func TestInvitationRateLimit(t *testing.T) {
 	// A cancel doesn't count, and isn't refused.
 	r = f.send(http.MethodDelete, world.Owner, "/orgs/acme/memberships/carol", "")
 	wantStatus(t, r, http.StatusNoContent, "")
+}
+
+// TestFlaggedCantAccept: a flagged invitee's acceptance is refused with
+// GitHub's 422 (captured: org-lifecycle 003), and she stays pending.
+func TestFlaggedCantAccept(t *testing.T) {
+	f := newBase(t)
+	f.append(`{"actor":"twin","type":"user_flagged","payload":{"login":"carol"}}`)
+	var r reply
+	twintest.WantNothingAppended(t, f.tw, func() { r = f.send(http.MethodPatch, world.Carol, "/user/memberships/orgs/acme", `{"state":"active"}`) })
+	wantStatus(t, r, http.StatusUnprocessableEntity, "You cannot accept this invitation because your account has been flagged. If you believe this is a mistake, please contact support.")
+	if got := f.get(world.Owner, "/orgs/acme/memberships/carol").object(t); got["state"] != "pending" {
+		t.Errorf("after: %v", got)
+	}
 }
 
 // TestOrgInvitationExpiry: with a lifetime the harness set, carol's invitation
@@ -293,6 +306,11 @@ func TestPublicMembership(t *testing.T) { // PUT, DELETE /orgs/{org}/public_memb
 func TestOutsideCollaboratorWrites(t *testing.T) { // DELETE, PUT /orgs/{org}/outside_collaborators/{username}
 	f := newBase(t)
 	var r reply
+	// A member who isn't an owner (captured: org-lifecycle 022 and 030).
+	twintest.WantNothingAppended(t, f.tw, func() { r = f.send(http.MethodPut, world.Alice, "/orgs/acme/outside_collaborators/bob", "") })
+	wantStatus(t, r, http.StatusNotFound, "")
+	twintest.WantNothingAppended(t, f.tw, func() { r = f.send(http.MethodDelete, world.Alice, "/orgs/acme/outside_collaborators/dave", "") })
+	wantStatus(t, r, http.StatusForbidden, msgRemoveOutsideNeedsOwner)
 	twintest.WantNothingAppended(t, f.tw, func() { r = f.send(http.MethodDelete, world.Owner, "/orgs/acme/outside_collaborators/alice", "") })
 	wantStatus(t, r, http.StatusUnprocessableEntity, msgOutsideIsMember)
 	twintest.WantAppended(t, f.tw, func() { r = f.send(http.MethodDelete, world.Owner, "/orgs/acme/outside_collaborators/dave", "") },

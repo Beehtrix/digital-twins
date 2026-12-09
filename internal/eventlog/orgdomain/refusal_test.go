@@ -26,6 +26,7 @@ func TestRefusalOf(t *testing.T) {
 		{fmt.Errorf("x: %w", eventlog.ErrInvalid), orgdomain.RefusedInvalid},
 		{fmt.Errorf("x: %w", eventlog.ErrReference), orgdomain.RefusedReference},
 		{fmt.Errorf("%w: %w", eventlog.ErrInvalid, orgdomain.ErrBlocked), orgdomain.RefusedBlocked},
+		{fmt.Errorf("%w: %w", eventlog.ErrNotAllowed, orgdomain.ErrFlagged), orgdomain.RefusedFlagged},
 	} {
 		if got := orgdomain.RefusalOf(c.err); got != c.want {
 			t.Errorf("RefusalOf(%v) = %d, want %d", c.err, got, c.want)

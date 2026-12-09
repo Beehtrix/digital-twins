@@ -42,6 +42,13 @@ func localTimestamp(t time.Time) (string, error) {
 	return t.In(loc).Format("2006-01-02T15:04:05.000-07:00"), nil
 }
 
+// utcMsTimestamp is t in UTC with milliseconds, as GitHub renders an
+// installation's times to its App (installationObj). It never fails; the
+// error is localTimestamp's signature.
+func utcMsTimestamp(t time.Time) (string, error) {
+	return t.UTC().Format("2006-01-02T15:04:05.000Z"), nil
+}
+
 func avatar(id int64) string { return urls.Avatar(id, nil) }
 
 func optString(s *string) any {

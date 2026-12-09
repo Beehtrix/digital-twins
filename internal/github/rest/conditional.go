@@ -83,8 +83,12 @@ func (c *captured) writeTo(w http.ResponseWriter) {
 // the Location a handler set when the generated response has none (card 075).
 func (c *captured) created(r *http.Request, x *exchange) {
 	h := c.header
-	h.Set("Cache-Control", cachePrivate)
-	h.Set("Vary", varyViewer)
+	cache, vary := cachePrivate, varyViewer
+	if x.cred.App != "" {
+		cache, vary = jwtCaching()
+	}
+	h.Set("Cache-Control", cache)
+	h.Set("Vary", vary)
 	h.Set("ETag", etag(x, r, c.body.Bytes()))
 	if x.location != "" {
 		h.Set("Location", x.location)
@@ -113,7 +117,9 @@ func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
 	}
 	c.pageLink(x)
 	cache, vary := cachePrivate, varyViewer
-	if m.Anonymous() {
+	if x.cred.App != "" {
+		cache, vary = jwtCaching()
+	} else if m.Anonymous() {
 		// Served through GitHub's shared cache (observed).
 		cache, vary = cachePublic, varyAnonymous
 		h.Set("Accept-Ranges", "bytes")
@@ -146,6 +152,11 @@ func (c *captured) finish(r *http.Request, x *exchange, m *budget.Meter) bool {
 	}
 	return true
 }
+
+// jwtCaching is how GitHub caches an App's answer to its JWT: publicly, and
+// varying on nothing of the caller's, as it does an anonymous read, though
+// without Accept-Ranges; on a 201 too (captured: org-apps 002, 003 and 008).
+func jwtCaching() (cache, vary string) { return cachePublic, varyAnonymous }
 
 // untagged sets the headers of a read GitHub doesn't tag or cache, and
 // reports whether it is one: GET /rate_limit, and the plain text of zen and

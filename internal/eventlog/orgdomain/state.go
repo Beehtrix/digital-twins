@@ -37,8 +37,9 @@ type Domain struct {
 }
 
 type user struct {
-	login string
-	id    int64
+	login   string
+	id      int64
+	flagged bool // UserFlagged
 }
 
 type member struct {
@@ -260,7 +261,7 @@ type payload interface {
 // Payloads implements eventlog.Domain.
 func (*Domain) Payloads() []eventlog.Payload {
 	return []eventlog.Payload{
-		UserCreated{}, UserProfileChanged{}, UserTwoFactorSet{}, UserEmailSet{},
+		UserCreated{}, UserProfileChanged{}, UserTwoFactorSet{}, UserEmailSet{}, UserFlagged{},
 		OrgCreated{}, OrgProfileChanged{}, OrgSettingChanged{}, OrgPlanSet{},
 		MemberInvited{}, InvitationAccepted{}, MemberRoleChanged{},
 		MembershipPublicised{}, MembershipConcealed{}, MemberRemoved{},
@@ -271,7 +272,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		CollaboratorAdded{}, CollaboratorPermissionChanged{}, CollaboratorRemoved{},
 		CollaboratorInvited{}, CollaboratorInvitationAccepted{}, CollaboratorInvitationRemoved{},
 		CollaboratorInvitationChanged{}, CollaboratorInvitationDeclined{},
-		AppRegistered{}, AppInstalled{}, AppInstallationChanged{}, AppUninstalled{},
+		AppRegistered{}, AppInstalled{}, AppInstallationChanged{}, AppUninstalled{}, AppPermissionsChanged{},
 		TokenIssued{}, TokenRevoked{},
 		TeamCreated{}, TeamChanged{}, TeamDeleted{}, TeamMemberAdded{}, TeamMemberRemoved{},
 		TeamRepoAdded{}, TeamRepoRemoved{}, TeamReviewAssignmentChanged{}, TeamsRepoGranted{},

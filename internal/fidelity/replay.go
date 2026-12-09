@@ -31,6 +31,14 @@ type World struct {
 	// Tokens maps a capture's persona to the bearer token the twin knows
 	// it by. A persona missing from it sends no Authorization header.
 	Tokens map[string]string
+	// JWTs maps a persona that is an App acting as itself to what makes its
+	// JWT, signed at the step's time: GitHub's was signed when it was sent
+	// and lived ten minutes, so no one token serves a whole replay.
+	JWTs map[string]func(at time.Time) (string, error)
+	// Minted names the personas that send the installation token the twin
+	// last made in this replay (a 201 whose body has "token"), as the
+	// capture sent the one GitHub made.
+	Minted map[string]bool
 	// Faults are fault rules (docs/faults.md) scripted through
 	// POST /_twin/faults before the first step, so a step can compare a
 	// scripted fault with an error GitHub was captured giving.
@@ -131,6 +139,9 @@ type replayer struct {
 	srv        *httptest.Server
 	client     *http.Client
 	tokens     map[string]string
+	jwts       map[string]func(at time.Time) (string, error)
+	minted     map[string]bool
+	made       string     // the installation token the twin last made (World.Minted)
 	now        time.Time  // the twin's clock, as this replayer last set it
 	later      []feedLine // lab lines held back, in order (World.Feed)
 	implements func(op string) bool
@@ -189,7 +200,10 @@ func newReplayer(world World, start time.Time) (*replayer, error) {
 		Transport:     twinOnly{host: srv.Listener.Addr().String(), next: base.Transport},
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
-	return &replayer{tw: tw, srv: srv, client: client, tokens: world.Tokens, now: start, later: later, implements: world.Implements}, nil
+	return &replayer{
+		tw: tw, srv: srv, client: client, tokens: world.Tokens, jwts: world.JWTs, minted: world.Minted,
+		now: start, later: later, implements: world.Implements,
+	}, nil
 }
 
 func (r *replayer) close() {
@@ -259,6 +273,7 @@ func (r *replayer) step(ctx context.Context, b *binder, s Step) (StepResult, err
 			return res, err
 		}
 	}
+	r.keepMade(got.status, raw)
 	c := &comparison{b: b, stepAt: fmt.Sprintf("step %03d", s.N), bestMatch: bestMatch(s.Request.Path)}
 	compareResponse(c, s.Response, got, raw, first)
 	res.Compared, res.Divergences, res.Twin = c.compared, c.divs, raw
@@ -403,10 +418,43 @@ func (r *replayer) request(ctx context.Context, b *binder, s Step, stand bool) (
 		}
 		req.Header.Add(h[0], v)
 	}
-	if tok := r.tokens[s.Persona]; tok != "" {
+	tok, err := r.token(s.Persona)
+	if err != nil {
+		return nil, "", err
+	}
+	if tok != "" {
 		req.Header.Set("Authorization", "Bearer "+tok)
 	}
 	return req, "", nil
+}
+
+// keepMade keeps the installation token a 201 made, for World.Minted.
+func (r *replayer) keepMade(status int, raw []byte) {
+	if status != http.StatusCreated {
+		return
+	}
+	var made struct {
+		Token string `json:"token"`
+	}
+	if json.Unmarshal(raw, &made) == nil && made.Token != "" {
+		r.made = made.Token
+	}
+}
+
+// token is what a persona sends at the clock's now: a JWT made then, the
+// installation token the twin last made, or its token from World.Tokens.
+func (r *replayer) token(persona string) (string, error) {
+	if sign := r.jwts[persona]; sign != nil {
+		tok, err := sign(r.now)
+		if err != nil {
+			return "", fmt.Errorf("%w: %s's JWT: %w", ErrReplay, persona, err)
+		}
+		return tok, nil
+	}
+	if r.minted[persona] {
+		return r.made, nil
+	}
+	return r.tokens[persona], nil
 }
 
 // fill replaces placeholders in a request string with the twin's values.
@@ -446,6 +494,14 @@ func fillValue(b *binder, v any, fill func(*binder, string) (string, string)) (a
 		}
 		return out, ""
 	case string:
+		if p, ok := parseWhole(v); ok && p.tag == tagNum {
+			// An ID sent as a number (normaliser.sent): sent as one.
+			s, missing := fill(b, v)
+			if missing != "" {
+				return nil, missing
+			}
+			return json.Number(s), ""
+		}
 		return fill(b, v)
 	}
 	return v, ""

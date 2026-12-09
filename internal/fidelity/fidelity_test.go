@@ -211,7 +211,7 @@ func TestReplayScriptedFault(t *testing.T) {
 	}
 	replay := func(faults ...string) map[int]string {
 		t.Helper()
-		results, err := Replay(t.Context(), rec, World{Seed: seed, Tokens: lab.Personas(), Faults: faults}, Area)
+		results, err := Replay(t.Context(), rec, World{Seed: seed, Tokens: personas(rec), JWTs: lab.JWTs(), Minted: lab.Minted(), Faults: faults}, Area)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -1,0 +1,164 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-09T02:07:21Z",
+  "persona": "admin",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/orgs/ghtwin-lab/outside_collaborators",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Wed, 09 Dec 2026 02:07:22 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "977"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"8965376d0c5a12660776e9421b49c4b305f3adc653cd2c6342ab584f8e276553\""
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        "admin:org, read:org, repo, write:org"
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4898"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796782269"
+      ],
+      [
+        "x-ratelimit-used",
+        "102"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "C412:92F92:104E5F:194E5D:6B18B7D9"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": [
+      {
+        "login": "ghtwin-bravo",
+        "id": 362329097,
+        "node_id": "U_kgDOFZi0CQ",
+        "avatar_url": "https://avatars.githubusercontent.com/u/362329097?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ghtwin-bravo",
+        "html_url": "https://github.com/ghtwin-bravo",
+        "followers_url": "https://api.github.com/users/ghtwin-bravo/followers",
+        "following_url": "https://api.github.com/users/ghtwin-bravo/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ghtwin-bravo/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ghtwin-bravo/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ghtwin-bravo/subscriptions",
+        "organizations_url": "https://api.github.com/users/ghtwin-bravo/orgs",
+        "repos_url": "https://api.github.com/users/ghtwin-bravo/repos",
+        "events_url": "https://api.github.com/users/ghtwin-bravo/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ghtwin-bravo/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      }
+    ]
+  }
+}

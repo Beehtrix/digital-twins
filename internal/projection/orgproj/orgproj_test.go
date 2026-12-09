@@ -86,6 +86,17 @@ type step struct {
 	p     eventlog.Payload
 }
 
+// appSteps change the App's permissions and its installation's, then
+// uninstall it and install it again on acme/web only.
+func appSteps() []step {
+	return []step{
+		{"alice", orgdomain.AppPermissionsChanged{App: "builder", Permissions: map[string]string{"metadata": "read", "contents": "write"}}},
+		{"alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}},
+		{"alice", orgdomain.AppUninstalled{App: "builder", Org: "acme"}},
+		{"alice", orgdomain.AppInstalled{App: "builder", Org: "acme", Selection: orgdomain.SelectionSelected, Repos: []string{"web"}, Permissions: map[string]string{"contents": "write"}}},
+	}
+}
+
 // story continues base with one event of every remaining type.
 func story() []step {
 	// Card 068's first, so the first key's ID is base's 11 events and four more.
@@ -94,6 +105,7 @@ func story() []step {
 		{"bob", orgdomain.RepoCreated{Owner: "acme", Name: "bobs", Visibility: orgdomain.Private}},
 		{"bob", orgdomain.UserProfileChanged{Login: "bob", Name: new("Bob")}},
 		{"bob", orgdomain.UserTwoFactorSet{Login: "bob", Method: orgdomain.TwoFactorSMS}},
+		{orgdomain.HarnessActor, orgdomain.UserFlagged{Login: "bob"}},
 		{"bob", orgdomain.UserProfileChanged{Login: "bob", Company: new("Acme"), Blog: new("https://bob.example"), Hireable: new(true), Pronouns: new("he/him")}},
 		{"bob", orgdomain.UserEmailSet{Login: "bob", Email: "bob@acme.test", Primary: true, Verified: true, Visibility: orgdomain.EmailPublic}},
 		{"alice", orgdomain.OrgProfileChanged{Org: "acme", Description: new("Acme Inc")}},
@@ -122,10 +134,7 @@ func story() []step {
 		{"alice", orgdomain.CollaboratorInvited{Repo: "acme/web", User: "dave", Permission: orgdomain.Write}},
 		{"alice", orgdomain.CollaboratorInvitationRemoved{Repo: "acme/web", User: "dave"}},
 		{"alice", orgdomain.CollaboratorAdded{Repo: "acme/web", User: "dave", Permission: orgdomain.Maintain}},
-		{"alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}},
-		{"alice", orgdomain.AppUninstalled{App: "builder", Org: "acme"}},
-		{"alice", orgdomain.AppInstalled{App: "builder", Org: "acme", Selection: orgdomain.SelectionSelected, Repos: []string{"web"}, Permissions: map[string]string{"contents": "write"}}},
-	}, teamSteps(), []step{
+	}, appSteps(), teamSteps(), []step{
 		// A user-owned repository going private takes it away from everyone but
 		// its owner and collaborators, and its public fork is unaffected.
 		{"dave", orgdomain.RepoVisibilityChanged{Repo: "dave/tools", Visibility: orgdomain.Private}},

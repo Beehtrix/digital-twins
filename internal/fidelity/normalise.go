@@ -466,13 +466,16 @@ func (n *normaliser) request(r CaptureRequest) (StepRequest, error) {
 	if err != nil {
 		return out, err
 	}
-	out.Body = n.sent(body)
+	out.Body = n.sent("", body)
 	return out, nil
 }
 
 // sent replaces, in a request body, the cursors and node IDs GitHub gave:
-// whole string values, and quoted literals inside a GraphQL query.
-func (n *normaliser) sent(v any) any {
+// whole string values, and quoted literals inside a GraphQL query. A number
+// under an ID's key (create-invitation's invitee_id) becomes the ID's
+// placeholder if an earlier answer gave it, as a number in a path does
+// (recording version 10).
+func (n *normaliser) sent(key string, v any) any {
 	switch v := v.(type) {
 	case map[string]any:
 		out := make(map[string]any, len(v))
@@ -481,15 +484,19 @@ func (n *normaliser) sent(v any) any {
 				out[k] = n.inQuery(q)
 				continue
 			}
-			out[k] = n.sent(x)
+			out[k] = n.sent(k, x)
 		}
 		return out
 	case []any:
 		out := make([]any, len(v))
 		for i, x := range v {
-			out[i] = n.sent(x)
+			out[i] = n.sent(key, x)
 		}
 		return out
+	case json.Number:
+		if k, ok := n.ids[v.String()]; ok && isIDKey(key) && n.given[v.String()] {
+			return placeholder{class: clsID, key: k, tag: tagNum}.String()
+		}
 	case string:
 		if k, ok := n.cursors[v]; ok {
 			return placeholder{class: clsCursor, key: k}.String()
@@ -505,7 +512,7 @@ var quotedRE = regexp.MustCompile(`"([A-Za-z0-9_=+/-]+)"`)
 
 func (n *normaliser) inQuery(q string) string {
 	return quotedRE.ReplaceAllStringFunc(q, func(m string) string {
-		if s, ok := n.sent(m[1 : len(m)-1]).(string); ok {
+		if s, ok := n.sent("", m[1:len(m)-1]).(string); ok {
 			return `"` + s + `"`
 		}
 		return m

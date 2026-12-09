@@ -62,8 +62,10 @@ const (
 	scRoot         = "root"
 
 	// Card 049 (milestone 1 captures).
-	scOrgUsers  = "org-users"
-	scOrgWrites = "org-writes"
+	scOrgUsers     = "org-users"
+	scOrgWrites    = "org-writes"
+	scOrgApps      = "org-apps"
+	scOrgLifecycle = "org-lifecycle"
 
 	// Card 050 (milestone 2 captures).
 	scIssuesGraphQL = "issues-graphql"
@@ -101,6 +103,8 @@ func Scenarios() []Scenario {
 		{Name: scGraphQLShape, Capture: "20261203T121125Z-graphql-shape"},
 		{Name: scRoot, Capture: "20261203T121724Z-root"},
 		{Name: scOrgUsers, Capture: "20261203T131638Z-org-users", Milestone: 1},
+		{Name: scOrgApps, Capture: "20261209T020328Z-org-apps", Milestone: 1},
+		{Name: scOrgLifecycle, Capture: "20261209T020633Z-org-lifecycle", Milestone: 1, Skip: "to be recaptured: its cascade went wrong partway (card 049, 2026-12-09)"},
 		{Name: scIssuesGraphQL, Capture: "20261203T150556Z-issues-graphql", Milestone: 2},
 		{Name: scIssuesREST, Capture: "20261203T151350Z-issues-rest", Milestone: 2},
 		{Name: scGitREST, Capture: "20261203T153415Z-git-rest", Milestone: 3},

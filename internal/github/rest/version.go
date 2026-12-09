@@ -139,7 +139,9 @@ func versionErrorText(requested string, now time.Time, retired bool) string {
 // every operation does, and no rule from the descriptions picks them (the
 // create bodies are the same in both versions): captured on 2022-11-28's
 // POST /orgs/{org}/repos (new-repos, git-rest, issues-graphql), on every
-// status, and absent from every read and every DELETE (docs/raw-captures.md).
+// status, and absent from every read and from every DELETE but removing an
+// organisation member, which sends them on its 204 and 404 (captured:
+// org-lifecycle 045 and 046; docs/raw-captures.md).
 // POST /user/repos is believed to be create-in-org's twin. Accepting a
 // repository invitation sends them too (captured: org-reads 066, whose 2026-03-10
 // description adds a 451); declining, whose description didn't change, is
@@ -151,7 +153,7 @@ func versionErrorText(requested string, now time.Time, retired bool) string {
 func deprecatedOps() map[string]bool {
 	return map[string]bool{
 		opCreateInOrg: true, opCreateForUser: true, opAcceptRepoInvitation: true, opTeamsCreate: true,
-		opIssuesCreate: true, opIssuesUpdate: true,
+		opIssuesCreate: true, opIssuesUpdate: true, opOrgsRemoveMember: true,
 	}
 }
 
@@ -161,6 +163,7 @@ const (
 	opCreateForUser        = "repos/create-for-authenticated-user"
 	opAcceptRepoInvitation = "repos/accept-invitation-for-authenticated-user"
 	opTeamsCreate          = "teams/create"
+	opOrgsRemoveMember     = "orgs/remove-member"
 )
 
 // setVersionHeaders says which version answered and, for a deprecated

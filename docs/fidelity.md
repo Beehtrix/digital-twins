@@ -140,6 +140,8 @@ The 2026-12-02 captures' causes are in one file per card that will model them, `
 
 The setup registers the lab's App `ghtwin-app-reader` (`lab/app.go`, card 081) a minute before its installation, installs it with the permissions it started with and widens them at the time the recordings saw, so `orgs/list-app-installations` and the installation's `permissions` compare. An App's `client_id` is kept as it is by the normaliser (like a colour), as its letters would otherwise be read as an ID.
 
+**The App's credentials** (`org-apps`, 2026-12-09). The twin's App has the lab's own key (`lab.ReaderKey`, from `internal/appkey`), not GitHub's, which stays in 1Password. The persona that is the App as itself sends a JWT the replay signs at each step's time (`World.JWTs`), as the capture library made one: issued a minute before, expiring nine after, so no one token serves a whole replay. A persona that is one of its installation tokens sends the token the twin last minted in this replay (`World.Minted`: a 201 whose body has `token`), as the capture sent the one GitHub minted. The capture redacts the token GitHub sent, so `body.token` is declared (`causeRedacted`).
+
 The gh CLI is checked against the same world separately, as a consumer: [gh against the lab](server.md#gh-against-the-lab-github-and-the-twin).
 
 ## Scenarios and scores

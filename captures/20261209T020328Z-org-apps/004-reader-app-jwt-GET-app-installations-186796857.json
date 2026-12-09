@@ -1,0 +1,236 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-09T02:03:35Z",
+  "persona": "reader-app-jwt",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/app/installations/186796857",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <reader-app-jwt token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Wed, 09 Dec 2026 02:03:35 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "4372"
+      ],
+      [
+        "cache-control",
+        "public, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"f70cabfd8f3a8815b3ef7210afda6dae34d33b5c6f424169c2739b2045daf5a3\""
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-github-request-id",
+        "C33A:10B806:12EEAB:1D1850:6B18B6F7"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "id": 186796857,
+      "client_id": "Iv23liUPkZscxJs1XdUs",
+      "account": {
+        "login": "ghtwin-lab",
+        "id": 362307611,
+        "node_id": "O_kgDOFZhgGw",
+        "avatar_url": "https://avatars.githubusercontent.com/u/362307611?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ghtwin-lab",
+        "html_url": "https://github.com/ghtwin-lab",
+        "followers_url": "https://api.github.com/users/ghtwin-lab/followers",
+        "following_url": "https://api.github.com/users/ghtwin-lab/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ghtwin-lab/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ghtwin-lab/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ghtwin-lab/subscriptions",
+        "organizations_url": "https://api.github.com/users/ghtwin-lab/orgs",
+        "repos_url": "https://api.github.com/users/ghtwin-lab/repos",
+        "events_url": "https://api.github.com/users/ghtwin-lab/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ghtwin-lab/received_events",
+        "type": "Organization",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "repository_selection": "all",
+      "access_tokens_url": "https://api.github.com/app/installations/186796857/access_tokens",
+      "repositories_url": "https://api.github.com/installation/repositories",
+      "html_url": "https://github.com/organizations/ghtwin-lab/settings/installations/186796857",
+      "app_id": 5965400,
+      "app_slug": "ghtwin-app-reader",
+      "target_id": 362307611,
+      "target_type": "Organization",
+      "permissions": {
+        "pages": "read",
+        "checks": "read",
+        "issues": "read",
+        "actions": "read",
+        "members": "read",
+        "secrets": "read",
+        "contents": "read",
+        "metadata": "read",
+        "packages": "read",
+        "statuses": "read",
+        "codespaces": "read",
+        "agent_tasks": "read",
+        "deployments": "read",
+        "discussions": "read",
+        "issue_types": "read",
+        "attestations": "read",
+        "code_quality": "read",
+        "environments": "read",
+        "issue_fields": "read",
+        "merge_queues": "read",
+        "agent_secrets": "read",
+        "pull_requests": "read",
+        "administration": "read",
+        "agent_variables": "read",
+        "security_events": "read",
+        "repository_hooks": "read",
+        "actions_variables": "read",
+        "artifact_metadata": "read",
+        "organization_plan": "read",
+        "dependabot_secrets": "read",
+        "organization_hooks": "read",
+        "codespaces_metadata": "read",
+        "organization_events": "read",
+        "organization_models": "read",
+        "repository_projects": "read",
+        "organization_secrets": "read",
+        "vulnerability_alerts": "read",
+        "organization_projects": "read",
+        "repository_advisories": "read",
+        "copilot_agent_settings": "read",
+        "organization_campaigns": "read",
+        "secret_scanning_alerts": "read",
+        "organization_codespaces": "read",
+        "organization_credentials": "read",
+        "license_compliance_alerts": "read",
+        "organization_api_insights": "read",
+        "organization_custom_roles": "read",
+        "repository_license_policy": "read",
+        "codespaces_lifecycle_admin": "read",
+        "organization_agent_secrets": "read",
+        "organization_ip_allow_list": "read",
+        "organization_user_blocking": "read",
+        "organization_administration": "read",
+        "organization_copilot_spaces": "read",
+        "organization_agent_variables": "read",
+        "organization_copilot_metrics": "read",
+        "repository_custom_properties": "read",
+        "org_copilot_content_exclusion": "read",
+        "organization_copilot_requests": "read",
+        "organization_custom_org_roles": "read",
+        "organization_actions_variables": "read",
+        "organization_custom_properties": "read",
+        "organization_codespaces_secrets": "read",
+        "organization_dependabot_secrets": "read",
+        "organization_private_registries": "read",
+        "organization_verifiable_domains": "read",
+        "secret_scanning_bypass_requests": "read",
+        "organization_codespaces_settings": "read",
+        "organization_self_hosted_runners": "read",
+        "organization_announcement_banners": "read",
+        "organization_runner_custom_images": "read",
+        "secret_scanning_dismissal_requests": "read",
+        "custom_properties_for_organizations": "read",
+        "organization_copilot_agent_settings": "read",
+        "organization_network_configurations": "read",
+        "organization_personal_access_tokens": "read",
+        "organization_copilot_seat_management": "read",
+        "repo_secret_scanning_dismissal_requests": "read",
+        "organization_innersource_vulnerabilities": "read",
+        "organization_dependabot_dismissal_requests": "read",
+        "organization_external_properties_for_repos": "read",
+        "organization_personal_access_token_requests": "read",
+        "organization_secret_scanning_bypass_requests": "read",
+        "organization_code_scanning_dismissal_requests": "read"
+      },
+      "events": [],
+      "created_at": "2026-11-28T11:55:01.000Z",
+      "updated_at": "2026-11-28T12:27:16.000Z",
+      "single_file_name": null,
+      "has_multiple_single_files": false,
+      "single_file_paths": [],
+      "suspended_by": null,
+      "suspended_at": null
+    }
+  }
+}

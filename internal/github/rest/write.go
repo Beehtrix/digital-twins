@@ -53,6 +53,9 @@ type refusals struct {
 	// blocked is orgdomain.ErrBlocked, a refusal because of a block (card
 	// 078); nil leaves it to invalid, which it is wrapped beside.
 	blocked func() error
+	// flagged is orgdomain.ErrFlagged, a refusal because the account is
+	// flagged; nil leaves it to notAllowed, which it is wrapped beside.
+	flagged func() error
 }
 
 // answer is the operation's answer to a refusal of kind k, or nil if it
@@ -64,6 +67,11 @@ func (r refusals) answer(k orgdomain.Refusal) func() error {
 			return r.blocked
 		}
 		return r.invalid
+	case orgdomain.RefusedFlagged:
+		if r.flagged != nil {
+			return r.flagged
+		}
+		return r.notAllowed
 	case orgdomain.RefusedNotAllowed:
 		return r.notAllowed
 	case orgdomain.RefusedExists:

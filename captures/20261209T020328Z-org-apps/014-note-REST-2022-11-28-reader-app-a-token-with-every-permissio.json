@@ -1,0 +1,5 @@
+{
+  "kind": "note",
+  "text": "REST 2022-11-28: reader-app: a token with every permission the installation holds, then one asking for more than it holds, and an unknown repository",
+  "captured_at": "2026-12-09T02:03:40Z"
+}

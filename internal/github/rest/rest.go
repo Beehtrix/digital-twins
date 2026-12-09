@@ -180,7 +180,7 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 	}
 	c := newCaptured()
 	x := &exchange{op: op, api: urls.Origin(r, h.apiURL), rawQuery: r.URL.RawQuery, viewer: viewer, cred: cred, meter: m,
-		nextGlobalID: r.Header.Get(nextGlobalIDHeader) == "1"}
+		strayJWT: op.id == getBySlugOp && strayJWT(r), nextGlobalID: r.Header.Get(nextGlobalIDHeader) == "1"}
 	h.serve(c, r, x, path, m)
 	if c.finish(r, x, m) && !m.Anonymous() {
 		free = true
@@ -201,7 +201,9 @@ func (h *Handler) metered(w http.ResponseWriter, r *http.Request, op operation, 
 	if status == 0 {
 		status = http.StatusOK
 	}
-	if !anonymousPatchOrPut401(r, op.id, m, status) {
+	// An App's JWT has no rate-limit headers, on a success or a refusal
+	// (captured: org-apps 002 to 008 and 018).
+	if !anonymousPatchOrPut401(r, op.id, m, status) && cred.App == "" {
 		ratelimit.SetHeaders(c.header, b)
 	}
 	if !plainOp(op.id) {
@@ -394,11 +396,12 @@ func writeJSON(w http.ResponseWriter, status int, body errorBody) {
 }
 
 // anonymousVersion is the version an anonymous caller is answered as.
-// Observed on GET /: an anonymous call with 2026-03-10 gets 2022-11-28 (the
-// selected header and the body). No other route has been captured
-// anonymously with that version, so the others keep the one asked for.
+// Observed on GET / and GET /apps/{slug} (captured: org-apps 068, a 404): an
+// anonymous call with 2026-03-10 gets 2022-11-28 (the selected header, and
+// GET /'s body). Every other route captured anonymously with 2026-03-10
+// keeps it (git-rest, org-users), so the others keep the one asked for.
 func anonymousVersion(op operation, v Version, m *budget.Meter) Version {
-	if op.id == rootOp && m.Anonymous() {
+	if (op.id == rootOp || op.id == getBySlugOp) && m.Anonymous() {
 		return Version20221128
 	}
 	return v

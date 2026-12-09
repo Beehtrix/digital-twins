@@ -85,7 +85,7 @@ func TestMembershipWritesReadBackAcrossAPIs(t *testing.T) {
 	for _, m := range []membershipWrite{
 		{"cancelling", http.MethodDelete, "/orgs/acme/invitations/" + fmt.Sprint(obj(r.body)["id"]), owen, "", http.StatusNoContent, false},
 		{"inviting frank to a team", http.MethodPost, "/orgs/acme/invitations", owen, `{"invitee_id":` + frankID + `,"team_ids":[` + engID + `]}`, http.StatusCreated, false},
-		{"accepting", http.MethodPatch, "/user/memberships/orgs/acme", frank, `{"state":"active"}`, http.StatusOK, false},
+		{"accepting", http.MethodPatch, "/user/memberships/orgs/acme", frank, `{"state":"active"}`, http.StatusAccepted, false},
 		// His role, his membership's visibility, and his leaving.
 		{"making frank an owner", http.MethodPut, "/orgs/acme/memberships/frank", owen, `{"role":"admin"}`, http.StatusOK, false},
 		{"publicising", http.MethodPut, "/orgs/acme/public_members/frank", w.org, "", http.StatusNoContent, false},
@@ -93,7 +93,7 @@ func TestMembershipWritesReadBackAcrossAPIs(t *testing.T) {
 		{"removing frank's membership", http.MethodDelete, "/orgs/acme/memberships/frank", owen, "", http.StatusNoContent, false},
 		// Set-membership invites; remove-member takes a member.
 		{"inviting frank by set-membership", http.MethodPut, "/orgs/acme/memberships/frank", owen, "", http.StatusOK, true},
-		{"accepting again", http.MethodPatch, "/user/memberships/orgs/acme", frank, `{"state":"active"}`, http.StatusOK, false},
+		{"accepting again", http.MethodPatch, "/user/memberships/orgs/acme", frank, `{"state":"active"}`, http.StatusAccepted, false},
 		{"removing frank", http.MethodDelete, "/orgs/acme/members/frank", owen, "", http.StatusNoContent, false},
 	} {
 		w.send(m)

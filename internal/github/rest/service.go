@@ -1091,6 +1091,9 @@ func (s *service) AppsListReposAccessibleToInstallation(ctx context.Context, par
 		if repos[i], err = s.repoObj(ctx, x, v, r); err != nil {
 			return nil, err
 		}
+		// Unlike an organisation's list, the installation's has each
+		// repository's custom properties (captured: org-apps 009).
+		repos[i].set("custom_properties", customProperties(r))
 	}
 	body := newObj().set("total_count", page.Total).set("repository_selection", selection).set("repositories", repos)
 	var out oas.AppsListReposAccessibleToInstallationOK

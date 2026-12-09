@@ -114,11 +114,15 @@ func repoDeclarations() []Declared {
 		repoLists  = "GET /orgs/*/repos*|GET /user/repos*|GET /users/*/repos*|GET /repos/*/forks*"
 		repoItself = "GET /repos/*|PATCH /repos/*|POST /orgs/*/repos*|POST /user/repos*|POST /repos/*/forks*"
 		repoBelow  = "GET /repos/*/*/*|PATCH /repos/*/*/*"
+		// installationRepos are the App's lists of repositories.
+		installationRepos = "GET /installation/repositories*|POST /app/installations/*/access_tokens"
 	)
 	return []Declared{
 		{Cause: causeStorageSize, Reason: size, Where: "body*repo.size|body.disk_usage", Kind: DivValue},
 		{Cause: causeStorageSize, Reason: size, Request: repoItself, NotRequest: repoBelow, Where: "body.size|body.parent.size|body.source.size", Kind: DivValue},
 		{Cause: causeStorageSize, Reason: size, Request: repoLists, Where: "body[*].size", Kind: DivValue},
+		// An installation's repositories, and an access token's (org-apps).
+		{Cause: causeStorageSize, Reason: size, Request: installationRepos, Where: "body.repositories[*].size", Kind: DivValue},
 		{Cause: causeGitHubRandom, Reason: token, Where: "body.temp_clone_token", Kind: DivValue, GitHubSent: true},
 	}
 }

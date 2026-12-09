@@ -89,9 +89,18 @@ type step struct {
 	p     eventlog.Payload
 }
 
+// appSteps change the App's permissions, its installation's, and uninstall it.
+func appSteps() []step {
+	return []step{
+		{"alice", orgdomain.AppPermissionsChanged{App: "builder", Permissions: map[string]string{"metadata": "read", "contents": "read"}}},
+		{"alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}},
+		{"alice", orgdomain.AppUninstalled{App: "builder", Org: "acme"}},
+	}
+}
+
 // story continues base with one event of every remaining type.
 func story() []step {
-	head := []step{
+	head := slices.Concat([]step{
 		// Card 068's first, so the key's ID is base's 11 events and four more.
 		{"bob", orgdomain.UserFollowed{Login: "bob", Target: "alice"}},
 		{"bob", orgdomain.UserFollowed{Login: "bob", Target: "acme"}},
@@ -102,6 +111,7 @@ func story() []step {
 		{"bob", orgdomain.SocialAccountRemoved{Login: "bob", URLs: []string{"https://x.com/bob"}}},
 		{"bob", orgdomain.UserProfileChanged{Login: "bob", Name: new("Bob")}},
 		{"bob", orgdomain.UserTwoFactorSet{Login: "bob", Method: orgdomain.TwoFactorSMS}},
+		{orgdomain.HarnessActor, orgdomain.UserFlagged{Login: "bob"}},
 		{"bob", orgdomain.UserProfileChanged{Login: "bob", Company: new("Acme"), Blog: new("https://bob.example"), Hireable: new(true), Pronouns: new("he/him")}},
 		{"bob", orgdomain.UserEmailSet{Login: "bob", Email: "bob@acme.test", Primary: true, Verified: true, Visibility: orgdomain.EmailPublic}},
 		{"alice", orgdomain.OrgProfileChanged{Org: "acme", Description: new("Acme Inc")}},
@@ -131,8 +141,7 @@ func story() []step {
 		{"dave", orgdomain.CollaboratorInvitationDeclined{Repo: "acme/web", User: "dave"}},
 		{"alice", orgdomain.CollaboratorInvited{Repo: "acme/web", User: "dave", Permission: orgdomain.Write}},
 		{"alice", orgdomain.CollaboratorInvitationRemoved{Repo: "acme/web", User: "dave"}},
-		{"alice", orgdomain.AppInstallationChanged{App: "builder", Org: "acme", Selection: orgdomain.SelectionAll, Permissions: map[string]string{"metadata": "read"}}},
-		{"alice", orgdomain.AppUninstalled{App: "builder", Org: "acme"}},
+	}, appSteps(), []step{
 		{"alice", orgdomain.TeamCreated{Org: "acme", Name: "Core Team", Privacy: orgdomain.TeamClosed}},
 		{"alice", orgdomain.TeamCreated{Org: "acme", Name: "Platform", Parent: "core-team"}},
 		{"alice", orgdomain.TeamMemberAdded{Org: "acme", Team: "platform", Member: "carol", Role: orgdomain.TeamMaintainer}},
@@ -151,7 +160,7 @@ func story() []step {
 		{"dave", orgdomain.RepoSubscriptionSet{Repo: "acme/api", State: orgdomain.Ignored}},
 		{"alice", orgdomain.UserBlocked{Blocker: "acme", User: "dave"}},
 		{"alice", orgdomain.UserUnblocked{Blocker: "acme", User: "dave"}},
-	}
+	})
 	// base's 11 events, then head: the type's creation's sequence.
 	return slices.Concat(head, issueTypeSteps(int64(11+len(head)+1)), membershipSteps(), tokenSteps(), profileSteps())
 }
@@ -303,6 +312,8 @@ func accountRejections() []rejection {
 		{"a member can't edit the org", "bob", orgdomain.OrgProfileChanged{Org: "acme", Name: new("x")}, eventlog.ErrNotAllowed},
 		{"a profile change must change something", "alice", orgdomain.OrgProfileChanged{Org: "acme"}, eventlog.ErrInvalid},
 		{"only you edit your profile", "alice", orgdomain.UserProfileChanged{Login: "bob", Name: new("x")}, eventlog.ErrNotAllowed},
+		{"only the harness flags an account", "alice", orgdomain.UserFlagged{Login: "bob"}, eventlog.ErrNotAllowed},
+		{"only a user is flagged", orgdomain.HarnessActor, orgdomain.UserFlagged{Login: "acme"}, eventlog.ErrReference},
 		{"only you set your two-factor", "alice", orgdomain.UserTwoFactorSet{Login: "bob", Method: orgdomain.TwoFactorSecure}, eventlog.ErrNotAllowed},
 		{"a two-factor method is known", "bob", orgdomain.UserTwoFactorSet{Login: "bob", Method: "email"}, eventlog.ErrInvalid},
 		{"an org has no two-factor", "alice", orgdomain.UserTwoFactorSet{Login: "acme", Method: orgdomain.TwoFactorSecure}, eventlog.ErrReference},
@@ -419,6 +430,10 @@ func starRejections() []rejection {
 func appRejections() []rejection {
 	return []rejection{
 		{"bad slug", "alice", orgdomain.AppRegistered{Slug: "Bad Slug", Name: "x", Owner: "alice"}, eventlog.ErrInvalid},
+		{"only an owner changes an org's App", "bob", orgdomain.AppPermissionsChanged{App: "builder", Permissions: map[string]string{}}, eventlog.ErrNotAllowed},
+		{"an App's permissions are given", "alice", orgdomain.AppPermissionsChanged{App: "builder"}, eventlog.ErrInvalid},
+		{"an App's permissions have levels", "alice", orgdomain.AppPermissionsChanged{App: "builder", Permissions: map[string]string{"contents": "all"}}, eventlog.ErrInvalid},
+		{"no such App to change", "alice", orgdomain.AppPermissionsChanged{App: "nobody", Permissions: map[string]string{}}, eventlog.ErrReference},
 		{"duplicate slug", "alice", orgdomain.AppRegistered{Slug: "builder", Name: "x", Owner: "alice"}, eventlog.ErrExists},
 		{"app for someone else", "alice", orgdomain.AppRegistered{Slug: "mine", Name: "x", Owner: "bob"}, eventlog.ErrNotAllowed},
 		{"app for an org you don't own", "bob", orgdomain.AppRegistered{Slug: "mine", Name: "x", Owner: "acme"}, eventlog.ErrNotAllowed},

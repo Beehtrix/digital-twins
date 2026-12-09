@@ -177,6 +177,9 @@ func (p InvitationAccepted) check(d *Domain, ev eventlog.Event) error {
 	if m.invitation.expired(ev.At, d.invitationLifetime()) { // card 076
 		return fmt.Errorf("%w: %q's invitation to %s has expired", eventlog.ErrNotAllowed, p.Invitee, o.login)
 	}
+	if u, _ := d.user(p.Invitee); u != nil && u.flagged { // captured: org-lifecycle 003
+		return fmt.Errorf("%w: %w: %q is flagged", eventlog.ErrNotAllowed, ErrFlagged, p.Invitee)
+	}
 	return d.blockedFromOrg(o, p.Invitee) // card 078: an owner's block since the invitation
 }
 

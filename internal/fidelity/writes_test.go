@@ -116,7 +116,7 @@ func replayWith(claims map[string][]eventlog.Type, wrap func(http.Handler) http.
 	}
 	seed, left := plan.Without(scPRBumps, claimed(sent(rec, claims, scope.NewMatcher(sf.ops))))
 	world := World{
-		Seed: seed, Tokens: lab.Personas(), Wrap: wrap, Feed: left,
+		Seed: seed, Tokens: personas(rec), JWTs: lab.JWTs(), Minted: lab.Minted(), Wrap: wrap, Feed: left,
 		Implements: func(op string) bool { _, ok := claims[op]; return ok },
 	}
 	return Replay(context.Background(), rec, world, Area)

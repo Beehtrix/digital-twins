@@ -60,8 +60,8 @@ func orgSafe() []string {
 		"collaborator_added", "collaborator_permission_changed", "collaborator_removed",
 		"collaborator_invited", "collaborator_invitation_accepted", "collaborator_invitation_removed",
 		"collaborator_invitation_changed", "collaborator_invitation_declined",
-		"app_registered", "app_installed", "app_installation_changed", "app_uninstalled", "token_issued", "token_revoked",
-		"user_two_factor_set", "user_email_set",
+		"app_registered", "app_installed", "app_installation_changed", "app_uninstalled", "app_permissions_changed", "token_issued", "token_revoked",
+		"user_two_factor_set", "user_email_set", "user_flagged",
 		"user_blocked", "user_unblocked", // card 078: they take grants and invitations, which no constant reads
 		"user_followed", "user_unfollowed", "ssh_key_added", "ssh_key_removed", "social_account_added", "social_account_removed",
 		// Card 069: stars and subscriptions change the star and subscriber

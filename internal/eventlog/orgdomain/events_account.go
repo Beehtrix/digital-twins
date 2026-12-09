@@ -1,6 +1,7 @@
 package orgdomain
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 
@@ -13,6 +14,7 @@ const (
 	TypeUserCreated        eventlog.Type = "user_created"
 	TypeUserProfileChanged eventlog.Type = "user_profile_changed"
 	TypeUserTwoFactorSet   eventlog.Type = "user_two_factor_set"
+	TypeUserFlagged        eventlog.Type = "user_flagged"
 	TypeOrgCreated         eventlog.Type = "org_created"
 	TypeOrgProfileChanged  eventlog.Type = "org_profile_changed"
 	TypeOrgSettingChanged  eventlog.Type = "org_setting_changed"
@@ -136,6 +138,38 @@ func (p UserTwoFactorSet) check(d *Domain, ev eventlog.Event) error {
 }
 
 func (UserTwoFactorSet) apply(*Domain, eventlog.Event) {}
+
+// ErrFlagged is a refusal because the acting account is flagged
+// (UserFlagged). It is wrapped beside eventlog.ErrNotAllowed, so an
+// operation that maps ErrNotAllowed answers it, and one that has GitHub's
+// own wording for a flagged account can tell it apart with errors.Is.
+var ErrFlagged = errors.New("flagged")
+
+// UserFlagged is GitHub flagging an account as spam, which the harness
+// tells: GitHub's decision, not the user's, and nothing the API does.
+//
+// Modelled: a flagged user can't accept an organisation invitation, 422
+// (captured: org-lifecycle, ghtwin-charlie, flagged since signing up on
+// 2026-11-28). Not modelled yet, and declared: GitHub hides a flagged
+// account's profile (GET /users/{username} is 404 to everyone, its
+// hovercard 422, and user search doesn't find it, docs/test-org.md),
+// though its own token, GET /user and invitations to it all work.
+type UserFlagged struct {
+	Login string `json:"login"`
+}
+
+// EventType implements eventlog.Payload.
+func (UserFlagged) EventType() eventlog.Type { return TypeUserFlagged }
+
+func (p UserFlagged) check(d *Domain, ev eventlog.Event) error {
+	if ev.Actor != HarnessActor {
+		return fmt.Errorf("%w: only the harness (%q) flags an account, not %q", eventlog.ErrNotAllowed, HarnessActor, ev.Actor)
+	}
+	_, err := d.user(p.Login)
+	return err
+}
+
+func (p UserFlagged) apply(d *Domain, _ eventlog.Event) { d.users[fold(p.Login)].flagged = true }
 
 // OrgCreated is a user creating an organisation, and becoming its first
 // owner. A new organisation has DefaultSettings.

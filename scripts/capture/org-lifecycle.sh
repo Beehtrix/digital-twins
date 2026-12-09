@@ -91,10 +91,12 @@ undo() {
     fi
     gh_as bravo api -X PATCH "/user/memberships/orgs/$O" -f state=active >/dev/null 2>&1 ||
       echo "could not bring bravo back: invite him by hand and accept as bravo (docs/test-org.md)" >&2
-    for g in ${BRAVO_GRANTS[@]+"${BRAVO_GRANTS[@]}"}; do
-      gh_as admin api -X PUT "/repos/$O/${g%%:*}/collaborators/ghtwin-bravo" -f permission="${g#*:}" >/dev/null 2>&1
-    done
   fi
+  # A direct grant to a member is no invitation, and putting one again is a
+  # no-op: always, as a stop after bravo's return leaves him without them.
+  for g in ${BRAVO_GRANTS[@]+"${BRAVO_GRANTS[@]}"}; do
+    gh_as admin api -X PUT "/repos/$O/${g%%:*}/collaborators/ghtwin-bravo" -f permission="${g#*:}" >/dev/null 2>&1
+  done
   echo "invitations made: $MADE" >&2
   _capture_cleanup
 }
@@ -114,7 +116,8 @@ bravo_back() {
   invite "$BRAVO_ID"
   rest bravo GET "/user/memberships/orgs/$O"
   rest admin GET "/orgs/$O/invitations"
-  pause; rest bravo PATCH "/user/memberships/orgs/$O" '{"state":"active"}'; must 200
+  # GitHub answered 202 with state active on 2026-12-09; the docs say 200.
+  pause; rest bravo PATCH "/user/memberships/orgs/$O" '{"state":"active"}'; must 200 202
   rest admin GET "/orgs/$O/memberships/ghtwin-bravo"
   grants_back
   rest bravo GET "/repos/$O/private-sandbox"
@@ -124,8 +127,8 @@ charlie_pass() {
   note "REST $API_VERSION: charlie, a flagged pending invitee, tries to accept his invitation"
   rest admin GET "/orgs/$O/invitations"
   local inv; inv=$(last -r '.[] | select(.login == "ghtwin-charlie") | .id')
-  pause; rest charlie PATCH "/user/memberships/orgs/$O" '{"state":"active"}'; expect 403 422 200
-  if [ "$CAPTURE_STATUS" = 200 ]; then
+  pause; rest charlie PATCH "/user/memberships/orgs/$O" '{"state":"active"}'; expect 403 422 200 202
+  if [ "$CAPTURE_STATUS" = 200 ] || [ "$CAPTURE_STATUS" = 202 ]; then
     note "REST $API_VERSION: GitHub let the flagged charlie accept: his membership removed, and invited again"
     rest admin GET "/orgs/$O/members"
     pause; rest admin DELETE "/orgs/$O/memberships/ghtwin-charlie"; must 204
@@ -177,6 +180,12 @@ bravo_pass() {
   rest admin GET "/orgs/$O/outside_collaborators"
   bravo_back
 }
+
+# The invitations name their invitee by user ID, so an answer must give it
+# first, or the replay can't send the twin's ID for the same user (charlie's
+# profile is hidden while he is flagged: only his own /user shows it).
+note "REST 2022-11-28: each persona's own user, for their IDs"
+for p in admin alpha bravo charlie; do rest "$p" GET /user; done
 
 for N in 1 2; do
   if [ "$N" = 1 ]; then API_VERSION=2022-11-28; else API_VERSION=2026-03-10; fi

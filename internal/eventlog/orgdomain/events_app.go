@@ -16,6 +16,7 @@ const (
 	TypeAppInstalled           eventlog.Type = "app_installed"
 	TypeAppInstallationChanged eventlog.Type = "app_installation_changed"
 	TypeAppUninstalled         eventlog.Type = "app_uninstalled"
+	TypeAppPermissionsChanged  eventlog.Type = "app_permissions_changed"
 )
 
 // AppRegistered is a user registering a GitHub App, for themselves or for an
@@ -103,6 +104,44 @@ func (p AppRegistered) apply(d *Domain, ev eventlog.Event) {
 		a.permissions = maps.Clone(p.Permissions)
 	}
 	d.apps[fold(p.Slug)] = a
+}
+
+// AppPermissionsChanged is the App's owner replacing the permissions it
+// asks for, from its settings. Its installations keep what they hold until an
+// owner of each accepts the new ones (AppInstallationChanged): captured, the
+// lab App changed at 12:25:48 on 2026-11-28 (org-apps 002's updated_at) and
+// its installation at 12:27:16 (org-users 023).
+type AppPermissionsChanged struct {
+	App         string            `json:"app"`
+	Permissions map[string]string `json:"permissions"`
+}
+
+// EventType implements eventlog.Payload.
+func (AppPermissionsChanged) EventType() eventlog.Type { return TypeAppPermissionsChanged }
+
+func (p AppPermissionsChanged) check(d *Domain, ev eventlog.Event) error {
+	a := d.apps[fold(p.App)]
+	if a == nil {
+		return fmt.Errorf("%w: App %q", eventlog.ErrReference, p.App)
+	}
+	if err := d.requireUserActor(ev); err != nil {
+		return err
+	}
+	if o := d.orgs[fold(a.owner)]; o != nil {
+		if !o.isOwner(ev.Actor) {
+			return fmt.Errorf("%w: %q is not an owner of %s", eventlog.ErrNotAllowed, ev.Actor, o.login)
+		}
+	} else if fold(a.owner) != fold(ev.Actor) {
+		return fmt.Errorf("%w: %q can't change %s, %s's App", eventlog.ErrNotAllowed, ev.Actor, a.slug, a.owner)
+	}
+	if p.Permissions == nil {
+		return fmt.Errorf("%w: the App's permissions are given, an empty map for none", eventlog.ErrInvalid)
+	}
+	return checkLevels(p.Permissions)
+}
+
+func (p AppPermissionsChanged) apply(d *Domain, _ eventlog.Event) {
+	d.apps[fold(p.App)].permissions = maps.Clone(p.Permissions)
 }
 
 // appByClientID is the App with the client ID, or nil.

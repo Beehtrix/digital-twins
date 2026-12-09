@@ -24,7 +24,7 @@ Captures so far act only as personas through their gh config dirs. Card 028 coul
 
 ## Done when
 
-- [ ] A capture script can call `as reader-app` and `as writer-app` beside the personas, and no token lands in a capture or the terminal.
+- [x] A capture script can call `as reader-app` and `as writer-app` beside the personas, and no token lands in a capture or the terminal.
 
 ## Progress
 
@@ -43,3 +43,11 @@ Left (the reader App can run now; the writer App after 046):
 - Unlock 1Password and run `scripts/capture/app-smoke.sh` (reader), then `WRITER=1 scripts/capture/app-smoke.sh`; keep the scenario if its answers are useful, adding it to the scenario table; check `jq` over the files for `ghs_` and `eyJ`.
 - The new personas `delta` and `outsider` moved to [capture-new-personas](../backlog/capture-new-personas.md) (2026-12-08: no new accounts for now). The reader App needs nothing from card 046; run it first.
 - Tick the Done when box and finish the card (Outcome, `git mv` to `done/`, milestones row).
+
+## Outcome
+
+2026-12-09: done for the reader App; the writer App's half is blocked and moved to the backlog.
+
+- **The reader App, for real.** `scripts/capture/org-apps.sh` (card 087) ran against `ghtwin-lab` as `reader-app-jwt` (the App's JWT), `reader-app` (the library's installation token) and the tokens it minted (`reader-app-made`), in both REST versions: `captures/20261209T020328Z-org-apps`, 76 files. Minting, using, re-minting and revoking worked against GitHub as written; no token or JWT is in any file (`grep -E 'gh[pousr]_…|eyJ…'` finds none; `redact.jq` replaced the 201s' `token`). It is the `org-apps` scenario (milestone 1), at 99.6% with nothing unexplained; what it settled is in [REST organisation](../../docs/rest-organisation.md#what-each-viewer-gets) and [record App auth](../backlog/record-app-auth.md) is mostly answered by it.
+- **The smoke capture** (`app-smoke.sh`) wasn't kept: `org-apps` covers its installation reads and more.
+- **The writer App** (`ghtwin-app-writer`) exists, but GitHub refused to install it on 2026-12-09 (the install page bounces back to the App's public page). `writer-app` still fails with a clear message, and `WRITER=1` stays off. Retrying is [the backlog's](../backlog/capture-new-personas.md) along with the new personas (no new accounts for now).

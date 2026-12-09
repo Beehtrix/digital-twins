@@ -23,7 +23,8 @@ import (
 // every fork, visible or not. stargazers_count, watchers_count and watchers
 // are all the star count: REST's "watchers" are stargazers, a GitHub naming
 // quirk (docs/domain.md); its watchers proper are subscribers_count, on the
-// full representation only.
+// full representation only. An App's token and JWT are their own case (in
+// the body).
 func (s *service) repoObj(ctx context.Context, x *exchange, v auth.Viewer, r orgproj.Repo) (*obj, error) {
 	forks, err := s.reader.ForkCount(ctx, r.ID)
 	if err != nil {
@@ -52,6 +53,16 @@ func (s *service) repoObj(ctx context.Context, x *exchange, v auth.Viewer, r org
 		set("size", r.Size).set("web_commit_signoff_required", r.Settings.WebCommitSignoffRequired)
 	if r.PushedAt != nil {
 		o.set("pushed_at", timestamp(*r.PushedAt))
+	}
+	switch {
+	case x.cred.App != "":
+		// An access token's 201, to the App's JWT: no permissions
+		// (captured: org-apps 008 and 046).
+		return o, nil
+	case x.cred.Installation != nil:
+		// An installation token has permissions, not a role: every flag is
+		// false, whatever it may do (captured: org-apps 009, 010 and 016).
+		return o.set("permissions", permissions(orgdomain.None)), nil
 	}
 	return o.setIf(v != "", "permissions", permissions(r.Permission)), nil
 }

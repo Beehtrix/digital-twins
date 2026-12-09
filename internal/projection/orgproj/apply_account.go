@@ -44,6 +44,12 @@ func applyUserTwoFactorSet(ctx context.Context, tx *sql.Tx, _ eventlog.Event, p 
 		ON CONFLICT (user_id) DO UPDATE SET method = excluded.method`, string(p.Method), key(p.Login))
 }
 
+// applyUserFlagged changes no table: the flag's one modelled effect is the
+// domain's refusal of the flagged user's acceptance (orgdomain.UserFlagged).
+func applyUserFlagged(context.Context, *sql.Tx, eventlog.Event, orgdomain.UserFlagged) error {
+	return nil
+}
+
 func applyOrgCreated(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p orgdomain.OrgCreated) error {
 	if err := exec(ctx, tx, insertActor, ev.Seq, "Organization", p.Login, key(p.Login),
 		null(p.Name), p.Description, null(p.Email), null(p.Location), ts(ev), ts(ev)); err != nil {

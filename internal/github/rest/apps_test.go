@@ -10,6 +10,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/appkey"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/github/auth"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/edge"
 	"github.com/jay-aye-see-kay/digital-twins/internal/twin/twintest"
 	"github.com/jay-aye-see-kay/digital-twins/internal/world"
 )
@@ -97,6 +98,12 @@ func TestAnAppAuthenticatesAndReads(t *testing.T) {
 	}, twintest.Want{Actor: world.AppBot, Payload: orgdomain.TokenRevoked{Token: tok}})
 	wantStatus(t, r, http.StatusNoContent, "")
 	wantStatus(t, f.get("token:"+tok, "/repos/acme/ops"), http.StatusUnauthorized, "Bad credentials")
+
+	// A user's token can't revoke itself here (captured: org-apps 036).
+	twintest.WantNothingAppended(t, f.tw, func() {
+		r = f.send(http.MethodDelete, world.Owner, "/installation/token", "")
+	})
+	wantStatus(t, r, http.StatusForbidden, "You must authenticate with an installation access token in order to revoke it")
 }
 
 // installationLookups reads the App's installation every way the JWT can,
@@ -149,7 +156,6 @@ func TestJWTRefusals(t *testing.T) {
 		name, login, message string
 	}{
 		{"a user's token", world.Owner, "A JSON web token could not be decoded"},
-		{"anonymous", "", "A JSON web token could not be decoded"},
 		{"the installation token", world.AppBot, "A JSON web token could not be decoded"},
 		{"another key's signature", "token:" + other, "A JSON web token could not be decoded"},
 		{"an unknown App", sign("Iv23linope", now, now.Add(time.Minute)), "A JSON web token could not be decoded"},
@@ -165,6 +171,14 @@ func TestJWTRefusals(t *testing.T) {
 				t.Errorf("a JWT's 401 has no rate limit or version: %v", r.Header)
 			}
 		})
+	}
+	// No credential at all is the edge's 401, as most operations' anonymous
+	// one, metered as anonymous (captured: org-apps 032; the server drops
+	// the version header for the edge).
+	r := f.get("", "/app")
+	wantStatus(t, r, http.StatusUnauthorized, "Requires authentication")
+	if r.Header.Get(edge.Header) != string(edge.Edge) || r.Header.Get("X-Ratelimit-Limit") == "" {
+		t.Errorf("anonymous: want the edge's 401, metered: %v", r.Header)
 	}
 	// A JWT where a token is wanted is looked up as one: unknown.
 	wantStatus(t, f.get(f.jwt(cid), "/repos/acme/api"), http.StatusUnauthorized, "Bad credentials")
@@ -263,13 +277,14 @@ func TestAppWritesWithItsPermissions(t *testing.T) {
 
 // TestAppAndBotReads: GET /apps/{slug} for those who may see the App, the
 // bot as a user of type Bot, and the organisation's installations for its
-// owner (captured: org-users 023 and 055).
+// owner (captured: org-users 023 and 055). A private App is seen by its
+// organisation's members too (captured: org-apps 027 and 028).
 func TestAppAndBotReads(t *testing.T) {
 	f := newBase(t)
-	for _, login := range []string{world.Owner, world.AppBot} {
+	for _, login := range []string{world.Owner, world.Alice, world.AppBot} {
 		wantStatus(t, f.get(login, "/apps/"+world.App), http.StatusOK, "")
 	}
-	for _, login := range []string{world.Alice, world.Erin, ""} {
+	for _, login := range []string{world.Erin, ""} {
 		wantStatus(t, f.get(login, "/apps/"+world.App), http.StatusNotFound, "Not Found")
 	}
 	r := f.get(world.Erin, "/users/"+world.AppBot)

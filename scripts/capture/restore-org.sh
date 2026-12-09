@@ -25,7 +25,9 @@ need() { # <persona> <scope>...
   local have s
   have=$(gh_as "$1" api -i /user | tr -d '\r' | sed -n 's/^[Xx]-[Oo][Aa]uth-[Ss]copes: //p' | tr -d ' ' | tr ',' '\n')
   for s in "${@:2}"; do
-    grep -qx "$s" <<<"$have" || {
+    # GitHub lists only the widest of a family: write:org (or admin:org)
+    # stands for read:org, so read:org is missing from a write:org token.
+    grep -qx "$s" <<<"$have" || { [ "$s" = read:org ] && grep -qxE 'write:org|admin:org' <<<"$have"; } || {
       echo "$1's token lacks $s: GH_CONFIG_DIR=~/.config/gh-ghtwin/$1 gh auth refresh -h github.com -s $(IFS=,; echo "${*:2}")" >&2
       fail=1
     }

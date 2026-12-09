@@ -79,6 +79,8 @@ func (rf refusals) answer(k orgdomain.Refusal) func() error {
 			return rf.blocked
 		}
 		return rf.invalid
+	case orgdomain.RefusedFlagged: // no mutation answers a flag its own way
+		return rf.notAllowed
 	case orgdomain.RefusedNotAllowed:
 		return rf.notAllowed
 	case orgdomain.RefusedExists:

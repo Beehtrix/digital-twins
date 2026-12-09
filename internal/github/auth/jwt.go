@@ -34,9 +34,10 @@ import (
 // Believed, from GitHub's messages as clients report them (no capture has a
 // JWT): an exp more than ten minutes away, an exp passed and an iat in the
 // future each have their own 401 message; a JWT whose signature, iss or
-// algorithm doesn't check is "could not be decoded"; and a JWT on an
-// operation that takes a token is looked up as a token, so it is "Bad
-// credentials".
+// algorithm doesn't check is "could not be decoded". Captured (org-apps): a
+// JWT on an operation that takes a token, GET /apps/{slug} included, is
+// looked up as a token, so it is "Bad credentials"; and no credential at
+// all is the anonymous "Requires authentication".
 
 // Sentinel errors: why a JWT is refused. Each one's text is GitHub's message.
 var (
@@ -166,10 +167,14 @@ func claimTime(n json.Number) (time.Time, error) {
 }
 
 // AuthenticateApp resolves the credential of a request to one of the App's
-// own operations, which take only a JWT. With orToken (GET /apps/{slug},
-// which takes anything), a request that isn't a Bearer JWT is authenticated
-// as Authenticate does. A refusal is written, and false returned.
-func (a *Authenticator) AuthenticateApp(w http.ResponseWriter, r *http.Request, orToken bool) (Credential, bool) {
+// own operations, which take only a JWT. A request with no credential at all
+// is anonymous, as Authenticate makes it: the operation answers it
+// "Requires authentication" (captured: org-apps 032 and 070). A refusal is
+// written, and false returned.
+func (a *Authenticator) AuthenticateApp(w http.ResponseWriter, r *http.Request) (Credential, bool) {
+	if r.Header.Get("Authorization") == "" {
+		return a.Authenticate(w, r)
+	}
 	scheme, token, _ := strings.Cut(r.Header.Get("Authorization"), " ")
 	token = strings.TrimSpace(token)
 	if strings.EqualFold(scheme, "bearer") && LooksLikeJWT(token) {
@@ -179,9 +184,6 @@ func (a *Authenticator) AuthenticateApp(w http.ResponseWriter, r *http.Request, 
 			return Credential{}, false
 		}
 		return c, true
-	}
-	if orToken {
-		return a.Authenticate(w, r)
 	}
 	writeJWTFailure(w, ErrJWTUndecodable)
 	return Credential{}, false

@@ -344,8 +344,10 @@ func TestRepositoryPublic(t *testing.T) { // GET /repos/{o}/{r}, public repo
 	if _, ok := f.get(anon, "/repos/acme/api").object(t)["permissions"]; ok {
 		t.Error("anonymous caller got permissions")
 	}
-	// The App's bot gets the permissions its installation gives (believed).
-	if got := perms(appBot); !reflect.DeepEqual(got, pull) {
+	// An installation token's flags are all false, pull included, on a
+	// repository it reads (captured: org-apps 010 and 048).
+	none := map[string]any{"admin": false, "maintain": false, "push": false, "triage": false, "pull": false}
+	if got := perms(appBot); !reflect.DeepEqual(got, none) {
 		t.Errorf("app: %v", got)
 	}
 }

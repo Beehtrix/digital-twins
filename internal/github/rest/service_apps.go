@@ -37,9 +37,15 @@ const maxTokenRepos = 500
 
 // jwtApp is the App the request's JWT authenticated.
 func (s *service) jwtApp(ctx context.Context) (orgproj.App, error) {
-	slug := auth.CredentialFrom(ctx).App
+	c := auth.CredentialFrom(ctx)
+	slug := c.App
+	if c.Viewer == "" {
+		// No credential: the edge's 401 (captured: org-apps 032).
+		return orgproj.App{}, exchangeFrom(ctx).requireAuth("", restDocs)
+	}
 	if slug == "" {
-		// The router only runs a JWT operation for a JWT (apps_auth.go).
+		// The router only runs a JWT operation for a JWT or for no
+		// credential (apps_auth.go).
 		return orgproj.App{}, fmt.Errorf("%w: a JWT operation without a JWT", errUnmapped)
 	}
 	a, err := s.reader.AppBySlug(ctx, slug)
@@ -73,13 +79,19 @@ func (s *service) appObj(x *exchange, a orgproj.App, count *int) (*obj, error) {
 }
 
 // installationObj is the installation body (captured: org-users 023). Its
-// times are local, as an invitation's (localTimestamp).
+// times are local to a user, as an invitation's (localTimestamp), and UTC
+// with milliseconds to the App's JWT (captured: org-apps 003 and 004), which
+// fits the zone being the viewer's: an App has no profile to set one.
 func (s *service) installationObj(x *exchange, in orgproj.Installation) (*obj, error) {
-	created, err := localTimestamp(in.CreatedAt)
+	stamp := localTimestamp
+	if x.cred.App != "" {
+		stamp = utcMsTimestamp
+	}
+	created, err := stamp(in.CreatedAt)
 	if err != nil {
 		return nil, err
 	}
-	updated, err := localTimestamp(in.UpdatedAt)
+	updated, err := stamp(in.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -144,6 +156,11 @@ func (s *service) AppsGetAuthenticated(ctx context.Context) (oas.NilIntegration,
 // see (orgproj.Reader.SeesApp).
 func (s *service) AppsGetBySlug(ctx context.Context, params oas.AppsGetBySlugParams) (oas.AppsGetBySlugRes, error) {
 	x, c := exchangeFrom(ctx), auth.CredentialFrom(ctx)
+	if x.strayJWT {
+		err := x.fail(http.StatusUnauthorized, "Bad credentials")
+		x.problem.docs, x.problem.unversioned = restDocs, true
+		return nil, err
+	}
 	a, err := s.reader.AppBySlug(ctx, params.AppSlug)
 	if errors.Is(err, orgproj.ErrNotFound) {
 		return nil, x.notFound()
@@ -312,11 +329,13 @@ func (s *service) OrgsListAppInstallations(ctx context.Context, params oas.OrgsL
 	return &oas.OrgsListAppInstallationsOKHeaders{Link: optLink(x.link(path, p, len(ins))), Response: out}, nil
 }
 
-// The 422s of a token request GitHub words for itself (believed: GitHub's
-// messages as clients report them; not captured).
+// The refusals of a token request, captured (org-apps 018 to 020): GitHub's
+// own wording, and the operation's documentation at its old address, the
+// 404 for an installation that isn't the App's included.
 const (
 	msgTokenRepos       = "There is at least one repository that does not exist or is not accessible to the parent installation." //nolint:gosec // G101: GitHub's message, not a credential
-	msgTokenPermissions = "The permissions requested are not granted to this installation."
+	msgTokenPermissions = "The level of access for permissions requested are not granted to this installation."                   //nolint:gosec // G101: GitHub's message, not a credential
+	docsTokenOp         = "https://docs.github.com/rest/reference/apps#create-an-installation-access-token-for-an-app"            //nolint:gosec // G101: a URL, not a credential
 )
 
 // AppsCreateInstallationAccessToken is POST
@@ -335,13 +354,13 @@ func (s *service) AppsCreateInstallationAccessToken(ctx context.Context, req oas
 	}
 	in, err := s.reader.AppInstallation(ctx, a.Slug, int64(params.InstallationID))
 	if errors.Is(err, orgproj.ErrNotFound) {
-		return nil, x.notFound()
+		return nil, x.failDocs(http.StatusNotFound, "Not Found", docsTokenOp)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("installation: %w", err)
 	}
 	unprocessable := func(msg string) func() error {
-		return func() error { return x.fail(http.StatusUnprocessableEntity, msg) }
+		return func() error { return x.failDocs(http.StatusUnprocessableEntity, msg, docsTokenOp) }
 	}
 	repos, perms, err := s.tokenAsk(ctx, x, in, req)
 	if err != nil {
@@ -387,7 +406,7 @@ func (s *service) tokenAsk(ctx context.Context, x *exchange, in orgproj.Installa
 			repos = append(repos, name)
 		}
 	}
-	bad := func() error { return x.fail(http.StatusUnprocessableEntity, msgTokenRepos) }
+	bad := func() error { return x.failDocs(http.StatusUnprocessableEntity, msgTokenRepos, docsTokenOp) }
 	for _, name := range req.Value.Repositories {
 		id, ok := byName[orgdomain.Fold(name)]
 		if !ok {
@@ -482,12 +501,18 @@ func (s *service) tokenBody(ctx context.Context, x *exchange, bot, token string)
 }
 
 // AppsRevokeInstallationAccessToken is DELETE /installation/token: the
-// installation token revokes itself (204). A user's token is not
-// implemented: GitHub's answer to one wasn't captured.
+// installation token revokes itself (204). A user's token is refused with
+// a 403 that, unlike the installation repositories' one, has no full stop
+// (captured: org-apps 036).
 func (s *service) AppsRevokeInstallationAccessToken(ctx context.Context) error {
 	x, c := exchangeFrom(ctx), auth.CredentialFrom(ctx)
-	if c.Viewer != "" && !auth.IsBot(c.Viewer) {
-		return x.notImplemented("revoking a token that isn't an installation token")
+	if c.Viewer == "" {
+		// The API's own 401, with the operation's documentation (captured:
+		// org-apps 037 and 075).
+		return x.failDocs(http.StatusUnauthorized, "Requires authentication", x.op.docs)
+	}
+	if !auth.IsBot(c.Viewer) {
+		return x.fail(http.StatusForbidden, "You must authenticate with an installation access token in order to revoke it")
 	}
 	if err := s.writeGate(x, c.Viewer); err != nil {
 		return err

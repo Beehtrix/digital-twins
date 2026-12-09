@@ -11,6 +11,8 @@ const (
 	// The lab tells GitHub's first users as fixed records (card 067), not
 	// their years of repositories, gists and followers.
 	causeFirstUsers = "the lab tells GitHub's first users' profiles, not their histories"
+	// The capture redacts every credential it records (docs/raw-captures.md).
+	causeRedacted = "the capture redacts the credentials GitHub sent"
 )
 
 func milestone1Declarations() []Declared {
@@ -33,7 +35,9 @@ func milestone1Declarations() []Declared {
 	// GET /user/1: GitHub's first user (card 067).
 	userOne := []int{137, 193, 249, 305, 738, 794, 850, 906}
 	counts := "body.public_repos|body.public_gists|body.followers|body.following"
+	const minted = "an installation access token GitHub mints is a credential, so the capture keeps \"<redacted token>\" in its place (scripts/capture/redact.jq); the twin draws its own from the seeded source, and the replay calls on with that, as the capture did with GitHub's (internal/fidelity/replay.go)"
 	return []Declared{
+		{Cause: causeRedacted, Reason: minted, Scenario: scOrgApps, Request: "POST /app/installations/*/access_tokens", Where: "body.token", Kind: DivValue},
 		{Cause: causeFirstUsers, Reason: first, Scenario: o, Steps: userOne, Where: counts, Kind: DivValue},
 		{Cause: causeFlagged, Reason: flagged, Scenario: o, Steps: []int{163, 219, 275, 331, 764, 820, 876, 932}},
 		// The hovercard of the flagged account, to the others (card 067).

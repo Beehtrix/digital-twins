@@ -9,3 +9,5 @@ The capture cards 049, 050 and 051 record each milestone with the substitutions 
 - fork pull requests from a non-member are recorded.
 
 Replace the declarations that stand in for these viewers (the flagged-account causes, "not recorded: needs a persona") as each scenario is re-recorded.
+
+**The writer App (from card 048, 2026-12-09).** `ghtwin-app-writer` is registered, with its key in 1Password, but GitHub refused to install it on `ghtwin-lab` (the install link lands on the App's public page; tried private and public). When it installs, run `WRITER=1 scripts/capture/org-apps.sh` and add the "not permitted" side ([github-app-auth](github-app-auth.md)). Don't retry it unattended.

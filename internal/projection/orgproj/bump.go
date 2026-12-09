@@ -34,10 +34,12 @@ const (
 	tblActors        table = "actors"
 	tblRepos         table = "repos"
 	tblInstallations table = "installations"
+	tblApps          table = "apps"
 
 	loginKey    column = "login_key"
 	fullNameKey column = "full_name_key"
 	idColumn    column = "id"
+	slugKey     column = "slug_key"
 )
 
 // rule is a bump rule and the rows it names. rows is nil for a rule that
@@ -58,6 +60,7 @@ type rule struct {
 // what a push, a membership or a repository change bumps) are open.
 func bumpRules() map[eventlog.Type]rule {
 	rules := orgBumpRules()
+	maps.Copy(rules, appBumpRules())
 	maps.Copy(rules, teamBumpRules())
 	maps.Copy(rules, socialBumpRules())
 	maps.Copy(rules, profileBumpRules())
@@ -66,12 +69,37 @@ func bumpRules() map[eventlog.Type]rule {
 	return rules
 }
 
+func appBumpRules() map[eventlog.Type]rule {
+	return map[eventlog.Type]rule{
+		orgdomain.TypeAppRegistered: none("creation sets it"),
+		orgdomain.TypeAppInstalled:  none("creation sets it"),
+		orgdomain.TypeAppInstallationChanged: {
+			Bumps: "the installation", Status: projection.Believed, Source: "domain.md Apps: the installation's own updated_at",
+			rows: installationBump,
+		},
+		orgdomain.TypeAppUninstalled: none("the installation is gone"),
+		// Captured: the lab App's updated_at is when its permissions last
+		// changed (org-apps 002), after its created_at.
+		orgdomain.TypeAppPermissionsChanged: {
+			Bumps: "the App", Status: projection.Captured, Source: "org-apps",
+			rows: func(_ context.Context, _ *sql.Tx, p eventlog.Payload) ([]bump, error) {
+				c, ok := p.(orgdomain.AppPermissionsChanged)
+				if !ok {
+					return nil, fmt.Errorf("%w: %T", ErrPayload, p)
+				}
+				return []bump{{tblApps, slugKey, key(c.App)}}, nil
+			},
+		},
+	}
+}
+
 func orgBumpRules() map[eventlog.Type]rule {
 	return map[eventlog.Type]rule{
 		orgdomain.TypeUserCreated: none("creation sets it"),
 		orgdomain.TypeUserProfileChanged: on("the user", "domain.md Actor",
 			func(p orgdomain.UserProfileChanged) bump { return actorBump(p.Login) }),
 		orgdomain.TypeUserTwoFactorSet: none("security settings, not the profile (believed)"),
+		orgdomain.TypeUserFlagged:      none("GitHub's decision about the account, not its profile (believed)"),
 		orgdomain.TypeUserEmailSet:     none("the addresses are the account's settings, not its profile (believed)"),
 		orgdomain.TypeOrgCreated:       none("creation sets it"),
 		orgdomain.TypeOrgProfileChanged: on("the organisation", "domain.md Organisation: profile changed",
@@ -117,14 +145,6 @@ func orgBumpRules() map[eventlog.Type]rule {
 		orgdomain.TypeCollaboratorInvitationRemoved:  none("open: domain.md question 8"),
 		orgdomain.TypeCollaboratorInvitationChanged:  none("open: domain.md question 8"),
 		orgdomain.TypeCollaboratorInvitationDeclined: none("open: domain.md question 8"),
-
-		orgdomain.TypeAppRegistered: none("creation sets it"),
-		orgdomain.TypeAppInstalled:  none("creation sets it"),
-		orgdomain.TypeAppInstallationChanged: {
-			Bumps: "the installation", Status: projection.Believed, Source: "domain.md Apps: the installation's own updated_at",
-			rows: installationBump,
-		},
-		orgdomain.TypeAppUninstalled: none("the installation is gone"),
 
 		orgdomain.TypeTokenIssued:   none("a credential, not something GitHub shows"),
 		orgdomain.TypeUserBlocked:   none("a block is the blocker's settings, not a profile; what it takes bumps nothing either (card 078)"),

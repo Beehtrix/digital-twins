@@ -14,27 +14,31 @@ import (
 )
 
 // Organisation membership and invitation writes (card 076), as command
-// handlers (write.go). Nothing here is recorded: org-writes.sh asks most of
-// it, and docs/rest-organisation.md#membership-and-invitations says what each
-// answers. What is captured is GitHub's invitation rate limit's two answers,
-// a repeated invitation answered 201 with the existing one, and a second
-// cancel answered 204 (docs/raw-captures.md#card-049-progress); the rest is
-// believed, each answer from GitHub's description where it has one.
+// handlers (write.go). org-lifecycle records the invitations, the
+// memberships' removal, accepting, and the outside collaborator writes;
+// org-writes.sh asks the rest, and docs/rest-organisation.md#membership-and-invitations
+// says what each answers. Also captured: GitHub's invitation rate limit's
+// two answers, a repeated invitation answered 201 with the existing one, and
+// a second cancel answered 204 (docs/raw-captures.md#card-049-progress). The
+// rest is believed, each answer from GitHub's description where it has one.
 
-// The refusals' wording. Believed: none was captured, so each follows the
-// pattern of the captured "You must be an admin to view organization pending
-// invitations." where GitHub's wording isn't known.
+// The refusals' wording. Captured where noted; the others follow the pattern
+// of the captured "You must be an admin to view organization pending
+// invitations." where GitHub's wording isn't known. A member's removal of a
+// member is a 404, not a refusal (captured: org-lifecycle 045).
 const (
 	msgCreateInvitationNeedsOwner = "You must be an admin to create an invitation to an organization."
+	// captured: org-lifecycle 005, alpha cancelling charlie's invitation
 	msgCancelInvitationNeedsOwner = "You must be an admin to cancel an invitation to an organization."
 	msgSetMembershipNeedsOwner    = "You must be an admin to add or update an organization membership."
+	// captured: org-lifecycle 015, alpha removing charlie's membership
 	msgRemoveMembershipNeedsOwner = "You must be an admin to remove an organization membership."
-	msgRemoveMemberNeedsOwner     = "You must be an admin to remove an organization member."
-	msgOutsideNeedsOwner          = "You must be an owner of this organization to manage outside collaborators."
-	msgLastOwner                  = "Cannot remove or demote the last owner of an organization."
-	msgOwnMembershipOnly          = "You can only change the visibility of your own membership."
-	msgNotAMember                 = "User is not a member of the organization."
-	msgAlreadyMember              = "Invitee is already a part of this organization"
+	// captured: org-lifecycle 030, alpha removing bravo
+	msgRemoveOutsideNeedsOwner = "You must be an owner of this organization to remove outside collaborators."
+	msgLastOwner               = "Cannot remove or demote the last owner of an organization."
+	msgOwnMembershipOnly       = "You can only change the visibility of your own membership."
+	msgNotAMember              = "User is not a member of the organization."
+	msgAlreadyMember           = "Invitee is already a part of this organization"
 	// msgOutsideIsMember is GitHub's own, from remove-outside-collaborator's
 	// description.
 	msgOutsideIsMember = "You cannot specify an organization member to remove as an outside collaborator."
@@ -53,7 +57,9 @@ const scopeWriteOrg orgdomain.Scope = "write:org"
 // orgOwner is the organisation an owner-only membership write names, after
 // the write gate: its 404 if there is none, 403 with msg for a viewer who
 // isn't an owner (believed: GitHub's description gives these writes a 403),
-// and the 404 for a token without write:org.
+// or the 404 if msg is "" (captured: a member converting a member to an
+// outside collaborator, org-lifecycle 022), and the 404 for a token without
+// write:org.
 func (s *service) orgOwner(ctx context.Context, x *exchange, v auth.Viewer, login, msg string) (orgproj.Org, error) {
 	if err := s.writeGate(x, v); err != nil {
 		return orgproj.Org{}, err
@@ -63,6 +69,9 @@ func (s *service) orgOwner(ctx context.Context, x *exchange, v auth.Viewer, logi
 		return orgproj.Org{}, err
 	}
 	if !o.ViewerIsOwner {
+		if msg == "" {
+			return orgproj.Org{}, x.notFound()
+		}
 		return orgproj.Org{}, x.fail(http.StatusForbidden, msg)
 	}
 	if err := x.requireScope(x.notFound, scopeWriteOrg); err != nil {
@@ -424,10 +433,11 @@ func (s *service) OrgsRemoveMembershipForUser(ctx context.Context, params oas.Or
 // repositories"; the twin keeps their direct grants, as MemberRemoved
 // does). A user who is neither a member nor invited is 204 with nothing
 // changed (believed: the description has no 404); a pending invitee isn't
-// modelled, as whether this cancels the invitation isn't known.
+// modelled, as whether this cancels the invitation isn't known. A member who
+// isn't an owner gets 404 (captured: org-lifecycle 045).
 func (s *service) OrgsRemoveMember(ctx context.Context, params oas.OrgsRemoveMemberParams) (oas.OrgsRemoveMemberRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
-	o, err := s.orgOwner(ctx, x, v, params.Org, msgRemoveMemberNeedsOwner)
+	o, err := s.orgOwner(ctx, x, v, params.Org, "")
 	if err != nil {
 		return nil, err
 	}
@@ -457,11 +467,12 @@ func (s *service) OrgsRemoveMember(ctx context.Context, params oas.OrgsRemoveMem
 
 // OrgsUpdateMembershipForAuthenticatedUser is PATCH
 // /user/memberships/orgs/{org} with state active: the viewer accepting their
-// pending invitation, 200 with the membership, now active, and they join
-// the invitation's teams (GitHub's description). Already active is 200 with
-// nothing changed; no invitation, or one that has expired, is 404; a block
-// since the invitation is 403 (all believed). The accepted scopes are GET
-// /user/memberships/orgs/{org}'s.
+// pending invitation, 202 with the membership, now active (captured:
+// org-lifecycle, bravo's acceptances; GitHub's description says 200), and
+// they join the invitation's teams (GitHub's description). Already active
+// is 200 with nothing changed; no invitation, or one that has expired, is
+// 404; a block since the invitation is 403 (all believed). The accepted
+// scopes are GET /user/memberships/orgs/{org}'s.
 func (s *service) OrgsUpdateMembershipForAuthenticatedUser(ctx context.Context, _ *oas.OrgsUpdateMembershipForAuthenticatedUserReq, params oas.OrgsUpdateMembershipForAuthenticatedUserParams) (oas.OrgsUpdateMembershipForAuthenticatedUserRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
 	if err := s.writeGate(x, v); err != nil {
@@ -481,12 +492,21 @@ func (s *service) OrgsUpdateMembershipForAuthenticatedUser(ctx context.Context, 
 		if err := s.command(x, v, orgdomain.InvitationAccepted{Org: m.Org.Login, Invitee: a.Login}, refusals{
 			notAllowed: x.notFound,
 			blocked:    func() error { return x.fail(http.StatusForbidden, msgBlockedCollaborator) },
+			// captured: org-lifecycle 003, the flagged charlie
+			flagged: func() error {
+				return x.fail(http.StatusUnprocessableEntity, "You cannot accept this invitation because your account has been flagged. If you believe this is a mistake, please contact support.")
+			},
 		}); err != nil {
 			return nil, err
 		}
 		if m, err = s.reader.OwnMembership(ctx, a, params.Org); err != nil {
 			return nil, fmt.Errorf("membership: %w", err)
 		}
+		var out oas.OrgsUpdateMembershipForAuthenticatedUserAccepted
+		if err := decodeInto(x.membership(m), &out); err != nil {
+			return nil, err
+		}
+		return &out, nil
 	}
 	var out oas.OrgsUpdateMembershipForAuthenticatedUserOK
 	if err := decodeInto(x.membership(m), &out); err != nil {
@@ -568,7 +588,7 @@ func (s *service) OrgsRemovePublicMembershipForAuthenticatedUser(ctx context.Con
 // with nothing to remove is 204 with nothing changed (believed).
 func (s *service) OrgsRemoveOutsideCollaborator(ctx context.Context, params oas.OrgsRemoveOutsideCollaboratorParams) (oas.OrgsRemoveOutsideCollaboratorRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
-	o, err := s.orgOwner(ctx, x, v, params.Org, msgOutsideNeedsOwner)
+	o, err := s.orgOwner(ctx, x, v, params.Org, msgRemoveOutsideNeedsOwner)
 	if err != nil {
 		return nil, err
 	}
@@ -603,10 +623,11 @@ func (s *service) OrgsRemoveOutsideCollaborator(ctx context.Context, params oas.
 // grants (orgdomain.MemberConvertedToOutsideCollaborator). With async true
 // the answer is the description's 202, and the conversion is already done:
 // the twin has no queue (believed; GitHub's job would show later). A user
-// who isn't an active member, and the last owner, get the description's 403.
+// who isn't an active member, and the last owner, get the description's 403;
+// a member who isn't an owner gets a 404 (captured: org-lifecycle 022).
 func (s *service) OrgsConvertMemberToOutsideCollaborator(ctx context.Context, req oas.OptOrgsConvertMemberToOutsideCollaboratorReq, params oas.OrgsConvertMemberToOutsideCollaboratorParams) (oas.OrgsConvertMemberToOutsideCollaboratorRes, error) {
 	x, v := exchangeFrom(ctx), auth.ViewerFrom(ctx)
-	o, err := s.orgOwner(ctx, x, v, params.Org, msgOutsideNeedsOwner)
+	o, err := s.orgOwner(ctx, x, v, params.Org, "")
 	if err != nil {
 		return nil, err
 	}

@@ -85,6 +85,10 @@ precondition
 ORG_PROFILE=$(gh_as admin api "/orgs/$O" --jq '{description: (.description // ""), location: (.location // "")}')
 
 pause() { sleep 1.3; }
+# GitHub blocked content creation with a secondary rate limit at the third
+# repository of a run on 2026-12-09 (about 30 writes a minute, under its
+# documented 80): each repository or team that must be created waits first.
+create_pause() { sleep 20; }
 
 # anon has 60 REST requests an hour for the whole machine: the second pass
 # repeats only anonymous writes (the 401s), not its reads.
@@ -121,7 +125,7 @@ repo_pass() { # <n>: a repository's life
   THROWAWAY+=("$R-alpha") # GitHub let a member create one (2026-12-03)
   pause; rest alpha POST "/orgs/$O/repos" "$(jq -nc --arg n "$R-alpha" '{name: $n, private: true}')"; expect 403 404
   pause; arest POST "/orgs/$O/repos" "$(jq -nc --arg n "$R" '{name: $n, private: true}')"; expect 401
-  pause; rest admin POST "/orgs/$O/repos" "$(jq -nc --arg n "$R" '{name: $n, private: true, description: "Capture repository.", has_wiki: true, auto_init: true}')"; must 201
+  create_pause; rest admin POST "/orgs/$O/repos" "$(jq -nc --arg n "$R" '{name: $n, private: true, description: "Capture repository.", has_wiki: true, auto_init: true}')"; must 201
   pause; rest admin POST "/orgs/$O/repos" "$(jq -nc --arg n "$R" '{name: $n, private: true}')"; expect 422
   rest admin POST "/orgs/$O/repos" '{"name":"","private":true}'; expect 422
   rest admin POST "/orgs/$O/repos" '{"private":true}'; expect 422
@@ -138,7 +142,7 @@ repo_pass() { # <n>: a repository's life
   local U="cap-u-${RUN,,}-$1"
   USER_THROWAWAY+=("admin:ghtwin-admin/$U")
   arest POST /user/repos "$(jq -nc --arg n "$U" '{name: $n}')"; expect 401
-  pause; rest admin POST /user/repos "$(jq -nc --arg n "$U" '{name: $n, private: true, description: "Capture repository.", auto_init: true}')"; must 201
+  create_pause; rest admin POST /user/repos "$(jq -nc --arg n "$U" '{name: $n, private: true, description: "Capture repository.", auto_init: true}')"; must 201
   pause; rest admin POST /user/repos "$(jq -nc --arg n "$U" '{name: $n}')"; expect 422
   rest admin POST /user/repos '{"name":""}'; expect 422
   sleep 3
@@ -275,11 +279,11 @@ team_pass() { # <n>
   note "REST $API_VERSION: teams: create (a member is refused), a child team, a member and a repository"
   TEAMS+=("$T-alpha") # GitHub let a member create one (2026-12-03)
   pause; rest alpha POST "/orgs/$O/teams" "$(jq -nc --arg n "$T-alpha" '{name: $n}')"; expect 201 403 404
-  pause; rest admin POST "/orgs/$O/teams" "$(jq -nc --arg n "$T" '{name: $n, description: "Capture team.", privacy: "closed"}')"; must 201
+  create_pause; rest admin POST "/orgs/$O/teams" "$(jq -nc --arg n "$T" '{name: $n, description: "Capture team.", privacy: "closed"}')"; must 201
   local tid; tid=$(last -r .id)
   rest admin POST "/orgs/$O/teams" "$(jq -nc --arg n "$T" '{name: $n}')"; expect 422
-  pause; rest admin POST "/orgs/$O/teams" "$(jq -nc --arg n "$C" --argjson p "$tid" '{name: $n, privacy: "closed", parent_team_id: $p}')"; must 201
-  pause; rest admin POST "/orgs/$O/repos" "$(jq -nc --arg n "$R" '{name: $n, private: true, auto_init: true}')"; must 201
+  create_pause; rest admin POST "/orgs/$O/teams" "$(jq -nc --arg n "$C" --argjson p "$tid" '{name: $n, privacy: "closed", parent_team_id: $p}')"; must 201
+  create_pause; rest admin POST "/orgs/$O/repos" "$(jq -nc --arg n "$R" '{name: $n, private: true, auto_init: true}')"; must 201
   sleep 3
   for p in admin alpha charlie; do
     vrest $p GET "/orgs/$O/teams"
@@ -489,7 +493,7 @@ BRAVO=$(last -r .data.bravo.id)
 note "GraphQL: createRepository: a member is refused, the owner creates a repository, a duplicate and a bad visibility are errors"
 THROWAWAY+=("$G-alpha")
 pause; gql alpha "mutation Create(\$i: CreateRepositoryInput!) { createRepository(input: \$i) { repository { id name } } }" "$(jq -nc --arg n "$G-alpha" --arg o "$ORG_ID" '{i: {name: $n, ownerId: $o, visibility: "PRIVATE", description: "Capture."}}')"
-pause; gql admin "mutation Create(\$i: CreateRepositoryInput!) { createRepository(input: \$i) { clientMutationId repository { id databaseId name nameWithOwner visibility description isPrivate createdAt updatedAt } } }" "$(jq -nc --arg n "$G" --arg o "$ORG_ID" '{i: {name: $n, ownerId: $o, visibility: "PRIVATE", description: "Capture.", clientMutationId: "cap"}}')"
+create_pause; gql admin "mutation Create(\$i: CreateRepositoryInput!) { createRepository(input: \$i) { clientMutationId repository { id databaseId name nameWithOwner visibility description isPrivate createdAt updatedAt } } }" "$(jq -nc --arg n "$G" --arg o "$ORG_ID" '{i: {name: $n, ownerId: $o, visibility: "PRIVATE", description: "Capture.", clientMutationId: "cap"}}')"
 GID=$(last -r .data.createRepository.repository.id)
 [ "$GID" != null ] || { echo "createRepository failed" >&2; exit 1; }
 gql admin "mutation Create(\$i: CreateRepositoryInput!) { createRepository(input: \$i) { repository { id } } }" "$(jq -nc --arg n "$G" --arg o "$ORG_ID" '{i: {name: $n, ownerId: $o, visibility: "PRIVATE"}}')"

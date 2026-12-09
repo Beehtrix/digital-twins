@@ -40,15 +40,25 @@ func jwtOp(id string) bool {
 	return false
 }
 
-// authenticate resolves an operation's caller: a JWT for the App's own
-// operations, a JWT or a token (or nothing) for GET /apps/{slug}, and a
-// token (or nothing) for the rest, where a JWT is an unknown token.
+// strayJWT reports whether a request's credential is a Bearer JWT.
+func strayJWT(r *http.Request) bool {
+	scheme, token, _ := strings.Cut(r.Header.Get("Authorization"), " ")
+	return strings.EqualFold(scheme, "bearer") && auth.LooksLikeJWT(token)
+}
+
+// authenticate resolves an operation's caller: a JWT (or nothing) for the
+// App's own operations, and a token (or nothing) for the rest, GET
+// /apps/{slug} included. There GitHub doesn't look a JWT up as a token: the
+// API meters it as an anonymous caller and answers "Bad credentials", with
+// no version selected (captured: org-apps 006 and 044).
 func (h *Handler) authenticate(w http.ResponseWriter, r *http.Request, op operation) (auth.Credential, bool) {
-	switch {
-	case jwtOp(op.id):
-		return h.authn.AuthenticateApp(w, r, false)
-	case op.id == getBySlugOp:
-		return h.authn.AuthenticateApp(w, r, true)
+	if jwtOp(op.id) {
+		return h.authn.AuthenticateApp(w, r)
+	}
+	if op.id == getBySlugOp && strayJWT(r) {
+		// Metered as an anonymous caller, then refused by the handler
+		// (captured: org-apps 006 and 044).
+		return auth.Credential{}, true
 	}
 	return h.authn.Authenticate(w, r)
 }

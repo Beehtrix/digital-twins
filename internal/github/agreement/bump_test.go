@@ -493,7 +493,7 @@ func repoCases() []bumpCase {
 
 // orgCases are the organisation domain's events.
 func orgCases() []bumpCase {
-	return []bumpCase{
+	return slices.Concat([]bumpCase{
 		// The organisation domain (believed, docs/domain.md).
 		{name: "user created", typ: "user_created", event: fixed(`{"actor":"zed","type":"user_created","payload":{"login":"zed","name":"Zed"}}`), want: nothing},
 		{name: "user's profile changed", typ: "user_profile_changed", event: fixed(`{"actor":"alice","type":"user_profile_changed","payload":{"login":"alice","name":"Alice A."}}`), want: subjects("user alice")},
@@ -534,14 +534,11 @@ func orgCases() []bumpCase {
 		{name: "repository invitation accepted", typ: "collaborator_invitation_accepted",
 			setup: `{"actor":"owen","type":"collaborator_invited","payload":{"repo":"acme/web","user":"frank","permission":"write"}}`,
 			event: fixed(`{"actor":"frank","type":"collaborator_invitation_accepted","payload":{"repo":"acme/web","user":"frank"}}`), want: nothing},
-		// An installation's updatedAt is served by no implemented operation, so
-		// these show only that nothing else moves; the projection's tests
-		// cover the installation's own.
-		{name: "App registered", typ: "app_registered", event: fixed(`{"actor":"owen","type":"app_registered","payload":{"slug":"acme-writer","name":"Acme Writer","owner":"acme"}}`), want: nothing},
-		{name: "App installed", typ: "app_installed", event: fixed(`{"actor":"owen","type":"app_installed","payload":{"app":"acme-writer","org":"acme","repository_selection":"all","permissions":{"metadata":"read"}}}`), want: nothing},
-		{name: "App installation changed", typ: "app_installation_changed", event: fixed(`{"actor":"owen","type":"app_installation_changed","payload":{"app":"acme-writer","org":"acme","repository_selection":"selected","repositories":["api"],"permissions":{"metadata":"read"}}}`), want: nothing},
-		{name: "App uninstalled", typ: "app_uninstalled", event: fixed(`{"actor":"owen","type":"app_uninstalled","payload":{"app":"acme-writer","org":"acme"}}`), want: nothing},
+	}, appCases(), []bumpCase{
 		{name: "two-factor set", typ: "user_two_factor_set", event: fixed(`{"actor":"zed","type":"user_two_factor_set","payload":{"login":"zed","method":"sms"}}`), watch: []string{"user zed"}, want: nothing},
+		// Flagging zed would refuse his later accepts: yan joins only to be flagged.
+		{name: "flagged", typ: "user_flagged", setup: `{"actor":"yan","type":"user_created","payload":{"login":"yan","name":"Yan"}}`,
+			event: fixed(`{"actor":"twin","type":"user_flagged","payload":{"login":"yan"}}`), watch: []string{"user yan"}, want: nothing},
 		{name: "email set", typ: "user_email_set", event: fixed(`{"actor":"zed","type":"user_email_set","payload":{"login":"zed","email":"zed@example.test","primary":true,"verified":true,"visibility":"public"}}`), watch: []string{"user zed"}, want: nothing},
 		// Card 078: frank is a collaborator on acme/web; the block takes it
 		// and moves no updatedAt, the blocker's, the user's or the repository's.
@@ -565,6 +562,20 @@ func orgCases() []bumpCase {
 		{name: "token revoked", typ: "token_revoked", event: fixed(`{"actor":"twin","type":"token_revoked","payload":{"token":"fake-token-zed"}}`), want: nothing},
 		// Last, as later cases would need the repository.
 		{name: "repository deleted", typ: "repo_deleted", event: fixed(`{"actor":"owen","type":"repo_deleted","payload":{"repo":"acme/web"}}`), want: nothing},
+	})
+}
+
+// appCases are the App events.
+func appCases() []bumpCase {
+	return []bumpCase{
+		// An installation's updatedAt is served by no implemented operation, so
+		// these show only that nothing else moves; the projection's tests
+		// cover the installation's own.
+		{name: "App registered", typ: "app_registered", event: fixed(`{"actor":"owen","type":"app_registered","payload":{"slug":"acme-writer","name":"Acme Writer","owner":"acme"}}`), want: nothing},
+		{name: "App installed", typ: "app_installed", event: fixed(`{"actor":"owen","type":"app_installed","payload":{"app":"acme-writer","org":"acme","repository_selection":"all","permissions":{"metadata":"read"}}}`), want: nothing},
+		{name: "App installation changed", typ: "app_installation_changed", event: fixed(`{"actor":"owen","type":"app_installation_changed","payload":{"app":"acme-writer","org":"acme","repository_selection":"selected","repositories":["api"],"permissions":{"metadata":"read"}}}`), want: nothing},
+		{name: "App permissions changed", typ: "app_permissions_changed", event: fixed(`{"actor":"owen","type":"app_permissions_changed","payload":{"app":"acme-writer","permissions":{"metadata":"read","contents":"read"}}}`), want: nothing},
+		{name: "App uninstalled", typ: "app_uninstalled", event: fixed(`{"actor":"owen","type":"app_uninstalled","payload":{"app":"acme-writer","org":"acme"}}`), want: nothing},
 	}
 }
 

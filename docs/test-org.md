@@ -163,7 +163,9 @@ These were observed during setup. They aren't recordings yet, so they count as "
 
 ## Leftovers
 
-**2026-12-03/04, card 049 part 1: the org is not as above until two things are restored.** Capture runs of `scripts/capture/org-writes.sh` spent GitHub's limit of 50 invitation-type changes per organisation per 24 hours (role changes count too), and one died after a role change, so the undo could not run:
+**Restored 2026-12-09** (`restore-org.sh`, 02:03Z): alpha is a plain member again and charlie has a new pending invitation (13:05:21+11:00; it expires 2026-12-16). Checked again at 03:16Z, after two stopped runs of `org-writes.sh`: only the four lab repositories, no teams, the description as above. What follows is the history.
+
+**2026-12-03/04, card 049 part 1: the org was not as above until two things were restored.** Capture runs of `scripts/capture/org-writes.sh` spent GitHub's limit of 50 invitation-type changes per organisation per 24 hours (role changes count too), and one died after a role change, so the undo could not run:
 
 - `ghtwin-alpha` is an **owner** (`role: admin`), not a plain member. Restore with `PUT /orgs/ghtwin-lab/memberships/ghtwin-alpha` `{"role":"member"}` as `ghtwin-admin`.
 - `ghtwin-charlie` has **no pending invitation** (its invitation was cancelled and the re-invite was refused as "Over invitation rate limit"). Restore with `POST /orgs/ghtwin-lab/invitations` `{"invitee_id": 362330955, "role": "direct_member"}` as `ghtwin-admin`. It is a clean non-member until then, so reads of it recorded in the meantime (none: `org-users` ran before) would differ from the lab.
@@ -174,7 +176,7 @@ Both calls answer 403 or 422 until the limit clears (the window is rolling: abou
 
 The sitting that records what milestone 1 still lacks (card 049; prepared by card 087). Every script below has been dry-run against the twin. One sitting, inside **one 24-hour invitation window**, on Jack's machine, with bash 4 or later, `jq`, `curl`, `openssl` and the personas' gh logins.
 
-**Before the day.** Make no invitation, role change or membership change in the org for the 24 hours before (the window is rolling). Unlock 1Password (`org-apps.sh` reads the reader App's key).
+**Before the day.** Make no invitation, role change or membership change in the org for the 24 hours before (the window is rolling), and no content creation as admin (repositories, issues, comments) for many hours before: GitHub's secondary content-creation limit stopped `org-writes.sh` on 2026-12-09 after two repositories and still refused an hour later ([raw captures](raw-captures.md#card-049-progress)). Unlock 1Password (`org-apps.sh` reads the reader App's key).
 
 1. **Tokens.** Each persona's gh token needs these scopes; `restore-org.sh` checks them and prints the command for any that's missing (`GH_CONFIG_DIR=~/.config/gh-ghtwin/<persona> gh auth refresh -h github.com -s <scopes>`, approved in the persona's Firefox container):
 

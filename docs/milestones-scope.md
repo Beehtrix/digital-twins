@@ -146,7 +146,7 @@ Every operation in `rest.txt` carries a profile (the second column). A recording
 
 GraphQL is checked per type, not per field: one query per in-scope type reading every in-scope field as the owner and as the reader App (`anon` is refused outright), then the viewer-dependent fields (`viewerPermission`, `viewerCanAdminister`, `pendingMembers`, `membersWithRole`, invitations) as each viewer kind. Every mutation is recorded as a permitted and a denied viewer, with one validation error, and a read afterwards. Every query is also asked by node ID (`node`, `nodes`).
 
-**A recording must exist in both API versions.** A script runs once per `X-GitHub-Api-Version` (the capture library needs a version parameter; [card 048](../tasks/ready/048-capture-as-apps.md) doesn't add one yet); the second pass of a write script restores what the first changed.
+**A recording must exist in both API versions.** A script runs once per `X-GitHub-Api-Version` (the capture library needs a version parameter; [card 048](../tasks/done/048-capture-as-apps.md) doesn't add one yet); the second pass of a write script restores what the first changed.
 
 **An operation that can't be recorded** (the Free plan refuses it, it needs a secret, it can't be undone) is moved to `out` in `rest.rules` with the reason, by the capture card that found out, so the number the milestone is held to shrinks in the open, never silently.
 

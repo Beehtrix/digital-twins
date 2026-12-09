@@ -1,0 +1,5 @@
+{
+  "kind": "note",
+  "text": "REST 2026-03-10: reader-app makes an installation token narrowed to sandbox-a and two permissions, uses it, revokes it",
+  "captured_at": "2026-12-09T02:04:00Z"
+}

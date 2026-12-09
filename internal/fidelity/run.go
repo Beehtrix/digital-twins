@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/fidelity/lab"
@@ -120,7 +121,7 @@ func run(ctx context.Context, root string, effects map[string][]eventlog.Type, w
 		// tells with the other API's unimplemented write.
 		seed, left := plan.Without(s.Name, claimed(sent(rec, effects, matcher)))
 		world := World{
-			Seed: seed, Tokens: lab.Personas(), Wrap: wrap, Feed: left,
+			Seed: seed, Tokens: personas(rec), JWTs: lab.JWTs(), Minted: lab.Minted(), Wrap: wrap, Feed: left,
 			Implements: func(op string) bool { _, ok := effects[op]; return ok },
 		}
 		rec.Header.Recording = s.Name
@@ -151,4 +152,15 @@ func skipSteps(rec *Recording, s Scenario) int {
 	n := len(rec.Steps)
 	rec.Steps = slices.DeleteFunc(rec.Steps, func(st Step) bool { return st.Kind == KindRead && s.skips(st) })
 	return n - len(rec.Steps)
+}
+
+// personas are the tokens the replay of rec sends: the lab's personas as
+// they were when its capture began (lab.PersonasAt), the first step's time.
+func personas(rec *Recording) map[string]string {
+	for _, s := range rec.Steps {
+		if t, err := time.Parse(time.RFC3339, s.At); err == nil {
+			return lab.PersonasAt(t)
+		}
+	}
+	return lab.Personas()
 }

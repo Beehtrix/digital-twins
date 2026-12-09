@@ -78,7 +78,10 @@ func (x situation) accessOf(v world.Viewer, repo string) access {
 		b := obj(r.body)
 		a.private = b["private"] == true
 		a.level = "READ"
-		if l, ok := level(b["permissions"], b["permissions"] != nil); ok {
+		// An installation token's flags are all false on every repository
+		// it reads (captured: org-apps 010): it has permissions, not a
+		// role, and the 200 says it reads.
+		if l, ok := level(b["permissions"], b["permissions"] != nil); ok && l != "NONE" {
 			a.level, _ = l.(string)
 		}
 	}

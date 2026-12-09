@@ -1,0 +1,303 @@
+{
+  "kind": "exchange",
+  "captured_at": "2026-12-09T02:03:53Z",
+  "persona": "admin",
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/apps/ghtwin-app-reader",
+    "headers": [
+      [
+        "accept",
+        "application/vnd.github+json"
+      ],
+      [
+        "user-agent",
+        "ghtwin-capture"
+      ],
+      [
+        "x-github-api-version",
+        "2022-11-28"
+      ],
+      [
+        "authorization",
+        "Bearer <admin token>"
+      ]
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": [
+      [
+        "date",
+        "Wed, 09 Dec 2026 02:03:53 GMT"
+      ],
+      [
+        "content-type",
+        "application/json; charset=utf-8"
+      ],
+      [
+        "content-length",
+        "5454"
+      ],
+      [
+        "cache-control",
+        "private, max-age=60, s-maxage=60"
+      ],
+      [
+        "vary",
+        "Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With"
+      ],
+      [
+        "etag",
+        "\"b4736a96d475d06725b5af41525e07223c9eac0f043188937b81934cf85052bb\""
+      ],
+      [
+        "x-oauth-scopes",
+        "admin:org, delete_repo, gist, repo"
+      ],
+      [
+        "x-accepted-oauth-scopes",
+        ""
+      ],
+      [
+        "x-oauth-client-id",
+        "178c6fc778ccc68e1d6a"
+      ],
+      [
+        "x-github-media-type",
+        "github.v3; format=json"
+      ],
+      [
+        "x-github-api-version-selected",
+        "2022-11-28"
+      ],
+      [
+        "access-control-expose-headers",
+        "ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning"
+      ],
+      [
+        "access-control-allow-origin",
+        "*"
+      ],
+      [
+        "strict-transport-security",
+        "max-age=31536000; includeSubdomains; preload"
+      ],
+      [
+        "x-frame-options",
+        "deny"
+      ],
+      [
+        "x-content-type-options",
+        "nosniff"
+      ],
+      [
+        "x-xss-protection",
+        "0"
+      ],
+      [
+        "referrer-policy",
+        "origin-when-cross-origin, strict-origin-when-cross-origin"
+      ],
+      [
+        "content-security-policy",
+        "default-src 'none'"
+      ],
+      [
+        "server",
+        "github.com"
+      ],
+      [
+        "x-ratelimit-limit",
+        "5000"
+      ],
+      [
+        "x-ratelimit-remaining",
+        "4978"
+      ],
+      [
+        "x-ratelimit-reset",
+        "1796782269"
+      ],
+      [
+        "x-ratelimit-used",
+        "22"
+      ],
+      [
+        "x-ratelimit-resource",
+        "core"
+      ],
+      [
+        "x-github-request-id",
+        "C356:16437E:12CE7F:1D0137:6B18B709"
+      ],
+      [
+        "x-github-edge-region",
+        "<redacted>"
+      ]
+    ],
+    "body": {
+      "id": 5965400,
+      "client_id": "Iv23liUPkZscxJs1XdUs",
+      "slug": "ghtwin-app-reader",
+      "node_id": "A_kwHOFZhgG84AWwZY",
+      "owner": {
+        "login": "ghtwin-lab",
+        "id": 362307611,
+        "node_id": "O_kgDOFZhgGw",
+        "avatar_url": "https://avatars.githubusercontent.com/u/362307611?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ghtwin-lab",
+        "html_url": "https://github.com/ghtwin-lab",
+        "followers_url": "https://api.github.com/users/ghtwin-lab/followers",
+        "following_url": "https://api.github.com/users/ghtwin-lab/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ghtwin-lab/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ghtwin-lab/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ghtwin-lab/subscriptions",
+        "organizations_url": "https://api.github.com/users/ghtwin-lab/orgs",
+        "repos_url": "https://api.github.com/users/ghtwin-lab/repos",
+        "events_url": "https://api.github.com/users/ghtwin-lab/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ghtwin-lab/received_events",
+        "type": "Organization",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "name": "ghtwin-app-reader",
+      "description": "Read-only App for recording fidelity tests. Test data only.",
+      "external_url": "https://github.com/jay-aye-see-kay/digital-twins",
+      "html_url": "https://github.com/apps/ghtwin-app-reader",
+      "created_at": "2026-11-28T11:50:19Z",
+      "updated_at": "2026-11-28T12:25:48Z",
+      "permissions": {
+        "actions": "read",
+        "actions_variables": "read",
+        "administration": "read",
+        "agent_secrets": "read",
+        "agent_tasks": "read",
+        "agent_variables": "read",
+        "artifact_metadata": "read",
+        "attestations": "read",
+        "blocking": "read",
+        "checks": "read",
+        "codespaces": "read",
+        "codespaces_lifecycle_admin": "read",
+        "codespaces_metadata": "read",
+        "codespaces_user_secrets": "read",
+        "code_quality": "read",
+        "contents": "read",
+        "copilot_agent_settings": "read",
+        "copilot_editor_context": "read",
+        "copilot_messages": "read",
+        "custom_properties_for_organizations": "read",
+        "dependabot_secrets": "read",
+        "deployments": "read",
+        "discussions": "read",
+        "emails": "read",
+        "enterprise_ai_controls": "read",
+        "enterprise_billing": "read",
+        "enterprise_bypass_requests": "read",
+        "enterprise_copilot_licenses": "read",
+        "enterprise_copilot_metrics": "read",
+        "enterprise_copilot_usage": "read",
+        "enterprise_credentials": "read",
+        "enterprise_custom_enterprise_roles": "read",
+        "enterprise_custom_org_roles": "read",
+        "enterprise_custom_properties": "read",
+        "enterprise_custom_properties_for_organizations": "read",
+        "enterprise_delegate_policies": "read",
+        "enterprise_innersource_vulnerabilities": "read",
+        "enterprise_ip_allow_list": "read",
+        "enterprise_license_policy": "read",
+        "enterprise_organization_installations": "read",
+        "enterprise_organization_installation_repositories": "read",
+        "enterprise_people": "read",
+        "enterprise_scim": "read",
+        "enterprise_security_products": "read",
+        "enterprise_settings": "read",
+        "enterprise_sso": "read",
+        "enterprise_teams": "read",
+        "enterprise_two_factor_authentication": "read",
+        "environments": "read",
+        "followers": "read",
+        "git_signing_ssh_public_keys": "read",
+        "gpg_keys": "read",
+        "interaction_limits": "read",
+        "issues": "read",
+        "issue_fields": "read",
+        "issue_types": "read",
+        "keys": "read",
+        "license_compliance_alerts": "read",
+        "members": "read",
+        "merge_queues": "read",
+        "metadata": "read",
+        "organization_actions_variables": "read",
+        "organization_administration": "read",
+        "organization_agent_secrets": "read",
+        "organization_agent_variables": "read",
+        "organization_announcement_banners": "read",
+        "organization_api_insights": "read",
+        "organization_campaigns": "read",
+        "organization_codespaces": "read",
+        "organization_codespaces_secrets": "read",
+        "organization_codespaces_settings": "read",
+        "organization_code_scanning_dismissal_requests": "read",
+        "organization_copilot_agent_settings": "read",
+        "organization_copilot_metrics": "read",
+        "organization_copilot_requests": "read",
+        "organization_copilot_seat_management": "read",
+        "organization_copilot_spaces": "read",
+        "organization_credentials": "read",
+        "organization_custom_org_roles": "read",
+        "organization_custom_properties": "read",
+        "organization_custom_roles": "read",
+        "organization_dependabot_dismissal_requests": "read",
+        "organization_dependabot_secrets": "read",
+        "organization_events": "read",
+        "organization_external_properties_for_repos": "read",
+        "organization_hooks": "read",
+        "organization_innersource_vulnerabilities": "read",
+        "organization_ip_allow_list": "read",
+        "organization_models": "read",
+        "organization_network_configurations": "read",
+        "organization_personal_access_tokens": "read",
+        "organization_personal_access_token_requests": "read",
+        "organization_plan": "read",
+        "organization_private_registries": "read",
+        "organization_projects": "read",
+        "organization_runner_custom_images": "read",
+        "organization_secrets": "read",
+        "organization_secret_scanning_bypass_requests": "read",
+        "organization_self_hosted_runners": "read",
+        "organization_user_blocking": "read",
+        "organization_verifiable_domains": "read",
+        "org_copilot_content_exclusion": "read",
+        "packages": "read",
+        "pages": "read",
+        "plan": "read",
+        "plugin_gateway_connections": "read",
+        "pull_requests": "read",
+        "repository_advisories": "read",
+        "repository_custom_properties": "read",
+        "repository_hooks": "read",
+        "repository_license_policy": "read",
+        "repository_projects": "read",
+        "repo_secret_scanning_dismissal_requests": "read",
+        "secrets": "read",
+        "secret_scanning_alerts": "read",
+        "secret_scanning_bypass_requests": "read",
+        "secret_scanning_dismissal_requests": "read",
+        "security_events": "read",
+        "starring": "read",
+        "statuses": "read",
+        "user_events": "read",
+        "user_issue_fields": "read",
+        "user_issue_types": "read",
+        "user_models": "read",
+        "vulnerability_alerts": "read",
+        "watching": "read"
+      },
+      "events": []
+    }
+  }
+}

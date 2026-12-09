@@ -21,6 +21,10 @@ const (
 	// It is wrapped beside eventlog.ErrInvalid, so an API that doesn't
 	// answer a block on its own answers it as RefusedInvalid.
 	RefusedBlocked
+	// RefusedFlagged is ErrFlagged: refused because the account is
+	// flagged. It is wrapped beside eventlog.ErrNotAllowed, so an API that
+	// doesn't answer a flag on its own answers it as RefusedNotAllowed.
+	RefusedFlagged
 	// RefusedNotAllowed is eventlog.ErrNotAllowed: a rule says no.
 	RefusedNotAllowed
 	// RefusedExists is eventlog.ErrExists: the name or thing is taken.
@@ -40,6 +44,8 @@ func RefusalOf(err error) Refusal {
 		return NotRefused
 	case errors.Is(err, ErrBlocked):
 		return RefusedBlocked
+	case errors.Is(err, ErrFlagged):
+		return RefusedFlagged
 	case errors.Is(err, eventlog.ErrNotAllowed):
 		return RefusedNotAllowed
 	case errors.Is(err, eventlog.ErrExists):

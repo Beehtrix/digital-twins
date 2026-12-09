@@ -42,6 +42,9 @@ type exchange struct {
 	problem  *problem
 	viewer   auth.Viewer
 	cred     auth.Credential
+	// strayJWT says the caller sent an App's JWT to GET /apps/{slug}, which
+	// takes a token: metered as anonymous, then refused (apps_auth.go).
+	strayJWT bool
 	// lastModified is the Last-Modified of a single resource, set by its
 	// operation: when it was last updated (conditional.go).
 	lastModified time.Time
@@ -91,6 +94,8 @@ type problem struct {
 	entries []*obj
 	// edge says GitHub's edge answers it, not the API (internal/github/edge).
 	edge bool
+	// unversioned says the API answers it without selecting a version.
+	unversioned bool
 }
 
 // listOwnReposOp is GET /user/repos.
@@ -218,6 +223,9 @@ func (p *problem) write(w http.ResponseWriter, x *exchange) {
 	}
 	if p.edge {
 		edge.Mark(w.Header(), edge.Edge)
+	}
+	if p.unversioned {
+		w.Header().Del(versionSelectedHeader)
 	}
 	writeJSON(w, p.status, body)
 }

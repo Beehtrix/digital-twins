@@ -32,11 +32,12 @@ type accepted struct {
 }
 
 // installationOnly reports whether an implemented operation has no scopes:
-// it takes an App's JWT, or an installation token (apps_auth.go), never a
-// user's.
-func installationOnly(op string) bool {
-	return jwtOp(op) || op == listInstallationReposOp || op == revokeTokenOp
-}
+// it takes an App's JWT (apps_auth.go), never a user's token, which it
+// answers 401 with no OAuth headers (captured: org-apps 033). The
+// installation token's operations answer a user's token 403 with an empty
+// X-Accepted-OAuth-Scopes (captured: org-apps 035 and 036), so they have a
+// line.
+func installationOnly(op string) bool { return jwtOp(op) }
 
 // parseAcceptedScopes reads accepted_scopes.txt, and fails unless it has
 // exactly one line for each implemented operation (operations.txt) but the
