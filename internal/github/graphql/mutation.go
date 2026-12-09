@@ -149,6 +149,20 @@ var mutationWrites = map[string]struct { //nolint:gochecknoglobals // a constant
 	"createIssueType": {auth.BotUnmodelled, issueTypesWrite},
 	"updateIssueType": {auth.BotUnmodelled, issueTypesWrite},
 	"deleteIssueType": {auth.BotUnmodelled, issueTypesWrite},
+	// Card 092: the issue mutations, an App's with issues=write (and a
+	// pull request's lock with pull_requests=write) believed from GitHub's
+	// docs; no capture has an installation write an issue, so a bot's
+	// isn't modelled (the author and actor would be its bot).
+	"createIssue":            {auth.BotUnmodelled, issuesWrite},
+	"updateIssue":            {auth.BotUnmodelled, issuesWrite},
+	"closeIssue":             {auth.BotUnmodelled, issuesWrite},
+	"reopenIssue":            {auth.BotUnmodelled, issuesWrite},
+	"unmarkIssueAsDuplicate": {auth.BotUnmodelled, issuesWrite},
+	"updateIssueIssueType":   {auth.BotUnmodelled, issuesWrite},
+	"deleteIssue":            {auth.BotUnmodelled, issuesWrite},
+	"transferIssue":          {auth.BotUnmodelled, issuesWrite},
+	"lockLockable":           {auth.BotUnmodelled, issuesOrPullsWrite},
+	"unlockLockable":         {auth.BotUnmodelled, issuesOrPullsWrite},
 }
 
 var (
@@ -157,26 +171,37 @@ var (
 	membersWrite  = auth.Permissions{{permMembers: levelWrite}}                   //nolint:gochecknoglobals // a constant set
 	// issueTypesWrite is an organisation's issue type writes' (card 090).
 	issueTypesWrite = auth.Permissions{{"issue_types": levelWrite}} //nolint:gochecknoglobals // a constant set
+	// issuesWrite is an issue's writes' (card 092), issuesOrPullsWrite a
+	// lock's, on an issue or a pull request.
+	issuesWrite        = auth.Permissions{{permIssues: levelWrite}}                          //nolint:gochecknoglobals // a constant set
+	issuesOrPullsWrite = auth.Permissions{{permIssues: levelWrite}, {permPulls: levelWrite}} //nolint:gochecknoglobals // a constant set
 )
 
 // command appends a mutation's one event, caused by the viewer and stamped
 // with the clock's now. The projection has applied it when command returns.
 func (r *Resolver) command(ctx context.Context, field string, p eventlog.Payload, rf refusals) error {
+	_, err := r.commandEvent(ctx, field, p, rf)
+	return err
+}
+
+// commandEvent is command, returning the event appended (a create reads
+// what it made by the event's sequence).
+func (r *Resolver) commandEvent(ctx context.Context, field string, p eventlog.Payload, rf refusals) (eventlog.Event, error) {
 	if r.writer == nil {
-		return fmt.Errorf("%w: %s", errNoWriter, field)
+		return eventlog.Event{}, fmt.Errorf("%w: %s", errNoWriter, field)
 	}
-	_, err := r.writer.Append(auth.CredentialFrom(ctx), p)
+	ev, err := r.writer.Append(auth.CredentialFrom(ctx), p)
 	if err == nil {
-		return nil
+		return ev, nil
 	}
 	k := orgdomain.RefusalOf(err)
 	if k == orgdomain.NotRefused {
-		return fmt.Errorf("twin: %w", err)
+		return eventlog.Event{}, fmt.Errorf("twin: %w", err)
 	}
 	if answer := rf.answer(k); answer != nil {
-		return answer()
+		return eventlog.Event{}, answer()
 	}
-	return fmt.Errorf("%w: %s: %w", errUnmapped, field, err)
+	return eventlog.Event{}, fmt.Errorf("%w: %s: %w", errUnmapped, field, err)
 }
 
 // noPermission is GitHub's FORBIDDEN for a user who may not run a mutation

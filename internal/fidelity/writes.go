@@ -10,6 +10,9 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/orgdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
+	"github.com/jay-aye-see-kay/digital-twins/internal/scope"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // ErrWriteEffects means the table of what the twin's write operations cause
@@ -147,6 +150,89 @@ var WriteEffects = map[string][]eventlog.Type{ //nolint:gochecknoglobals // the 
 	},
 	"issues/lock":   {prdomain.TypeIssueLocked},
 	"issues/unlock": {prdomain.TypeIssueUnlocked},
+	// Card 092: the issue mutations. updateIssue appends one event per
+	// cause its input sets.
+	"Mutation.createIssue": {prdomain.TypeIssueOpened},
+	"Mutation.updateIssue": {
+		prdomain.TypeIssueEdited, prdomain.TypeIssueLabeled, prdomain.TypeIssueUnlabeled, prdomain.TypeIssueAssigned,
+		prdomain.TypeIssueUnassigned, prdomain.TypeIssueMilestoned, prdomain.TypeIssueDemilestoned, prdomain.TypeIssueClosed,
+		prdomain.TypeIssueReopened, prdomain.TypeIssueTypeChanged,
+	},
+	"Mutation.closeIssue":             {prdomain.TypeIssueClosed, prdomain.TypeIssueReasonChanged},
+	"Mutation.reopenIssue":            {prdomain.TypeIssueReopened},
+	"Mutation.unmarkIssueAsDuplicate": {prdomain.TypeIssueReasonChanged},
+	"Mutation.lockLockable":           {prdomain.TypeIssueLocked},
+	"Mutation.unlockLockable":         {prdomain.TypeIssueUnlocked},
+	"Mutation.updateIssueIssueType":   {prdomain.TypeIssueTypeChanged},
+	"Mutation.deleteIssue":            {prdomain.TypeIssueDeleted},
+	"Mutation.transferIssue":          {prdomain.TypeIssueTransferred},
+}
+
+// sent is effects narrowed to the write operations a recording sends: a REST
+// write by its operation, a GraphQL write by its mutations' root fields. A
+// GraphQL write whose query doesn't parse keeps every mutation's line, as
+// before the narrowing (card 092: an event type a mutation makes, like
+// issue_locked, is also told by captures that lock with REST, which the twin
+// may not implement).
+func sent(rec *Recording, effects map[string][]eventlog.Type, m *scope.Matcher) map[string][]eventlog.Type {
+	out := map[string][]eventlog.Type{}
+	keep := func(op string) {
+		if types, ok := effects[op]; ok {
+			out[op] = types
+		}
+	}
+	for _, st := range rec.Steps {
+		if st.Kind != KindWrite {
+			continue
+		}
+		if !strings.HasPrefix(st.Request.Path, "/graphql") {
+			if o, ok := m.Match(st.Request.Method, st.Request.Path); ok {
+				keep(o.ID)
+			}
+			continue
+		}
+		fields, ok := mutationFields(st.Request.Body)
+		if !ok {
+			for op := range effects {
+				if strings.HasPrefix(op, "Mutation.") {
+					keep(op)
+				}
+			}
+			continue
+		}
+		for _, f := range fields {
+			keep("Mutation." + f)
+		}
+	}
+	return out
+}
+
+// mutationFields is the root fields of a GraphQL request body's mutations.
+func mutationFields(body any) ([]string, bool) {
+	b, ok := body.(map[string]any)
+	if !ok {
+		return nil, false
+	}
+	q, ok := b["query"].(string)
+	if !ok {
+		return nil, false
+	}
+	doc, err := parser.ParseQuery(&ast.Source{Input: q})
+	if err != nil {
+		return nil, false
+	}
+	var out []string
+	for _, op := range doc.Operations {
+		if op.Operation != ast.Mutation {
+			continue
+		}
+		for _, sel := range op.SelectionSet {
+			if f, ok := sel.(*ast.Field); ok {
+				out = append(out, f.Name)
+			}
+		}
+	}
+	return out, true
 }
 
 // claimed is the event types some operation in effects appends.

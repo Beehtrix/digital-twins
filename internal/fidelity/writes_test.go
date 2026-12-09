@@ -18,6 +18,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog/prdomain"
 	"github.com/jay-aye-see-kay/digital-twins/internal/fidelity/lab"
+	"github.com/jay-aye-see-kay/digital-twins/internal/scope"
 )
 
 // stubEffects is the test-only operation card 053's mechanism is shown with:
@@ -91,7 +92,8 @@ func withEffects(extra map[string][]eventlog.Type) map[string][]eventlog.Type {
 
 // replayWith replays pr-bumps against a lab that leaves out what the twin
 // implements and claims covers, with the twin wrapped by wrap (a stub's
-// operations).
+// operations). As run's, only the writes pr-bumps sends claim their events
+// (sent): updateIssue's issue_labeled mustn't take the lab's REST label acts.
 func replayWith(claims map[string][]eventlog.Type, wrap func(http.Handler) http.Handler) ([]StepResult, error) {
 	claims = withEffects(claims)
 	plan, err := lab.NewPlan()
@@ -108,7 +110,11 @@ func replayWith(claims map[string][]eventlog.Type, wrap func(http.Handler) http.
 		return nil, err
 	}
 	rec.Header.Recording = scPRBumps
-	seed, left := plan.Without(scPRBumps, claimed(claims))
+	sf, err := loadScope(root)
+	if err != nil {
+		return nil, err
+	}
+	seed, left := plan.Without(scPRBumps, claimed(sent(rec, claims, scope.NewMatcher(sf.ops))))
 	world := World{
 		Seed: seed, Tokens: lab.Personas(), Wrap: wrap, Feed: left,
 		Implements: func(op string) bool { _, ok := claims[op]; return ok },

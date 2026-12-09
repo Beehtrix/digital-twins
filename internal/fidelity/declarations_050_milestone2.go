@@ -1,5 +1,7 @@
 package fidelity
 
+import "slices"
+
 // Card 050's captures (milestone 2: issues). The twin serves an issue only as
 // a pull request's issue facet, so every read of a plain issue, comment,
 // label, milestone, event or timeline in these scenarios, and the state a
@@ -13,7 +15,7 @@ const causeM2 = "milestone 2 not implemented yet (card 050's captures; the imple
 func milestone2Declarations() []Declared {
 	const plain = "the twin has no plain issues, comments, labels or milestones of a repository created in the capture (card 089); the throwaway repository's reads and writes differ from GitHub's"
 	return []Declared{
-		{Cause: causeM2, Reason: plain, Scenario: scIssuesGraphQL, NotSteps: issueTypeGraphQLSteps},
+		{Cause: causeM2, Reason: plain, Scenario: scIssuesGraphQL, NotSteps: slices.Concat(issueTypeGraphQLSteps, issueGraphQLSteps())},
 		{Cause: causeM2, Reason: plain, Scenario: scIssuesREST, NotRequest: issueTypeRequests, NotSteps: issueWriteSteps},
 	}
 }

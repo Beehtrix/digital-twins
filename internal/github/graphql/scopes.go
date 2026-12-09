@@ -127,6 +127,19 @@ func fieldScopes() map[string][]orgdomain.Scope {
 		// accepts (X-Accepted-OAuth-Scopes, captured), as Team.invitations
 		// mirrors REST's.
 		"Organization.issueTypes": issueTypeReadScopes,
+		// Card 092: the issue mutations, repo or public_repo, as REST's
+		// issue writes (believed: createIssue's X-Accepted-OAuth-Scopes was
+		// repo, captured, to a token holding it).
+		"Mutation.createIssue":            repoScopes,
+		"Mutation.updateIssue":            repoScopes,
+		"Mutation.closeIssue":             repoScopes,
+		"Mutation.reopenIssue":            repoScopes,
+		"Mutation.unmarkIssueAsDuplicate": repoScopes,
+		"Mutation.lockLockable":           repoScopes,
+		"Mutation.unlockLockable":         repoScopes,
+		"Mutation.updateIssueIssueType":   repoScopes,
+		"Mutation.deleteIssue":            repoScopes,
+		"Mutation.transferIssue":          repoScopes,
 	}
 }
 

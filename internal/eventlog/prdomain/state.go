@@ -39,6 +39,7 @@ type repoState struct {
 type label struct{ name string }
 
 type milestone struct {
+	title string
 	state MilestoneState
 }
 
@@ -250,7 +251,7 @@ func (*Domain) Payloads() []eventlog.Payload {
 		LabelCreated{}, LabelChanged{}, LabelDeleted{}, MilestoneCreated{}, MilestoneChanged{}, ReviewRuleSet{}, CommitsPushed{},
 		IssueOpened{}, IssueEdited{}, IssueClosed{}, IssueReopened{}, IssueReasonChanged{}, IssueTypeChanged{},
 		IssueLabeled{}, IssueUnlabeled{}, IssueMilestoned{}, IssueDemilestoned{}, IssueAssigned{}, IssueUnassigned{},
-		IssueLocked{}, IssueUnlocked{},
+		IssueLocked{}, IssueUnlocked{}, IssueDeleted{}, IssueTransferred{},
 		PROpened{}, PREdited{}, PRClosed{}, PRReopened{}, PRMerged{}, PRReadyForReview{}, PRConvertedToDraft{},
 		PRReviewRequested{}, PRReviewRequestRemoved{}, HeadRefDeleted{},
 		IssueCommentPosted{}, IssueCommentEdited{}, IssueCommentDeleted{},

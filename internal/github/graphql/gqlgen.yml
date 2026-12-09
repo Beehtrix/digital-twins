@@ -145,6 +145,23 @@ models:
       # Card 090: the owner's issue types, enabled only.
       issueType: { resolver: true }
       issueTypes: { resolver: true }
+      # Card 092: an issue by number.
+      issue: { resolver: true }
+      issueOrPullRequest: { resolver: true }
+  # Card 092: a plain issue. Its labels take arguments; its type is the
+  # owner's, and duplicateOf another issue, read when asked for.
+  Issue:
+    fields:
+      labels: { resolver: true }
+      issueType: { resolver: true }
+      duplicateOf: { resolver: true }
+      titleHTML: { resolver: true }
+  # Card 092: a null milestoneId or issueTypeId removes it, an absent one
+  # leaves it.
+  UpdateIssueInput:
+    fields:
+      milestoneId: { omittable: true }
+      issueTypeId: { omittable: true }
   # The pull request domain (card 018). A connection, or a field that reads
   # another row (a back-pointer, a commit), is read when it is asked for: the
   # simple fields are set when the pull request is converted.

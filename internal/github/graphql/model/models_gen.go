@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+
+	"github.com/99designs/gqlgen/graphql"
 )
 
 // Represents an object which can take actions on GitHub. Typically a User or Bot.
@@ -31457,13 +31459,13 @@ type UpdateIssueInput struct {
 	// The Issue Type to set on this issue, with optional rationale. Mutually exclusive with `issueTypeId`.
 	IssueType *IssueTypeUpdateInput `json:"issueType,omitempty"`
 	// The ID of the Issue Type for this issue.
-	IssueTypeID *string `json:"issueTypeId,omitempty"`
+	IssueTypeID graphql.Omittable[*string] `json:"issueTypeId,omitempty"`
 	// An array of Node IDs of labels for this issue.
 	LabelIds []string `json:"labelIds,omitempty"`
 	// An array of labels to set on this issue, each with optional rationale or suggest flag. Mutually exclusive with `labelIds`.
 	Labels []*LabelUpdateInput `json:"labels,omitempty"`
 	// The Node ID of the milestone for this issue.
-	MilestoneID *string `json:"milestoneId,omitempty"`
+	MilestoneID graphql.Omittable[*string] `json:"milestoneId,omitempty"`
 	// An array of Node IDs for projects associated with this issue.
 	ProjectIds []string `json:"projectIds,omitempty"`
 	// The desired issue state.

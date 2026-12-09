@@ -52,6 +52,7 @@ func tellStory(step time.Duration) *story.World {
 	ops := w.Repo("acme/ops").By("bob")
 	ops.Branch("secret").From("main").Push(story.Commit("A secret").File("s.txt", "s\n"))
 	ops.OpenPR("bob", "A secret").Head("secret")
+	movedIssues(api)
 
 	// A repository with a pull request, reviewed and labelled, deleted.
 	acme.Repo("scratch").AutoInit().Collaborator("bob", orgdomain.Write)
@@ -83,6 +84,23 @@ func plainIssues(api *story.RepoRef) {
 	idea.Number()
 	idea.By("erin").Close(prdomain.NotPlanned)
 	idea.By("erin").ChangeReason(prdomain.Completed)
+}
+
+// movedIssues are card 092's: an issue opened with a type, given another,
+// closed and its type removed; one deleted; and one,
+// labelled and in a milestone, transferred to the private repository,
+// where it takes the next number, keeps the label (ops has the default question
+// too) and loses the milestone (ops has none), and is commented on there.
+func movedIssues(api *story.RepoRef) {
+	typed := api.OpenIssue("alice", "Typed").WithType("Bug")
+	typed.Number()
+	typed.By("alice").Type("Feature").Close("").Type("")
+	spam := api.OpenIssue("erin", "Spam")
+	spam.Number()
+	spam.By("alice").Delete()
+	moving := api.OpenIssue("alice", "Moving").WithLabels("question").InMilestone(1)
+	moving.Number()
+	moving.By("alice").TransferTo("acme/ops").Comment("Moved here.")
 }
 
 // firstPull is PR 1: bob's feature, reviewed, replied to, resolved, outdated by

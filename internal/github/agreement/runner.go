@@ -23,8 +23,9 @@ type cast struct {
 	// pulls are "owner/name#number", with one missing number in a real
 	// repository and one in a missing repository.
 	pulls []string
-	// issues are the plain issues, "owner/name#number" (card 089): GraphQL
-	// serves none yet, so no entity compares them; cards 091 to 093 do.
+	// issues are the plain issues, "owner/name#number" (card 089), a
+	// transferred one at its new number too (card 092): the issue entities
+	// compare them.
 	issues []string
 }
 
@@ -49,6 +50,7 @@ func readCast(e *env) cast {
 				Name  string `json:"name"`
 				Repo  string `json:"repo"`
 				Org   string `json:"org"` // a team's; Name is its (new) name
+				To    string `json:"to"`  // a transferred issue's repository
 			} `json:"payload"`
 		}
 		if err := json.Unmarshal([]byte(line), &ev); err != nil {
@@ -71,6 +73,9 @@ func readCast(e *env) cast {
 		case "issue_opened":
 			numbers[ev.Payload.Repo]++
 			c.issues = append(c.issues, fmt.Sprintf("%s#%d", ev.Payload.Repo, numbers[ev.Payload.Repo]))
+		case "issue_transferred":
+			numbers[ev.Payload.To]++
+			c.issues = append(c.issues, fmt.Sprintf("%s#%d", ev.Payload.To, numbers[ev.Payload.To]))
 		}
 	}
 	return c

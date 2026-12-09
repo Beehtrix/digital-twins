@@ -13,6 +13,7 @@ import (
 	"github.com/jay-aye-see-kay/digital-twins/internal/eventlog"
 	"github.com/jay-aye-see-kay/digital-twins/internal/fidelity/lab"
 	"github.com/jay-aye-see-kay/digital-twins/internal/genfile"
+	"github.com/jay-aye-see-kay/digital-twins/internal/scope"
 )
 
 // ErrStale means a recording no longer matches what its capture normalises
@@ -89,21 +90,17 @@ func run(ctx context.Context, root string, effects map[string][]eventlog.Type, w
 	if err != nil {
 		return nil, fmt.Errorf("%w: lab world: %w", ErrReplay, err)
 	}
+	sf, err := loadScope(root)
+	if err != nil {
+		return nil, err
+	}
+	matcher := scope.NewMatcher(sf.ops)
 	decls := Declarations()
 	rep := &Report{Declared: decls, Used: make([]bool, len(decls))}
 	for _, s := range Scenarios() {
 		if s.Skip != "" {
 			rep.Skipped = append(rep.Skipped, s)
 			continue
-		}
-		// The lab without the acts of this capture that the twin's own
-		// writes make: the replay sends those, and feeds the rest of the
-		// lab in between (appending costs the twin a rehearsal each, so
-		// a capture with nothing left out keeps the scheduled seed).
-		seed, left := plan.Without(s.Name, claimed(effects))
-		world := World{
-			Seed: seed, Tokens: lab.Personas(), Wrap: wrap, Feed: left,
-			Implements: func(op string) bool { _, ok := effects[op]; return ok },
 		}
 		f, err := os.Open(s.RecordingPath(root))
 		if err != nil {
@@ -113,6 +110,18 @@ func run(ctx context.Context, root string, effects map[string][]eventlog.Type, w
 		_ = f.Close()
 		if err != nil {
 			return nil, err
+		}
+		// The lab without the acts of this capture that the twin's own
+		// writes make: the replay sends those, and feeds the rest of the
+		// lab in between (appending costs the twin a rehearsal each, so
+		// a capture with nothing left out keeps the scheduled seed). Only
+		// the writes this capture sends claim their events, so a write
+		// implemented in one API doesn't take the acts another capture
+		// tells with the other API's unimplemented write.
+		seed, left := plan.Without(s.Name, claimed(sent(rec, effects, matcher)))
+		world := World{
+			Seed: seed, Tokens: lab.Personas(), Wrap: wrap, Feed: left,
+			Implements: func(op string) bool { _, ok := effects[op]; return ok },
 		}
 		rec.Header.Recording = s.Name
 		rep.Calls = append(rep.Calls, calls(rec)...)

@@ -103,6 +103,8 @@ type Issue struct {
 	ClosedBy *orgproj.Account
 	// LastEditedAt is the last body edit's time, nil if never edited.
 	LastEditedAt *time.Time
+	// Editor is who last edited a plain issue's body, nil if no one has.
+	Editor *orgproj.Account
 	// Comments are its issue comments, and TotalComments GraphQL's
 	// totalCommentsCount (a pull request's counts its reviews' too).
 	Comments, TotalComments int
@@ -126,7 +128,7 @@ func issueOfPull(p Pull) Issue {
 // query on issues i, repos r and the repository's owner o.
 const issueColumns = `i.id, i.repo_id, o.login || '/' || r.name, i.number, COALESCE(i.pull_id, 0), i.author_id, i.title, i.body,
 	i.state, COALESCE(i.state_reason, ''), COALESCE(i.duplicate_of, 0), i.locked, i.lock_reason, i.milestone_id, COALESCE(i.type_id, 0),
-	i.created_at, ` + pullUpdatedAt + `, i.closed_at, i.closed_by_id, i.last_edited_at, i.comment_count, i.total_comment_count`
+	i.created_at, ` + pullUpdatedAt + `, i.closed_at, i.closed_by_id, i.last_edited_at, i.comment_count, i.total_comment_count, i.editor_id`
 
 // issueFrom joins a viewer to the issues of the repositories they may see.
 // It has one bind argument, orgproj.AccessKey.
@@ -136,6 +138,7 @@ const issueFrom = `FROM issues i JOIN repos r ON r.id = i.repo_id JOIN actors o 
 type issueRow struct {
 	Issue
 	authorID, closedID sql.NullInt64
+	editorID           sql.NullInt64
 	milestoneID        sql.NullInt64
 	created, updated   string
 	closed, edited     sql.NullString
@@ -148,7 +151,7 @@ func scanIssue(scan func(dest ...any) error) (issueRow, error) {
 	var x issueRow
 	err := scan(&x.ID, &x.RepoID, &x.Repo, &x.Number, &x.PullID, &x.authorID, &x.Title, &x.body,
 		&x.state, &x.reason, &x.DuplicateOf, &x.locked, &x.lockReason, &x.milestoneID, &x.TypeID,
-		&x.created, &x.updated, &x.closed, &x.closedID, &x.edited, &x.Comments, &x.TotalComments)
+		&x.created, &x.updated, &x.closed, &x.closedID, &x.edited, &x.Comments, &x.TotalComments, &x.editorID)
 	return x, scanErr(err)
 }
 
@@ -188,6 +191,9 @@ func (e *env) issue(ctx context.Context, x issueRow) (Issue, error) {
 		return Issue{}, err
 	}
 	if is.ClosedBy, err = e.optionalAccount(ctx, x.closedID); err != nil {
+		return Issue{}, err
+	}
+	if is.Editor, err = e.optionalAccount(ctx, x.editorID); err != nil {
 		return Issue{}, err
 	}
 	if x.milestoneID.Valid {

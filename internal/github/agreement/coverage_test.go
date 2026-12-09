@@ -73,6 +73,8 @@ var gqlUnmatched = []reasoned{
 	{"Query.nodes", "compared by TestNodeIDsResolveToTheSameEntity"},
 	{"Query.repositoryOwner", "compared by TestNodeIDsResolveToTheSameEntity"},
 	{"Query.rateLimit", "compared with GET /rate_limit by TestRateLimitAgrees"},
+	// card 092
+	{"Repository.issueOrPullRequest", "GraphQL only: Repository.issue or pullRequest through a union, whose members the issue and pull request entities compare; tested in internal/github/graphql"},
 	// card 080
 	{"User.status", "GraphQL only: REST has no user status; tested in internal/github/graphql"},
 	{"Organization.memberStatuses", "GraphQL only: REST has no user status; tested in internal/github/graphql"},

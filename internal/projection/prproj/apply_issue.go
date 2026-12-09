@@ -25,9 +25,11 @@ func issueIDOf(ctx context.Context, tx *sql.Tx, repo string, number int) (int64,
 
 // nextNumber is the number a repository's next issue or pull request takes:
 // one counter for both, as the domain's (believed to be GitHub's: numbers
-// are never reused, and no event deletes an issue yet, card 092).
+// are never reused, so a deleted or transferred issue's number, in
+// gone_issues, stays used; card 092).
 func nextNumber(ctx context.Context, tx *sql.Tx, repoID int64) (int, error) {
-	return one[int](ctx, tx, `SELECT COALESCE(MAX(number), 0) + 1 FROM issues WHERE repo_id = ?`, repoID)
+	return one[int](ctx, tx, `SELECT COALESCE(MAX(number), 0) + 1 FROM (SELECT number FROM issues WHERE repo_id = ?1
+		UNION ALL SELECT number FROM gone_issues WHERE repo_id = ?1)`, repoID)
 }
 
 // insertIssue makes the issues row of a new number, opened by event ev: its
@@ -110,7 +112,19 @@ func applyIssueEdited(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdo
 	if p.Body != nil {
 		body = null(*p.Body)
 	}
-	return editIssue(ctx, tx, ev, `id = ?`, id, title, p.Body != nil, body)
+	if err := editIssue(ctx, tx, ev, `id = ?`, id, title, p.Body != nil, body); err != nil {
+		return err
+	}
+	if p.Body == nil {
+		return nil
+	}
+	// The body's editor is GraphQL's editor (card 092; believed: a title
+	// edit doesn't set lastEditedAt, captured, so it isn't an edit of it).
+	editor, err := actorIDOf(ctx, tx, ev.Actor)
+	if err != nil {
+		return err
+	}
+	return execOne(ctx, tx, `UPDATE issues SET editor_id = ? WHERE id = ?`, editor, id)
 }
 
 func applyIssueClosed(ctx context.Context, tx *sql.Tx, ev eventlog.Event, p prdomain.IssueClosed) error {

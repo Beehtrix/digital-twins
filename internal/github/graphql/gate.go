@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	gqlgen "github.com/99designs/gqlgen/graphql"
+	"github.com/jay-aye-see-kay/digital-twins/internal/github/graphql/exec"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
@@ -98,4 +99,17 @@ func (g gate) around(ctx context.Context, next gqlgen.Resolver) (any, error) {
 		return reachable(ctx, v)
 	}
 	return nil, notImplemented(ctx)
+}
+
+// Served is the schema the twin serves and the fields it implements
+// (fields.txt): the fidelity replay leaves the unimplemented fields out of a
+// write before sending it, because a write is sent only once, and a non-null
+// field the twin doesn't implement would null the payload around the IDs
+// the later steps need (card 092).
+func Served() (*ast.Schema, map[string]bool, error) {
+	implemented, err := implementedFields()
+	if err != nil {
+		return nil, nil, err
+	}
+	return exec.NewExecutableSchema(exec.Config{}).Schema(), implemented, nil
 }

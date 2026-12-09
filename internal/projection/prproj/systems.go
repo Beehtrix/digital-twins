@@ -321,6 +321,16 @@ func runCounts(ctx context.Context, tx *sql.Tx, ev eventlog.Event) error {
 	if !ok {
 		return nil
 	}
+	if t, ok := ev.Payload.(prdomain.IssueTransferred); ok { // card 092: the issue's new repository too
+		if err := countRepo(ctx, tx, t.To); err != nil {
+			return err
+		}
+	}
+	return countRepo(ctx, tx, repo)
+}
+
+// countRepo is runCounts for one repository.
+func countRepo(ctx context.Context, tx *sql.Tx, repo string) error {
 	repoID, err := repoIDOf(ctx, tx, repo)
 	if err != nil {
 		return err

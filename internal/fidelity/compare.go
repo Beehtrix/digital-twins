@@ -130,7 +130,7 @@ func notImplemented(status int, body, rec any) (unimplemented, any) {
 	var kept []any
 	for _, e := range errs {
 		em, _ := e.(map[string]any)
-		if em["type"] != "NOT_IMPLEMENTED" {
+		if em["type"] != typeNotImplemented {
 			kept = append(kept, e)
 			continue
 		}

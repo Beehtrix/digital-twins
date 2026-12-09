@@ -207,8 +207,9 @@ func (r *replayer) step(ctx context.Context, b *binder, s Step) (StepResult, err
 		return res, err
 	}
 	var (
-		got answer
-		raw []byte
+		got   answer
+		raw   []byte
+		first []byte
 	)
 	if missing != "" && s.Kind == KindWrite {
 		// A write that needs an ID an earlier write was meant to give, and
@@ -217,6 +218,9 @@ func (r *replayer) step(ctx context.Context, b *binder, s Step) (StepResult, err
 		// either, the step is explained as that; anything else is the
 		// unbound ID.
 		if req, _, err = r.request(ctx, b, s, true); err != nil {
+			return res, err
+		}
+		if req, first, err = r.withoutUnimplemented(req, s); err != nil {
 			return res, err
 		}
 		if got, raw, err = r.do(req); err != nil {
@@ -237,12 +241,15 @@ func (r *replayer) step(ctx context.Context, b *binder, s Step) (StepResult, err
 		return res, nil
 	}
 	if missing == "" {
+		if req, first, err = r.withoutUnimplemented(req, s); err != nil {
+			return res, err
+		}
 		if got, raw, err = r.do(req); err != nil {
 			return res, err
 		}
 	}
-	var first []byte
-	// A write is never asked again: the first ask already did it.
+	// A write is never asked again: the first ask already did it, without
+	// the fields the twin doesn't implement (withoutUnimplemented).
 	if q, ok := prunedQuery(req, raw); ok && s.Kind == KindRead {
 		first = raw
 		if req, err = r.retarget(req, q); err != nil {

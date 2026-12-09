@@ -27,7 +27,7 @@ import "slices"
 // of the opening event's sequence, a plain issue's as a pull request's, so
 // issue IDs rise with the numbers they were opened with.
 func schema() []string {
-	return slices.Concat(gitTables(), gitRefTables(), repoTables(), pullTables(), issueTables(), pullIndexes(), lagTables(), testMergeTables(), attachmentTables(), conversationTables(), reviewTables(), reactionTables())
+	return slices.Concat(gitTables(), gitRefTables(), repoTables(), pullTables(), issueTables(), pullIndexes(), lagTables(), testMergeTables(), attachmentTables(), conversationTables(), reviewTables(), reactionTables(), goneIssueTables())
 }
 
 // issueTables are the issues: one row per number of a repository.
@@ -67,6 +67,8 @@ func issueTables() []string {
 		-- who last closed or merged it, NULL while open (REST's closed_by)
 		closed_by_id INTEGER REFERENCES actors (id) ON DELETE NO ACTION,
 		last_edited_at TEXT, -- the last body edit's (a title edit doesn't set it: captured)
+		-- who last edited a plain issue's body (GraphQL's editor; card 092)
+		editor_id INTEGER REFERENCES actors (id) ON DELETE NO ACTION,
 		-- derived
 		comment_count INTEGER NOT NULL DEFAULT 0,
 		-- GraphQL's totalCommentsCount, which REST's sort=comments orders by

@@ -188,7 +188,7 @@ func (p MilestoneCreated) check(d *Domain, ev eventlog.Event) error {
 
 func (p MilestoneCreated) apply(d *Domain, _ eventlog.Event) {
 	rs := d.state(p.Repo)
-	rs.milestones[len(rs.milestones)+1] = &milestone{state: MilestoneOpen}
+	rs.milestones[len(rs.milestones)+1] = &milestone{title: p.Title, state: MilestoneOpen}
 }
 
 // MilestoneChanged is someone with triage editing or closing a milestone.
@@ -226,8 +226,12 @@ func (p MilestoneChanged) check(d *Domain, ev eventlog.Event) error {
 }
 
 func (p MilestoneChanged) apply(d *Domain, _ eventlog.Event) {
+	m := d.state(p.Repo).milestones[p.Number]
 	if p.State != nil {
-		d.state(p.Repo).milestones[p.Number].state = *p.State
+		m.state = *p.State
+	}
+	if p.Title != nil {
+		m.title = *p.Title
 	}
 }
 

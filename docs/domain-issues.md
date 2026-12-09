@@ -20,7 +20,7 @@ erDiagram
 An **issue** is a number of a repository: a plain issue, or a pull request's issue facet. Both are one row of the projection's `issues` table and share every facet: labels, milestone, assignees, the lock, comments and reactions. A **pull request** is an issue with what only a pull request has (branches, commits, files, reviews, threads, review requests, draft, merge), in `pulls`, whose issue row points at it (`issues.pull_id`).
 
 - **Domain.** Issues stay in `prdomain`, which owns the per-repository counter (`repoState.nextNumber`): one domain, so no cross-domain counter. `repoState.issues` holds every number (an `*issue`), and `repoState.prs` the pull requests, each a `*pull` that embeds its `*issue`.
-- **Counter.** `issue_opened` and `pr_opened` both take the next number (captured: `issues-rest`'s issues and the pull request opened among them number on from each other). Nothing frees a number: a deleted issue (card 092) keeps its number used, so the projection's `MAX(number) + 1` must be revisited then.
+- **Counter.** `issue_opened` and `pr_opened` both take the next number (captured: `issues-rest`'s issues and the pull request opened among them number on from each other). Nothing frees a number: a deleted or transferred issue's number stays used (card 092): the domain's counter only rises, and the projection's next number is the highest of `issues` and `gone_issues`.
 - **Projection.** `issues` has the issue ID, repository, number, `pull_id` (null for a plain issue), author, title, body, state (`open`, `closed`, or `merged` for a pull request), `state_reason`, `duplicate_of`, the lock and its reason, milestone, `created_at`, `updated_at` (and the pending bump columns), `closed_at`, the closer, `last_edited_at` and the comment counts. `pulls` keeps the pull request's own columns and a copy of the repository and number. `issue_labels` and `issue_assignees` replace `pull_labels` and `pull_assignees`; `issue_comments.issue_id` and `reactions.issue_id` replace `pull_id`. The systems (bumps, counts, `total_comments`) work on the issue row, so the pull request rules keep their answers. A later card's new tables go in a schema file of their own (`schema_<thing>.go`, as `orgproj/schema_invitation.go`).
 - **Reads.** `prproj.Reader.Issue(ctx, viewer, repo, number)`, `IssueByID` and `Issues(ctx, viewer, repo, PullQuery)` return a plain issue or a pull request's facet (`Issue.Pull` set, read whole through the pull request read). Labels, assignees, comments and reactions take an issue ID: a pull request's is `PullRef.IssueID()`.
 
@@ -40,11 +40,13 @@ Events are in `internal/eventlog/prdomain/events_issue.go`; a later card adds it
 | `issue_milestoned`, `issue_demilestoned` (milestone) | Triage | The milestone |
 | `issue_assigned`, `issue_unassigned` (user) | Triage; the assignee must be assignable: a user who can read the repository and has triage on it or is an active member of its organisation (`checkAssignable`; captured: charlie, outside the organisation, refused on bravo's repository, and admin refused, `issues-rest` 015 and 040, the latter unexplained) | The assignees |
 | `issue_locked`, `issue_unlocked` (reason) | Write | `locked`, `active_lock_reason`. A locked issue takes comments only from write (captured: charlie's comment refused, bravo's accepted) |
+| `issue_deleted` (card 092) | Admin (believed, from GitHub's docs; captured: bravo, with write, and charlie got NOT_FOUND, `issues-graphql` 166 and 167) | The plain issue is gone, with its labels, assignees, comments and reactions; its number stays used (`gone_issues`) and its number and node ID are not found (captured, 168 to 170). A pull request can't be deleted |
+| `issue_transferred` (to: a repository of the same owner, card 092) | Write on both (believed; captured: admin's `transferIssue`, 164) | The plain issue takes the target's next number (captured) and keeps its comments, reactions, assignees, lock, state and type; labels the target has by name and the milestone it has by title are kept, the rest dropped (believed, GitHub's docs). Its database ID stays, so its node ID, which holds the repository's, changes (believed). The old number stays used (`gone_issues`) and is not found (believed: GitHub redirects REST's old URL, not recorded). A private repository's issue can't go to a public one: GraphQL's handler answers that NOT_IMPLEMENTED |
 | `issue_comment_*`, `reaction_*` (subject `issue`, `issue_comment`, or a pull request's review subjects) | As before ([pull request events](pull-request-events.md#event-types)) | On a plain issue or a pull request |
 
 The facet events were `pr_labeled` and so on before card 089, and a reaction's subject `pull_request` is now `issue`. Events are fixtures, so the seeds were regenerated; payload decoding refuses unknown fields and event types, so a missed rename fails loudly.
 
-**Not modelled yet.** Transfer and delete (card 092), the issue's events and timeline (cards 099 and 100), sub-issues, dependencies, pinned comments and issue fields. `has_issues` off doesn't refuse `issue_opened` yet (open question).
+**Not modelled yet.** The issue's events and timeline (cards 099 and 100), sub-issues, dependencies, pinned comments and issue fields. `has_issues` off doesn't refuse `issue_opened` yet (open question).
 
 ## Identifiers
 
@@ -70,6 +72,8 @@ An issue is visible exactly when its repository is: every read joins `issues` to
 | `issue_reopened` | Yes, at once | **Captured** (`issues-rest` 065) |
 | `issue_reason_changed` | Yes, at once; `closed_at` doesn't move | **Captured** (`issues-rest` 063) |
 | `issue_type_changed` | Yes, at once, set or cleared | **Captured** (`issues-rest` 259, 263) |
+| `issue_deleted` | Nothing left to bump | Believed |
+| `issue_transferred` | The issue, at its new number in the target, at once | Believed |
 | The facet events, comments, reactions, a label renamed or deleted | As on a pull request ([updatedAt](domain-pull-requests.md#updatedat)) | Captured on pull requests, believed on plain issues |
 
 ## REST
@@ -104,7 +108,25 @@ The REST reads that served pull requests as issues serve plain issues too (card 
 
 ## REST against GraphQL
 
-GraphQL serves no plain issue yet (`Repository.issue`, `Issue` and its connections are card 093): `pullRequest(number:)` of a plain issue's number is NOT_FOUND, and an issue comment's `pullRequest` is null when it is on a plain issue. The agreement suite compares REST's repository lists with GraphQL's `pullRequests`, so it drops plain issues' rows from REST's (`plainIssuesRESTOnly`) until card 093 compares them with GraphQL's issues; its cast lists them (`cast.issues`).
+GraphQL serves a plain issue's core fields (card 092): `Repository.issue(number:)`, `issueOrPullRequest(number:)` and `node(id:)` for an `I_` ID, with the issue mutations ([below](#graphql-mutations)). `pullRequest(number:)` of a plain issue's number is NOT_FOUND, `issue(number:)` of a pull request's too ("Could not resolve to an Issue with the number of N."), and an issue comment's `pullRequest` is null when it is on a plain issue. The agreement suite compares each plain issue (`cast.issues`, a transferred one at its new number) with REST's `issues/get`, and its labels (`issue_entities.go`). It still compares REST's repository lists with GraphQL's `pullRequests`, so it drops plain issues' rows from REST's (`plainIssuesRESTOnly`) until card 093 compares them with GraphQL's `Repository.issues`.
+
+## GraphQL mutations
+
+Card 092, in `internal/github/graphql/mutation_issue.go`. Each is the domain event its input asks for, or several in order (`updateIssue`: edit, labels, assignees, milestone, state, type), and nothing for what is already so (believed). Refusals are GitHub's: no permission is FORBIDDEN "`<login>` does not have the correct permissions to execute `<Mutation>`", an ID the viewer can't see NOT_FOUND "Could not resolve to a node with the global id of '...'", a blank title UNPROCESSABLE beside the payload.
+
+| Mutation | Events | Notes |
+| --- | --- | --- |
+| `createIssue` | `issue_opened` | Labels, assignees, milestone and type are dropped without triage (as REST's, captured there). Projects, templates, a parent, issue fields, a status and agent assignment are not implemented |
+| `updateIssue` | `issue_edited`, `issue_labeled`/`issue_unlabeled`, `issue_assigned`/`issue_unassigned`, `issue_milestoned`/`issue_demilestoned`, `issue_closed`/`issue_reopened`, `issue_type_changed` | A list given replaces the issue's; `milestoneId: null` and `issueTypeId: null` clear |
+| `closeIssue` | `issue_closed`, or `issue_reason_changed` on a closed issue (closedAt kept, captured 036) | `duplicateIssueId` in another repository and suggestions are not implemented |
+| `reopenIssue` | `issue_reopened` |  |
+| `unmarkIssueAsDuplicate` | `issue_reason_changed` (still a duplicate, of nothing) | Believed: no capture shows one that worked. Not marked as the canonical one's duplicate, or a pull request, is not implemented |
+| `lockLockable`, `unlockLockable` | `issue_locked`, `issue_unlocked` | An issue's or a pull request's |
+| `updateIssueIssueType` | `issue_type_changed` |  |
+| `deleteIssue` | `issue_deleted` | Without admin, NOT_FOUND (captured 166, 167); the payload is the repository |
+| `transferIssue` | `issue_transferred` | Private to public, and `createLabelsIfMissing` with a label the target lacks, are not implemented |
+
+An App's installation writes none of them yet (`auth.BotUnmodelled`: it would need `issues=write`, or `pull_requests=write` for a pull request's lock, believed). The scopes are `repo` or `public_repo`, as REST's.
 
 ## Open questions
 

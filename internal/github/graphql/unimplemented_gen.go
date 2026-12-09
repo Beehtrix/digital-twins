@@ -26,6 +26,12 @@ func (Unimplemented) Commit() exec.CommitResolver { return UnimplementedCommit{}
 // UnimplementedCommit answers "not implemented" for every field of Commit.
 type UnimplementedCommit struct{}
 
+// Issue returns exec.IssueResolver implementation.
+func (Unimplemented) Issue() exec.IssueResolver { return UnimplementedIssue{} }
+
+// UnimplementedIssue answers "not implemented" for every field of Issue.
+type UnimplementedIssue struct{}
+
 // IssueComment returns exec.IssueCommentResolver implementation.
 func (Unimplemented) IssueComment() exec.IssueCommentResolver { return UnimplementedIssueComment{} }
 
@@ -136,6 +142,22 @@ func (UnimplementedCommit) Authors(ctx context.Context, obj *model.Commit, after
 }
 func (UnimplementedCommit) Parents(ctx context.Context, obj *model.Commit, after *string, before *string, first *int, last *int) (*model.CommitConnection, error) {
 	var zero *model.CommitConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssue) DuplicateOf(ctx context.Context, obj *model.Issue) (*model.Issue, error) {
+	var zero *model.Issue
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssue) IssueType(ctx context.Context, obj *model.Issue) (*model.IssueType, error) {
+	var zero *model.IssueType
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssue) Labels(ctx context.Context, obj *model.Issue, after *string, before *string, first *int, last *int, orderBy *model.LabelOrder) (*model.LabelConnection, error) {
+	var zero *model.LabelConnection
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedIssue) TitleHTML(ctx context.Context, obj *model.Issue) (string, error) {
+	var zero string
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedIssueComment) PullRequest(ctx context.Context, obj *model.IssueComment) (*model.PullRequest, error) {
@@ -1644,6 +1666,14 @@ func (UnimplementedRepository) IsBlankIssuesEnabled(ctx context.Context, obj *mo
 }
 func (UnimplementedRepository) IsSecurityPolicyEnabled(ctx context.Context, obj *model.Repository) (*bool, error) {
 	var zero *bool
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) Issue(ctx context.Context, obj *model.Repository, number int) (*model.Issue, error) {
+	var zero *model.Issue
+	return zero, notImplemented(ctx)
+}
+func (UnimplementedRepository) IssueOrPullRequest(ctx context.Context, obj *model.Repository, number int) (model.IssueOrPullRequest, error) {
+	var zero model.IssueOrPullRequest
 	return zero, notImplemented(ctx)
 }
 func (UnimplementedRepository) IssueType(ctx context.Context, obj *model.Repository, name string) (*model.IssueType, error) {

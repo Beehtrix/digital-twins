@@ -25,14 +25,18 @@ const (
 	levelRead   = "read"
 	levelWrite  = "write"
 	permMembers = "members"
+	// permIssues and permPulls are the issue and pull request permissions (card 092).
+	permIssues = "issues"
+	permPulls  = "pull_requests"
 )
 
 // The permission sets fields and types need.
 var (
-	needMembers        = auth.Permissions{{permMembers: levelRead}}                            //nolint:gochecknoglobals // a constant set
-	needPulls          = auth.Permissions{{"pull_requests": levelRead}}                        //nolint:gochecknoglobals // a constant set
-	needIssuesOrPulls  = auth.Permissions{{"issues": levelRead}, {"pull_requests": levelRead}} //nolint:gochecknoglobals // a constant set
-	needAdministration = auth.Permissions{{"administration": levelRead}}                       //nolint:gochecknoglobals // a constant set (card 085)
+	needMembers        = auth.Permissions{{permMembers: levelRead}}                        //nolint:gochecknoglobals // a constant set
+	needPulls          = auth.Permissions{{permPulls: levelRead}}                          //nolint:gochecknoglobals // a constant set
+	needIssuesOrPulls  = auth.Permissions{{permIssues: levelRead}, {permPulls: levelRead}} //nolint:gochecknoglobals // a constant set
+	needIssues         = auth.Permissions{{permIssues: levelRead}}                         //nolint:gochecknoglobals // a constant set (card 092)
+	needAdministration = auth.Permissions{{"administration": levelRead}}                   //nolint:gochecknoglobals // a constant set (card 085)
 )
 
 // fieldPermissions are the installation permissions a field needs, any one
@@ -58,6 +62,12 @@ func fieldPermissions(coord string) auth.Permissions {
 	// a repository's need only metadata, as repos/list-issue-types.
 	case "Organization.issueTypes":
 		return needIssueTypes
+	// Card 092: an issue by number, as REST's issues/get; either one, and
+	// the type it resolves to decides (typePermissions).
+	case "Repository.issue":
+		return needIssues
+	case "Repository.issueOrPullRequest":
+		return needIssuesOrPulls
 	}
 	return nil
 }
@@ -84,6 +94,9 @@ func typePermissions(typeName string) auth.Permissions {
 		return needMembers
 	case strings.HasPrefix(typeName, "RepositoryInvitation"):
 		return needAdministration
+	// Card 092: a plain issue issues=read, as REST's issues/get (believed).
+	case typeName == "Issue":
+		return needIssues
 	}
 	return nil
 }

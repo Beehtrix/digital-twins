@@ -156,7 +156,7 @@ func notImplementedPaths(raw []byte) [][]any {
 	}
 	var out [][]any
 	for _, e := range body.Errors {
-		if e.Type == "NOT_IMPLEMENTED" && len(e.Path) > 0 {
+		if e.Type == typeNotImplemented && len(e.Path) > 0 {
 			out = append(out, e.Path)
 		}
 	}

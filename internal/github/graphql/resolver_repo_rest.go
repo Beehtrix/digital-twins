@@ -221,7 +221,7 @@ func (rr repositoryResolver) ViewerCanCreateIssues(ctx context.Context, obj *mod
 		return false, nil
 	}
 	if g := auth.CredentialFrom(ctx).Installation; g != nil {
-		return g.Permissions["issues"] == levelWrite, nil
+		return g.Permissions[permIssues] == levelWrite, nil
 	}
 	v := viewerOf(ctx)
 	if v == "" || isBot(v) {

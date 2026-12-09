@@ -69,6 +69,7 @@ var shards = []shard{
 	}},
 	{name: "issues", entities: []string{ // 6.2, 3.3
 		"repository issues", "pull request as an issue", "pull request files",
+		"issue", "issue labels", // card 092
 	}},
 	{name: "pullparts", entities: []string{ // 7.1, 3.3
 		"repository review comments", "pull request commits", "pull request review requests", "pull request reactions",

@@ -298,7 +298,7 @@ var (
 )
 
 func bumpCases() []bumpCase {
-	return slices.Concat(pullCases(), commentCases(), pendingCases(), repoCases(), orgCases(), issueTypeBumpCases(), membershipBumpCases(), teamCases())
+	return slices.Concat(pullCases(), issueCases(), commentCases(), pendingCases(), repoCases(), orgCases(), issueTypeBumpCases(), membershipBumpCases(), teamCases())
 }
 
 // pullCases are what is done to a pull request itself, and pushes.
@@ -342,11 +342,18 @@ func pullCases() []bumpCase {
 			setup: `{"actor":"alice","type":"pr_opened","payload":{"repo":"acme/api","title":"Stack b","base":"stack-a","head":"stack-b"}}`,
 			event: fixed(`{"actor":"alice","type":"pr_merged","payload":{"repo":"acme/api","number":16,"method":"merge"}}`), want: subjects("acme/api#16", "acme/api#15")},
 		{name: "head branch deleted", typ: "head_ref_deleted", event: fixed(`{"actor":"alice","type":"head_ref_deleted","payload":{"repo":"acme/api","number":16}}`), want: subjects("acme/api#16")},
+	}
+}
 
+// issueCases are what is done to a plain issue, after pullCases: the
+// issue takes the number after theirs.
+func issueCases() []bumpCase {
+	return []bumpCase{
 		// A plain issue (card 089) takes the next number after the pull
 		// requests'; opening sets updatedAt to createdAt, and an edit, a
 		// close and a reopen bump it (captured, docs/domain-issues.md). Read
-		// over REST alone: GraphQL serves no plain issue yet (card 093).
+		// over REST alone (bumpRun.read's "issue" subject); GraphQL's
+		// Repository.issue (card 092) reads the same row.
 		{name: "issue opened", typ: "issue_opened", watch: []string{"issue acme/api#17"},
 			event: fixed(`{"actor":"dana","type":"issue_opened","payload":{"repo":"acme/api","title":"A question"}}`), want: subjects("issue acme/api#17")},
 		{name: "issue edited", typ: "issue_edited", event: fixed(`{"actor":"dana","type":"issue_edited","payload":{"repo":"acme/api","number":17,"body":"Why?"}}`), want: subjects("issue acme/api#17")},
@@ -359,6 +366,27 @@ func pullCases() []bumpCase {
 		{name: "issue reason changed", typ: "issue_reason_changed", event: fixed(`{"actor":"dana","type":"issue_reason_changed","payload":{"repo":"acme/api","number":17,"reason":"not_planned"}}`), want: subjects("issue acme/api#17")},
 		{name: "issue type set", typ: "issue_type_changed", event: fixed(`{"actor":"alice","type":"issue_type_changed","payload":{"repo":"acme/api","number":17,"type":"Bug"}}`), want: subjects("issue acme/api#17")},
 		{name: "issue type cleared", typ: "issue_type_changed", event: fixed(`{"actor":"alice","type":"issue_type_changed","payload":{"repo":"acme/api","number":17}}`), want: subjects("issue acme/api#17")},
+
+		// Card 092: a transferred issue is bumped where it went, with the
+		// target's next number, and nothing else moves; a deleted one
+		// leaves nothing to bump (both believed).
+		{name: "issue transferred", typ: "issue_transferred",
+			setup: `{"actor":"alice","type":"issue_opened","payload":{"repo":"acme/api","title":"Belongs in ops"}}`,
+			event: func(b *bumpRun) string {
+				next := 1
+				for _, is := range list(b.cl.get(b.owner, "/repos/acme/ops/issues?state=all&per_page=100").body) {
+					if n := int(num(obj(is)["number"])); n >= next {
+						next = n + 1
+					}
+				}
+				b.ids["transferred"] = int64(next)
+				b.watch = append(b.watch, fmt.Sprintf("issue acme/ops#%d", next))
+				return `{"actor":"alice","type":"issue_transferred","payload":{"repo":"acme/api","number":18,"to":"acme/ops"}}`
+			},
+			want: func(b *bumpRun) []string { return []string{fmt.Sprintf("issue acme/ops#%d", b.ids["transferred"])} }},
+		{name: "issue deleted", typ: "issue_deleted", event: func(b *bumpRun) string {
+			return fmt.Sprintf(`{"actor":"owen","type":"issue_deleted","payload":{"repo":"acme/ops","number":%d}}`, b.ids["transferred"])
+		}, want: subjects()},
 	}
 }
 

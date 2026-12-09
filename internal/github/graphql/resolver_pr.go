@@ -770,7 +770,7 @@ func pullNodeKind(id string) (kind ids.Kind, resolved, ok bool) {
 	if !found {
 		return "", false, false
 	}
-	for _, k := range []ids.Kind{ids.PullRequest, ids.PullRequestReview, ids.ReviewComment, ids.ReviewThread, ids.IssueComment, ids.Label, ids.Milestone, ids.ReviewRequest} {
+	for _, k := range []ids.Kind{ids.PullRequest, ids.PullRequestReview, ids.ReviewComment, ids.ReviewThread, ids.IssueComment, ids.Label, ids.Milestone, ids.ReviewRequest, ids.Issue} {
 		if string(k) == prefix {
 			return k, true, true
 		}
@@ -856,17 +856,24 @@ func (r *Resolver) lookupPullNode(ctx context.Context, kind ids.Kind, n int64) (
 		}
 		return m, t.RepoID, nil
 	case ids.IssueComment:
-		c, err := r.pulls.IssueCommentByID(ctx, v, n)
-		if err != nil {
-			return nil, 0, fmt.Errorf("issue comment: %w", err)
-		}
-		if g := auth.CredentialFrom(ctx).Installation; !c.IsPull() && g != nil && g.Permissions["issues"] == "" {
-			// A plain issue's comment, to a token whose pull_requests=read
-			// covers only pull requests' (believed, as REST's
-			// plainIssuesHidden; docs/domain-issues.md#visibility).
-			return nil, 0, fmt.Errorf("issue comment: %w", prproj.ErrNotFound)
-		}
-		return issueCommentModel(c), c.RepoID, nil
+		return r.issueCommentNode(ctx, n)
+	case ids.Issue: // card 092
+		return r.issueNode(ctx, n)
 	}
 	return nil, 0, errNoLookup
+}
+
+// issueCommentNode is lookupPullNode's issue comment.
+func (r *Resolver) issueCommentNode(ctx context.Context, n int64) (model.Node, int64, error) {
+	c, err := r.pulls.IssueCommentByID(ctx, viewerOf(ctx), n)
+	if err != nil {
+		return nil, 0, fmt.Errorf("issue comment: %w", err)
+	}
+	if g := auth.CredentialFrom(ctx).Installation; !c.IsPull() && g != nil && g.Permissions[permIssues] == "" {
+		// A plain issue's comment, to a token whose pull_requests=read
+		// covers only pull requests' (believed, as REST's
+		// plainIssuesHidden; docs/domain-issues.md#visibility).
+		return nil, 0, fmt.Errorf("issue comment: %w", prproj.ErrNotFound)
+	}
+	return issueCommentModel(c), c.RepoID, nil
 }

@@ -293,6 +293,10 @@ func (w *World) nextNumber(repo string) int {
 			if sameRepo(o.Repo, repo) {
 				n++
 			}
+		case prdomain.IssueTransferred: // card 092: it takes the target's next
+			if sameRepo(o.To, repo) {
+				n++
+			}
 		}
 	}
 	return n

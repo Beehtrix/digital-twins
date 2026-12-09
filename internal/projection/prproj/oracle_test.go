@@ -376,6 +376,26 @@ func (o *bumpOracle) number(repo string) string {
 	return fmt.Sprintf("%s#%d", repo, o.opened[repo])
 }
 
+// applyMoves applies an issue's deletion or transfer (card 092), and says
+// whether it was one.
+func (o *bumpOracle) applyMoves(ev eventlog.Event, at string, pullOf func() string) bool {
+	switch p := ev.Payload.(type) {
+	case prdomain.IssueDeleted:
+		delete(o.updated, pullOf())
+		delete(o.labels, pullOf())
+	case prdomain.IssueTransferred:
+		// It takes the target's next number, and is bumped there
+		// (believed); its labels go with it (the target has them).
+		from, k := pullOf(), o.number(p.To)
+		o.updated[k], o.labels[k] = at, o.labels[from]
+		delete(o.updated, from)
+		delete(o.labels, from)
+	default:
+		return false
+	}
+	return true
+}
+
 func (o *bumpOracle) apply(ev eventlog.Event) {
 	at := projection.FormatTime(ev.At)
 	key := func(repo string, n int) string { return fmt.Sprintf("%s#%d", strings.ToLower(repo), n) }
@@ -383,7 +403,7 @@ func (o *bumpOracle) apply(ev eventlog.Event) {
 		repo, n := ev.Payload.(prdomain.IssueEvent).Issue() //nolint:forcetypeassert // only called for cases that are pull events
 		return key(repo, n)
 	}
-	if o.applyLabels(ev, at, pullOf) {
+	if o.applyLabels(ev, at, pullOf) || o.applyMoves(ev, at, pullOf) {
 		return
 	}
 	switch p := ev.Payload.(type) {

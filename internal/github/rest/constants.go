@@ -122,6 +122,10 @@ func prSafe() []string {
 		"review_comment_edited", "review_comment_deleted", "reaction_added", "reaction_removed",
 		// Card 091: a closed issue's reason and an issue's type are the issue's.
 		"issue_reason_changed", "issue_type_changed",
+		// Card 092: an issue deleted or transferred is the issues' rows;
+		// a transfer changes both repositories' open_issues, which read
+		// the projection.
+		"issue_deleted", "issue_transferred",
 	}
 }
 
